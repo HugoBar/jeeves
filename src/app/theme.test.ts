@@ -2,11 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { allCss as css } from "./css-test-helpers";
 import { theme } from "./theme";
 
 const appDir = fileURLToPath(new URL(".", import.meta.url));
 const srcDir = join(appDir, "..");
-const css = readFileSync(join(appDir, "globals.css"), "utf8");
 
 const rootBlock = /:root\s*{([^}]*)}/.exec(css)?.[1] ?? "";
 const tokens = Object.fromEntries(

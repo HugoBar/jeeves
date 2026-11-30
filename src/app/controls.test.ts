@@ -2,10 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { allCss as css, phoneCss } from "./css-test-helpers";
 
 const appDir = fileURLToPath(new URL(".", import.meta.url));
-const css = readFileSync(join(appDir, "globals.css"), "utf8");
-const phoneCss = css.replace(/@media[^{]*{(?:[^{}]*{[^{}]*})*[^{}]*}/g, "");
 
 function componentFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
