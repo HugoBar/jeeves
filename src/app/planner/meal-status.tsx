@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import type { MealCardStatus } from "@/core/meals";
-import { t } from "@/strings";
+import { formatMealDate, t } from "@/strings";
+import type { PlannerMeal } from "./meal-card";
 
 // "✓ Confirmed", "↗ Confirmed · Untracked", "↗ Untracked", "◷ Unconfirmed",
 // "◷ Unconfirmed · Untracked" or "⊘ Skipped": an icon and text, never a pill.
@@ -49,3 +50,11 @@ const STATUS_ICONS: Record<MealCardStatus, ReactNode> = {
   ),
 };
 
+// "Today · Thu 29 Oct · 12:30" over a sheet about a Meal, or without Today
+// on another day.
+export function mealSheetEyebrow(meal: PlannerMeal, today: string): string {
+  return t(meal.date === today ? "planner.mealSheet.eyebrowToday" : "planner.mealSheet.eyebrow", {
+    day: formatMealDate(meal.date),
+    hour: meal.hour,
+  });
+}

@@ -9,14 +9,8 @@ import { FoodCategoryPill } from "../food-category-pill";
 import { FormBanner } from "../form-error";
 import { BackLink } from "../list-row";
 import { confirmMealsAsPlannedAction, skipMealAction, type RefusedMeal } from "../planner/actions";
-import {
-  ConfirmMealSheet,
-  confirmOrSkipErrorMessage,
-  type ConfirmOrSkipError,
-  type Pickers,
-  type PlannerMeal,
-  type SlotPickers,
-} from "../planner/meal-card";
+import { ConfirmMealSheet, confirmOrSkipErrorMessage, type ConfirmOrSkipError } from "../planner/confirm-sheet";
+import type { Pickers, PlannerMeal, SlotPickers } from "../planner/meal-card";
 import { MealCardStatusLine } from "../planner/meal-status";
 import { SlotFoodName, slotAmount } from "../planner/slot-row";
 import { useViewerNow, viewerToday } from "../viewer-clock";

@@ -2,19 +2,14 @@
 
 import { useActionState, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import {
-  asksForAnotherFood,
   asksWhichMeals,
-  blockedByArchivedFood,
   canChangeMeal,
   canReopen,
   canConfirmOrSkip,
-  confirmOrSkipAsksFirst,
   isUnconfirmed,
   mealCardStatus,
   parseMealChanges,
-  reopensAs,
   slotFoodValue,
-  type MealCardStatus,
   type MealFieldError,
   type MealSlotCategoryError,
   type MealSlotChangeError,
@@ -29,39 +24,29 @@ import { NAME_MAX_LENGTH } from "@/core/names";
 import { moveSlot, type SlotMove } from "@/core/slot-order";
 import type { AddedBack, ConfirmTakes } from "@/db/confirmation";
 import type { MealSeriesState } from "@/db/meals";
-import { localDate, localHour, type Week } from "@/core/planner";
+import { type Week } from "@/core/planner";
 import type { DefaultUnit } from "@/core/units";
 import {
   formatDayHeading,
-  formatList,
   formatMealDate,
   mealPanelLabel,
-  formatQuantity,
   formatRepeats,
   t,
   weekdayName,
-  type StringKey,
 } from "@/strings";
 import { FORM_LEVEL, MEAL_ERROR_FIELDS } from "../field-errors";
-import { FoodCategoryPill } from "../food-category-pill";
 import { FormCard } from "../form-card";
-import { AlertIcon, FormBanner, FormError, formFields, LockIcon, useFieldErrors } from "../form-error";
-import { ConfirmSheet, Sheet } from "../sheet";
+import { FormBanner, FormError, formFields, LockIcon, useFieldErrors } from "../form-error";
 import { SidePanel } from "../side-panel";
-import { useViewerNow, viewerMoment, viewerToday } from "../viewer-clock";
+import { useViewerNow, viewerToday } from "../viewer-clock";
 import { AddSlotBody, AddSlotSheet, addSlotTitle, addToMealForm, type AddSlotScreen } from "./add-slot";
 import { DeleteMealSheet } from "./delete-meal-sheet";
 import { placeIn, type PortionsPlace } from "./portions-shortfall";
 import { useAskWhichMeals } from "./series-scope-sheet";
 import {
-  confirmMealAction,
   editMealAction,
   fillEmptySlotsAction,
-  reopenMealAction,
-  skipMealAction,
-  type ConfirmMealError,
   type MealChangesFormState,
-  type SkipMealError,
 } from "./actions";
 import {
   hasSlotEdits,
@@ -78,12 +63,13 @@ import {
   ChevronIcon,
   SlotPickerBody,
   slotPickerHeading,
-  SlotPickerSheet,
   startScreen,
   type SlotPickerScreen,
 } from "./slot-picker";
+import { ConfirmOrSkipMeal } from "./confirm-sheet";
 import { MealCardStatusLine, StatusIcon } from "./meal-status";
-import { archivedFoodNote, isArchivedFood, SlotFoodName, SlotRow, slotAmount, SlotSummary } from "./slot-row";
+import { ReopenSheet } from "./reopen-sheet";
+import { SlotRow, SlotSummary } from "./slot-row";
 import { freshSlotIds, usePlannerSuggestions } from "./suggestions";
 
 // A Meal with what its card shows. Its Meal Type may be Archived: the Meal
@@ -413,58 +399,6 @@ export function MealMenuList({
   );
 }
 
-// Asks before Reopening a Confirmed or Skipped Meal, saying where it goes and
-// what goes back to Stock: exactly what its Confirmation took, or nothing for
-// a Skipped or Untracked one. Cancel changes nothing. `today` is the viewer's
-// date.
-export function ReopenSheet({ meal, today, onClose }: { meal: PlannerMeal; today: string; onClose: () => void }) {
-  const status = mealCardStatus(meal, today);
-  return (
-    <ConfirmSheet
-      eyebrow={mealSheetEyebrow(meal, today)}
-      title={t("planner.reopenSheet.title", { name: meal.name ?? meal.mealTypeLabel })}
-      confirmLabel={t("planner.reopen")}
-      onConfirm={async () => {
-        const refused = await reopenMealAction(meal.id);
-        return refused && t("planner.error.reopenStockTooLarge", { product: refused.stockTooLarge });
-      }}
-      onClose={onClose}
-    >
-      {status && <MealCardStatusLine status={status} />}
-      <ul className="sheet-effects">
-        <li className="sheet-effect-back">
-          {t(reopensAs(meal, today) === "unconfirmed" ? "planner.reopenSheet.toUnconfirmed" : "planner.reopenSheet.toPlanned")}
-        </li>
-        {meal.addsBack.length > 0 ? (
-          <li className="sheet-effect-add">{t("planner.reopenSheet.addsBack")}</li>
-        ) : (
-          <li className="sheet-effect-kept">{t(nothingAddedBack(meal))}</li>
-        )}
-      </ul>
-      {meal.addsBack.length > 0 && (
-        <div className="reopen-adds-back">
-          <p className="reopen-adds-back-label">{t("planner.reopenSheet.addsBackLabel")}</p>
-          <dl>
-            {meal.addsBack.map(({ name, defaultUnit, quantity }) => (
-              <div key={name} className="reopen-adds-back-row">
-                <dt>{name}</dt>
-                <dd>{t("planner.reopenSheet.addsBackQuantity", { quantity: formatQuantity(quantity, defaultUnit) })}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      )}
-    </ConfirmSheet>
-  );
-}
-
-// Why a Reopen adds nothing back: Skipped, Confirmed as Untracked, or
-// Confirmed with nothing to take.
-function nothingAddedBack(meal: PlannerMeal): StringKey {
-  if (meal.status === "skipped") return "planner.reopenSheet.nothingSkipped";
-  return meal.untracked ? "planner.reopenSheet.nothingUntracked" : "planner.reopenSheet.nothingConfirmed";
-}
-
 // "↻ Repeats Mon to Fri", under a Meal Series' Meal's name.
 export function MealRepeatsLine({ repeats }: { repeats: readonly Weekday[] }) {
   return (
@@ -476,337 +410,6 @@ export function MealRepeatsLine({ repeats }: { repeats: readonly Weekday[] }) {
       {formatRepeats(repeats)}
     </p>
   );
-}
-
-export type ConfirmOrSkipError = ConfirmMealError | SkipMealError;
-
-// Confirm, or "Confirm or skip" once the Meal is Unconfirmed, for a Meal dated
-// today or earlier. It opens the Confirm sheet, which asks first when the
-// Meal is later today: it may not have happened yet.
-function ConfirmOrSkipMeal({
-  meal,
-  today,
-  unconfirmed,
-  pickers,
-}: {
-  meal: PlannerMeal;
-  today: string;
-  unconfirmed: boolean;
-  pickers: SlotPickers;
-}) {
-  // Whether it asks first, worked out from the clock when the sheet opens.
-  const [open, setOpen] = useState<{ notYet: boolean } | null>(null);
-  return (
-    <>
-      <button
-        type="button"
-        className={`${unconfirmed ? "button-warning" : "button-primary"} meal-card-confirm`}
-        onClick={() => {
-          const now = viewerMoment();
-          setOpen({ notYet: confirmOrSkipAsksFirst(meal, { date: localDate(now), hour: localHour(now) }) });
-        }}
-      >
-        {t(unconfirmed ? "planner.confirmOrSkip" : "planner.confirm")}
-      </button>
-      {open && (
-        <ConfirmMealSheet meal={meal} today={today} notYet={open.notYet} pickers={pickers} onClose={() => setOpen(null)} />
-      )}
-    </>
-  );
-}
-
-// What happened at a Meal, as the Confirm sheet offers it.
-export type ConfirmOutcome = "asPlanned" | "untracked" | "skipped";
-
-const CONFIRM_OUTCOMES: { outcome: ConfirmOutcome; icon: MealCardStatus }[] = [
-  { outcome: "asPlanned", icon: "confirmed" },
-  { outcome: "untracked", icon: "untracked" },
-  { outcome: "skipped", icon: "skipped" },
-];
-
-// Confirming a Meal: what was eaten, each slot with Edit, which opens the slot
-// picker over the sheet, and what happened: Eaten as planned, "Eaten, but not
-// from the Pantry" (Confirmed as Untracked) or Skipped. Skipped hides the
-// slots. `notYet` is a Meal later today: the sheet asks first, and its button
-// says "anyway". While an Archived Recipe or Product must be changed, both
-// Confirm outcomes are off and say why; Skipped still works. A refusal shows
-// in red, with nothing written. Cancel changes nothing. `today` is the
-// viewer's date.
-export function ConfirmMealSheet({
-  meal,
-  today,
-  notYet,
-  pickers,
-  onClose,
-}: {
-  meal: PlannerMeal;
-  today: string;
-  notYet: boolean;
-  pickers: SlotPickers;
-  onClose: () => void;
-}) {
-  const [outcome, setOutcome] = useState<ConfirmOutcome>("asPlanned");
-  const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
-  // Stays until another outcome is picked or a slot is edited, with the
-  // button off meanwhile, as retrying unchanged would be refused again.
-  const [refused, setRefused] = useState<ConfirmOrSkipError | null>(null);
-  const [pending, startTransition] = useTransition();
-  const outcomeName = useId();
-  const skipping = outcome === "skipped";
-  const editingSlot = meal.slots.find((slot) => slot.id === editingSlotId);
-  const archivedFoods = meal.slots.filter((slot) => asksForAnotherFood(meal, isArchivedFood(slot.food), today));
-  const blocked = !skipping && blockedByArchivedFood(meal, meal.slots.map((slot) => isArchivedFood(slot.food)), today);
-
-  const submit = () =>
-    startTransition(async () => {
-      const error = skipping
-        ? await skipMealAction(meal.id, viewerToday())
-        : await confirmMealAction(meal.id, outcome === "untracked", viewerToday());
-      if (error) setRefused(error);
-      else onClose();
-    });
-
-  return (
-    <>
-      <Sheet
-        eyebrow={mealSheetEyebrow(meal, today)}
-        title={t("planner.confirmSheet.title", { name: meal.name ?? meal.mealTypeLabel })}
-        className="confirm-sheet"
-        busy={pending}
-        onClose={onClose}
-      >
-        {!skipping && meal.slots.length > 0 && (
-          <div className="confirm-slots">
-            <p className="confirm-slots-label">{t("planner.confirmSheet.slotsLabel")}</p>
-            <ul className="confirm-slot-list">
-              {meal.slots.map((slot) => (
-                <ConfirmSlotRow
-                  key={slot.id}
-                  slot={slot}
-                  asksForFood={archivedFoods.includes(slot)}
-                  disabled={pending}
-                  onEdit={() => setEditingSlotId(slot.id)}
-                />
-              ))}
-            </ul>
-          </div>
-        )}
-        <fieldset className="confirm-outcomes" disabled={pending}>
-          <legend className="visually-hidden">{t("planner.confirmSheet.outcomes")}</legend>
-          {CONFIRM_OUTCOMES.map(({ outcome: option, icon }) => (
-            <label key={option} className="confirm-outcome">
-              <input
-                type="radio"
-                name={outcomeName}
-                value={option}
-                checked={outcome === option}
-                onChange={() => {
-                  setOutcome(option);
-                  setRefused(null);
-                }}
-              />
-              <span className="confirm-outcome-text">
-                <span className="confirm-outcome-name">
-                  <StatusIcon status={icon} />
-                  {t(`planner.confirmSheet.${option}`)}
-                </span>
-                <span className="confirm-outcome-hint">{t(`planner.confirmSheet.${option}Hint`)}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        {/* Refused as a unit can't convert: only the red message says why, not this too. */}
-        {refused?.error !== "unconvertible" && <TakesFromStock meal={meal} outcome={outcome} />}
-        {notYet && !refused && !blocked && (
-          <div className="banner">
-            <AlertIcon />
-            <p>{t(skipping ? "planner.skipToday" : "planner.confirmToday")}</p>
-          </div>
-        )}
-        {blocked && !refused && (
-          <div className="banner">
-            <AlertIcon />
-            <p>{archivedFoodsBanner(archivedFoods)}</p>
-          </div>
-        )}
-        {/* Why, and that nothing was taken, in one message. */}
-        {refused && (
-          <FormBanner>
-            {confirmOrSkipErrorMessage(refused)} {t("planner.confirmSheet.nothingLeft")}
-          </FormBanner>
-        )}
-        <div className="sheet-actions">
-          <button type="button" onClick={onClose} disabled={pending}>
-            {t("planner.cancel")}
-          </button>
-          <button type="button" className="button-primary" disabled={pending || refused !== null || blocked} onClick={submit}>
-            {t(confirmSheetButton(outcome, notYet))}
-          </button>
-        </div>
-      </Sheet>
-      {/* Beside the sheet, not in it, so closing the picker leaves it open. */}
-      {editingSlot && (
-        <SlotPickerSheet
-          meal={meal}
-          slot={editingSlot}
-          pickers={pickers}
-          onClose={() => {
-            setEditingSlotId(null);
-            setRefused(null);
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-// The Confirm sheet's main button, for what happened: Confirm, "Confirm as
-// Untracked" or "Skip Meal", or "Confirm anyway" and "Skip anyway" for a
-// Meal later today.
-function confirmSheetButton(outcome: ConfirmOutcome, notYet: boolean): StringKey {
-  if (outcome === "skipped") return notYet ? "planner.skipAnyway" : "planner.skipMeal";
-  if (notYet) return "planner.confirmAnyway";
-  return outcome === "untracked" ? "planner.confirmUntracked" : "planner.confirm";
-}
-
-// Why Confirm is off: the one Archived Recipe or Product to change, or each.
-function archivedFoodsBanner(slots: readonly PlannerMealSlot[]): string {
-  if (slots.length > 1) return t("planner.confirmSheet.archivedFoods");
-  return t(slots[0]!.food.content === "recipe" ? "planner.confirmSheet.archivedRecipe" : "planner.confirmSheet.archivedProduct");
-}
-
-// A slot on the Confirm sheet: its pill and food, its amount, and Edit. An
-// empty one says it deducts nothing; one that `asksForFood` asks to pick
-// another in place of its Archived Recipe or Product.
-function ConfirmSlotRow({
-  slot,
-  asksForFood,
-  disabled,
-  onEdit,
-}: {
-  slot: PlannerMealSlot;
-  asksForFood: boolean;
-  disabled: boolean;
-  onEdit: () => void;
-}) {
-  const empty = slot.food.content === "empty";
-  const showsAmount = slot.food.content === "recipe" || slot.food.content === "product";
-  return (
-    <li className={empty ? "confirm-slot confirm-slot-empty" : "confirm-slot"}>
-      <FoodCategoryPill label={slot.slotCategoryLabel} archived={slot.slotCategoryArchived} />
-      <span className="confirm-slot-food">
-        {empty ? (
-          <>
-            <span className="confirm-slot-none">{t("planner.confirmSheet.empty")}</span>
-            <span className="confirm-slot-hint">{t("planner.confirmSheet.emptyHint")}</span>
-          </>
-        ) : (
-          <>
-            <SlotFoodName food={slot.food} tagsArchived={!asksForFood} />
-            {asksForFood && <span className="confirm-slot-note">{archivedFoodNote(slot.food)}</span>}
-          </>
-        )}
-      </span>
-      {showsAmount && <span className="confirm-slot-amount">{slotAmount(slot.food)}</span>}
-      <button
-        type="button"
-        className="confirm-slot-edit"
-        aria-label={t("planner.confirmSheet.editSlot", { category: slot.slotCategoryLabel })}
-        disabled={disabled}
-        onClick={onEdit}
-      >
-        {t("planner.confirmSheet.edit")}
-      </button>
-    </li>
-  );
-}
-
-// The Confirm sheet's "Takes from Stock": each Product and "− 300 g", what
-// Eaten as planned deducts, in amber with why when Stock is short and the
-// deduction clamps at 0. Otherwise it says why nothing leaves Stock: the
-// outcome picked, an Untracked Meal, the slots, or the refusal Confirm
-// would give.
-function TakesFromStock({ meal, outcome }: { meal: PlannerMeal; outcome: ConfirmOutcome }) {
-  const listed = outcome === "asPlanned" && !meal.untracked && meal.takes.ok ? meal.takes.products : [];
-  return (
-    <div className="confirm-takes">
-      <p className="confirm-takes-label">{t("planner.confirmSheet.takesLabel")}</p>
-      {listed.length > 0 ? (
-        <ul className="confirm-take-list">
-          {listed.map(({ name, defaultUnit, needs, takes }) => {
-            const short = takes < needs;
-            return (
-              <li key={name} className={short ? "confirm-take confirm-take-short" : "confirm-take"}>
-                <span className="confirm-take-name">{name}</span>
-                <span className="confirm-take-amount">
-                  {t("planner.confirmSheet.takesQuantity", { quantity: formatQuantity(takes, defaultUnit) })}
-                </span>
-                {short && (
-                  <p className="confirm-take-warning">
-                    <AlertIcon />
-                    {t("planner.confirmSheet.takesShort", {
-                      needs: formatQuantity(needs, defaultUnit),
-                      stock: formatQuantity(takes, defaultUnit),
-                      name,
-                      flag: t("stock.suspect"),
-                    })}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <p className="confirm-takes-note">{nothingTaken(meal, outcome)}</p>
-      )}
-    </div>
-  );
-}
-
-// Why the Confirm sheet's "Takes from Stock" lists nothing.
-function nothingTaken(meal: PlannerMeal, outcome: ConfirmOutcome): string {
-  if (outcome === "skipped") return t("planner.confirmSheet.takesSkipped");
-  if (outcome === "untracked" || meal.untracked) return t("planner.confirmSheet.takesUntracked");
-  if (!meal.takes.ok) return confirmOrSkipErrorMessage(meal.takes);
-  if (meal.slots.length === 0) return t("planner.confirmSheet.takesNoSlots");
-  const empty = meal.slots.filter((slot) => slot.food.content === "empty").map((slot) => slot.slotCategoryLabel);
-  // Each once, however many slots hold it.
-  const recipes = [...new Set(meal.slots.flatMap(({ food }) => (food.content === "recipe" ? [food.label] : [])))];
-  const reasons = [
-    ...(meal.slots.some((slot) => slot.food.content === "leftovers") ? [t("planner.confirmSheet.takesLeftovers")] : []),
-    ...(empty.length > 0
-      ? [t(empty.length === 1 ? "planner.confirmSheet.takesEmptyOne" : "planner.confirmSheet.takesEmptyMany", { categories: formatList(empty) })]
-      : []),
-    ...(recipes.length > 0
-      ? [
-          t(recipes.length === 1 ? "planner.confirmSheet.takesNoIngredientsOne" : "planner.confirmSheet.takesNoIngredientsMany", {
-            recipes: formatList(recipes),
-          }),
-        ]
-      : []),
-  ];
-  return t("planner.confirmSheet.takesNothing", { reasons: formatList(reasons) });
-}
-
-// "Today · Thu 29 Oct · 12:30" over a sheet about a Meal, or without Today
-// on another day.
-function mealSheetEyebrow(meal: PlannerMeal, today: string): string {
-  return t(meal.date === today ? "planner.mealSheet.eyebrowToday" : "planner.mealSheet.eyebrow", {
-    day: formatMealDate(meal.date),
-    hour: meal.hour,
-  });
-}
-
-// "Can't confirm: Flour has no Density, so 1 cup can't be converted to g. ..."
-export function confirmOrSkipErrorMessage(error: ConfirmOrSkipError): string {
-  if (error.error === "notConfirmable") return t("planner.error.notConfirmable");
-  if (error.error === "notSkippable") return t("planner.error.notSkippable");
-  if (error.error === "archivedFood") return t("planner.error.archivedFood");
-  return t(`planner.error.${error.code}`, {
-    product: error.product.name,
-    quantity: formatQuantity(error.amount, error.unit),
-    defaultUnit: t(`unit.${error.product.defaultUnit}`),
-  });
 }
 
 // The Meal form's added slots, each sent under these same names in the order
