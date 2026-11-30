@@ -74,9 +74,9 @@ describe("the Recipes list", () => {
   it("has Recipe, Food Categories, Portions and Prep time columns for desktop", () => {
     const html = render([curry]);
     expect(html).toMatch(
-      /<li class="recipe-list-head" aria-hidden="true"><span>Recipe<\/span><span>Food Categories<\/span><span>Portions<\/span><span>Prep time<\/span><\/li>/,
+      /<li class="head" aria-hidden="true"><span>Recipe<\/span><span>Food Categories<\/span><span>Portions<\/span><span>Prep time<\/span><\/li>/,
     );
-    expect(html).toContain('<span class="recipe-list-portions">4</span><span class="recipe-list-prep-time">40 min</span>');
+    expect(html).toContain('<span class="portions">4</span><span class="prepTime">40 min</span>');
   });
 
   it("links back to More on phone, where Recipes isn't in the menu", () => {

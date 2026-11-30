@@ -11,6 +11,7 @@ import { t } from "@/strings";
 import type { CategoryOption } from "../categories/category-options";
 import { FormCard } from "../form-card";
 import type { RecipeFormState } from "./actions";
+import styles from "./category-chips.module.css";
 
 // The Recipe's Food Categories as chips: those its non-Minor Ingredients give,
 // as they are edited, plus the Food Category Overrides set here. Every
@@ -55,9 +56,9 @@ export function CategoryChips({
           <input type="hidden" name="overrideMode" value={mode} />
         </Fragment>
       ))}
-      <ul className="category-chips">
+      <ul className={styles.categoryChips}>
         {chips.map(({ categoryId, status, category }) => (
-          <li key={categoryId} className={`category-chip category-chip-${status}`}>
+          <li key={categoryId} className={status === "removed" ? `${styles.categoryChip} ${styles.removed}` : styles.categoryChip}>
             {status === "removed" ? (
               <>
                 <s>{category.label}</s>
@@ -88,7 +89,7 @@ export function CategoryChips({
         <li>
           <button
             type="button"
-            className="category-chip-add button-add"
+            className={`button-add ${styles.add}`}
             aria-expanded={picking}
             onClick={() => setPicking((open) => !open)}
           >
@@ -97,10 +98,10 @@ export function CategoryChips({
         </li>
       </ul>
       {picking && (
-        <section className="category-chip-picker" aria-labelledby={pickerTitleId}>
+        <section className={styles.picker} aria-labelledby={pickerTitleId}>
           <h3 id={pickerTitleId}>{t("recipes.addCategoryTitle")}</h3>
           {pickable.length > 0 ? (
-            <div className="category-chip-options">
+            <div className={styles.options}>
               {pickable.map((category) => (
                 <button
                   key={category.id}

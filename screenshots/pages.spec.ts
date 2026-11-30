@@ -67,3 +67,18 @@ test("recipe", async ({ page }) => {
   await page.goto(`${href}/edit`);
   await snap(page, "edit-recipe");
 });
+
+// Edit Recipe's Food Categories, with the first chip removed and the picker
+// open. Neither is saved until the form is.
+test("recipe food categories", async ({ page }) => {
+  const href = await firstRow(page, "/recipes");
+  test.skip(!href, "No Recipe to show");
+  await page.goto(`${href}/edit`);
+  // A chip is a list item, which an Ingredient row isn't.
+  const remove = page.getByRole("listitem").getByRole("button", { name: /^Remove / }).first();
+  test.skip((await remove.count()) === 0, "No Food Category on the Recipe");
+  await remove.click();
+  await expect(page.getByRole("button", { name: /^Bring back / })).toBeVisible();
+  await page.getByRole("button", { name: "Add category", exact: true }).click();
+  await snap(page, "edit-recipe-categories");
+});

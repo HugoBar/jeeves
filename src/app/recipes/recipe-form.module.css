@@ -1,0 +1,184 @@
+/* New Recipe and Edit Recipe: Basics, Ingredients, Steps and Food Category
+   Overrides, one under the other on phone. From 768px Steps and the Overrides
+   move to the right. */
+.columns,
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+/* Portions, between its - and + buttons. */
+.stepper {
+  align-items: stretch;
+}
+
+.stepper input:not([type="checkbox"]) {
+  width: 3em;
+  min-height: 0;
+  padding: 0;
+  text-align: center;
+}
+
+.stepper button {
+  --button-bg: var(--color-inset);
+  --button-line: transparent;
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 0;
+}
+
+.column textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+/* Each Ingredient on phone: a box with the Product and remove on top, then
+   amount, unit and Minor. From 768px a row of a table under its headings. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 7fr) minmax(0, 6fr) 44px;
+  grid-template-areas:
+    "product product product remove"
+    "amount unit minor minor";
+  gap: 10px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--color-inset);
+}
+
+.rowInvalid {
+  border-color: var(--color-danger);
+  background: var(--color-surface);
+}
+
+.product {
+  grid-area: product;
+}
+
+.amount {
+  grid-area: amount;
+}
+
+.unit {
+  grid-area: unit;
+}
+
+.minor {
+  grid-area: minor;
+  justify-self: end;
+}
+
+.remove {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-ink-muted);
+  grid-area: remove;
+  padding: 0;
+}
+
+.errors {
+  grid-column: 1 / -1;
+}
+
+.ingredients :global(.button-list-add) {
+  align-self: flex-start;
+}
+
+.minorNote {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.head {
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 768px) {
+  /* .page marks New Recipe and Edit Recipe, which get a wider main column. */
+  :global(.app-main):has(.page) {
+    max-width: 1160px;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: var(--space);
+    align-items: start;
+  }
+
+  .numbers {
+    grid-template-columns: minmax(0, 275px) minmax(0, 325px);
+    gap: 24px;
+  }
+
+  .stepper {
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .stepper button {
+    width: 40px;
+    min-height: 34px;
+    border-radius: 8px;
+  }
+
+  .rows {
+    gap: 0;
+  }
+
+  .head,
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) repeat(3, minmax(0, 1fr)) 44px;
+    grid-template-areas: "product amount unit minor remove";
+    gap: 8px 16px;
+    padding: 10px 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-line-soft);
+    border-radius: 0;
+    background: none;
+  }
+
+  .minor {
+    justify-self: start;
+  }
+
+  /* The heading names it, so its own label is read out only. Same as
+     .visually-hidden, which a class can't switch on from 768px. */
+  .minor span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .minorNote {
+    padding-top: 0;
+    border-top: 0;
+  }
+}

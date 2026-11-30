@@ -5,6 +5,7 @@ import { loadCategoryOptions } from "../../categories/category-options";
 import { BackLink } from "../../list-row";
 import { createRecipeAction } from "../actions";
 import { RecipeForm } from "../recipe-form";
+import styles from "../recipe-form.module.css";
 
 export default async function NewRecipePage() {
   const [products, categories] = await Promise.all([
@@ -13,7 +14,7 @@ export default async function NewRecipePage() {
   ]);
 
   return (
-    <section className="page-form recipe-form-page">
+    <section className={`page-form ${styles.page}`}>
       <BackLink href="/recipes">{t("recipes.title")}</BackLink>
       <div className="page-toolbar">
         <h1>{t("recipes.newTitle")}</h1>

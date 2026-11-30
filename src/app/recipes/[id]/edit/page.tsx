@@ -9,6 +9,7 @@ import { loadCategoryOptions } from "../../../categories/category-options";
 import { BackLink } from "../../../list-row";
 import { editRecipeAction } from "../../actions";
 import { RecipeForm } from "../../recipe-form";
+import styles from "../../recipe-form.module.css";
 
 export default async function EditRecipePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,7 +24,7 @@ export default async function EditRecipePage({ params }: { params: Promise<{ id:
   ]);
 
   return (
-    <section className="page-form recipe-form-page">
+    <section className={`page-form ${styles.page}`}>
       <BackLink href={`/recipes/${recipe.id}`}>{recipe.name}</BackLink>
       <div className="page-toolbar">
         <h1>{t("recipes.editRecipe")}</h1>

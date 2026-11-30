@@ -1,0 +1,187 @@
+/* The Recipe page: one column on phone, Food Categories under the title
+   without a card. From 768px Ingredients and Steps sit left, Food Categories
+   and Remove right. */
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.heading h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 4px 16px;
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+/* The padding makes Source 44px tall to tap, and the margin keeps it in line. */
+.facts a {
+  margin-block: -13px;
+  padding-block: 13px;
+  font-weight: 600;
+}
+
+.remove {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Direct children only, as the Remove sheet opens inside the card. */
+.remove > h2 {
+  color: var(--color-danger);
+  font-size: var(--text-body);
+}
+
+.remove > p {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+/* Links in a Recipe's steps stay in their sentence: the padding only makes
+   them easier to tap, as padding on inline text doesn't move the lines. */
+.steps a {
+  padding-block: 13px;
+}
+
+.columns,
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.categories {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+/* Only on phone, where the pills sit under the title. Same as .visually-hidden. */
+@media (max-width: 767px) {
+  .categories h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.categories p {
+  margin: 0;
+}
+
+.categoriesSource,
+.minorNote,
+.empty {
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.ingredients ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ingredient {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--color-line-soft);
+  font-size: var(--text-item);
+  font-weight: 600;
+}
+
+.ingredient > span:last-child {
+  text-align: right;
+}
+
+.minorNote,
+.empty {
+  margin: 12px 0 0;
+}
+
+.steps ol,
+.steps ul {
+  margin: 10px 0 0;
+  font-size: var(--text-item);
+  padding-left: 24px;
+}
+
+.steps li + li {
+  margin-top: 8px;
+}
+
+.steps p {
+  margin: 10px 0 0;
+  font-size: var(--text-item);
+}
+
+@media (min-width: 768px) {
+  .heading {
+    align-items: end;
+    margin-bottom: var(--space);
+  }
+
+  .heading h1 {
+    font-size: 30px;
+  }
+
+  .heading :global(.button) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-areas:
+      "main categories"
+      "main remove";
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: var(--space);
+    align-items: start;
+  }
+
+  .main {
+    grid-area: main;
+    gap: var(--space);
+    min-width: 0;
+  }
+
+  .categories {
+    grid-area: categories;
+    gap: 10px;
+    padding: 20px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  .remove {
+    grid-area: remove;
+  }
+
+  /* Room on the right is left for Stock per Ingredient in V1. */
+  .ingredient {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 56px;
+  }
+}
