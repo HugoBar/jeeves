@@ -3,12 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DatesChoice } from "@/core/shopping-list";
 import { ChooseDates, datesLabel } from "./choose-dates";
+import { markupText } from "@/app/ui-test-helpers";
 
 // Wednesday 11 Nov 2026, for the viewer: the Planner covers 9-22 Nov.
 const today = "2026-11-11";
 const render = (choice: DatesChoice) =>
   renderToStaticMarkup(createElement(ChooseDates, { today, choice, onUse: () => {}, onClose: () => {} }));
-const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 // The option picked in the select named `name`.
 const picked = (html: string, name: string) =>
   new RegExp(`<select[^>]*name="${name}"[^>]*>.*?</select>`).exec(html)![0].match(/<option[^>]*selected=""[^>]*>([^<]*)</)![1];
@@ -18,13 +18,13 @@ describe("Choose dates", () => {
   const html = render({ preset: "planned" });
 
   it("is titled Choose dates, under From Shortfalls", () => {
-    expect(text(html)).toContain("From Shortfalls Choose dates");
+    expect(markupText(html)).toContain("From Shortfalls Choose dates");
   });
 
   it("offers Planned week, Next week and Both weeks, each with its dates", () => {
-    expect(text(html)).toContain("Planned week 9–15 Nov");
-    expect(text(html)).toContain("Next week 16–22 Nov");
-    expect(text(html)).toContain("Both weeks 9–22 Nov");
+    expect(markupText(html)).toContain("Planned week 9–15 Nov");
+    expect(markupText(html)).toContain("Next week 16–22 Nov");
+    expect(markupText(html)).toContain("Both weeks 9–22 Nov");
   });
 
   it("picks the chosen preset and fills From and To with its dates", () => {
@@ -53,12 +53,12 @@ describe("Choose dates", () => {
   });
 
   it("says which dates it takes, under the fields", () => {
-    expect(text(html)).toContain("Pick any dates in the two weeks the Planner covers. Cancel Use these dates");
+    expect(markupText(html)).toContain("Pick any dates in the two weeks the Planner covers. Cancel Use these dates");
   });
 
   it("asks for From on or before To, and won't use the dates until then", () => {
     const backwards = render({ preset: null, range: { from: "2026-11-18", to: "2026-11-17" } });
-    expect(text(backwards)).toContain("Pick any dates in the two weeks the Planner covers. From must be on or before To.");
+    expect(markupText(backwards)).toContain("Pick any dates in the two weeks the Planner covers. From must be on or before To.");
     expect(backwards).toMatch(/<button[^>]*disabled=""[^>]*>Use these dates<\/button>/);
     expect(html).not.toContain("From must be on or before To.");
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>Use these dates/);

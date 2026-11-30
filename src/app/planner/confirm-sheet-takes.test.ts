@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ConfirmMealSheet } from "./confirm-sheet";
 import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
+import { mountRoot, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 // The sheet imports the server actions; none is pressed here.
 vi.mock("./actions", () => ({}));
@@ -14,63 +13,32 @@ vi.mock("./actions", () => ({}));
 const today = "2026-10-29";
 const pickers: SlotPickers = { slotCategories: [], slotFoods: { recipes: [], products: [] } };
 
-const slot = (id: string, slotCategoryLabel: string, food: PlannerMealSlot["food"]): PlannerMealSlot => ({
-  id,
-  slotCategoryId: id,
-  slotCategoryLabel,
-  slotCategoryArchived: false,
-  food,
-  warnings: null,
-});
+const slot = (id: string, slotCategoryLabel: string, food: PlannerMealSlot["food"]) =>
+  sampleSlot({ id, slotCategoryId: id, slotCategoryLabel, food });
 
 const salmon = slot("main", "Main Dish", { content: "recipe", id: "salmon", label: "Grilled salmon", portions: 2, archived: false });
 const spinach = slot("veg", "Vegetables", { content: "product", id: "spinach", label: "Spinach", quantity: 250, defaultUnit: "g", archived: false });
 
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: today,
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [salmon, spinach],
-  addsBack: [],
-  takes: {
-    ok: true,
-    products: [
-      { name: "Salmon fillet", defaultUnit: "g", needs: 300, takes: 300 },
-      { name: "Olive oil", defaultUnit: "ml", needs: 15, takes: 15 },
-      { name: "Spinach", defaultUnit: "g", needs: 250, takes: 150 },
-      { name: "Rice", defaultUnit: "g", needs: 1800, takes: 1800 },
-    ],
-  },
-  ...overrides,
-});
-
-let container: HTMLDivElement;
-let root: Root;
+const meal = (overrides: Partial<PlannerMeal> = {}) =>
+  sampleMeal({
+    date: today,
+    slots: [salmon, spinach],
+    takes: {
+      ok: true,
+      products: [
+        { name: "Salmon fillet", defaultUnit: "g", needs: 300, takes: 300 },
+        { name: "Olive oil", defaultUnit: "ml", needs: 15, takes: 15 },
+        { name: "Spinach", defaultUnit: "g", needs: 250, takes: 150 },
+        { name: "Rice", defaultUnit: "g", needs: 1800, takes: 1800 },
+      ],
+    },
+    ...overrides,
+  });
 
 const open = (shown = meal()) =>
-  act(() => root.render(createElement(ConfirmMealSheet, { meal: shown, today, notYet: false, pickers, onClose: () => {} })));
+  page.render(createElement(ConfirmMealSheet, { meal: shown, today, notYet: false, pickers, onClose: () => {} }));
 
-beforeEach(() => {
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
-});
-
-const sheet = () => container.querySelector<HTMLDialogElement>("dialog.confirm-sheet")!;
+const sheet = () => page.container.querySelector<HTMLDialogElement>("dialog.confirm-sheet")!;
 const pick = (name: string) =>
   act(() => {
     const label = [...sheet().querySelectorAll("label.confirm-outcome")].find((found) =>

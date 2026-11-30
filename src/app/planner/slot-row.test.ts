@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlannerMeal, PlannerMealSlot, SlotWarnings } from "./meal-card";
 import { PlannerView } from "./planner";
+import { markupText, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
 type Props = ComponentProps<typeof PlannerView>;
 
@@ -22,38 +23,11 @@ const render = (props: Partial<Props> = {}) =>
     createElement(PlannerView, { today, week: "this", meals: [], pickers, onWeekChange: () => {}, ...props }),
   );
 
-const text = (markup: string) =>
-  markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
-
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: today,
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: today, ...overrides });
 
 describe("a slot on a Meal card", () => {
-  const slot = (overrides: Partial<PlannerMealSlot> = {}): PlannerMealSlot => ({
-    id: "slot-1",
-    slotCategoryId: "main",
-    slotCategoryLabel: "Main Dish",
-    slotCategoryArchived: false,
-    food: { content: "recipe", id: "salmon", label: "Grilled salmon", portions: 2, archived: false },
-    warnings: null,
-    ...overrides,
-  });
+  const slot = (overrides: Partial<PlannerMealSlot> = {}) =>
+    sampleSlot({ food: { content: "recipe", id: "salmon", label: "Grilled salmon", portions: 2, archived: false }, ...overrides });
   const rows = (mealOverrides: Partial<PlannerMeal>, ...slots: PlannerMealSlot[]) =>
     [...render({ meals: [meal({ ...mealOverrides, slots })] }).matchAll(/<li class="(slot-row[^"]*)"[^>]*>(.*?)<\/li>/g)];
   const row = (overrides: Partial<PlannerMealSlot> = {}, mealOverrides: Partial<PlannerMeal> = {}) => {
@@ -65,9 +39,9 @@ describe("a slot on a Meal card", () => {
 
   it("shows its Slot Category pill, its food, its Portions and a chevron", () => {
     const { html } = row();
-    expect(text(part(html, "pill")!)).toBe("Main Dish");
-    expect(text(part(html, "slot-row-food")!)).toBe("Grilled salmon");
-    expect(text(part(html, "slot-row-amount")!)).toBe("2 portions");
+    expect(markupText(part(html, "pill")!)).toBe("Main Dish");
+    expect(markupText(part(html, "slot-row-food")!)).toBe("Grilled salmon");
+    expect(markupText(part(html, "slot-row-amount")!)).toBe("2 portions");
     expect(html).toContain("slot-row-chevron");
   });
 
@@ -76,7 +50,7 @@ describe("a slot on a Meal card", () => {
     [1800, "1,800 portions"],
   ])("shows %i Portions as %s", (portions, expected) => {
     const { html } = row({ food: { content: "recipe", id: "salmon", label: "Grilled salmon", portions, archived: false } });
-    expect(text(part(html, "slot-row-amount")!)).toBe(expected);
+    expect(markupText(part(html, "slot-row-amount")!)).toBe(expected);
   });
 
   it.each([
@@ -85,20 +59,20 @@ describe("a slot on a Meal card", () => {
     [2, "pc" as const, "2 pc"],
   ])("shows a Product's quantity %i %s as %s", (quantity, defaultUnit, expected) => {
     const { html } = row({ food: { content: "product", id: "spinach", label: "Spinach", quantity, defaultUnit, archived: false } });
-    expect(text(part(html, "slot-row-food")!)).toBe("Spinach");
-    expect(text(part(html, "slot-row-amount")!)).toBe(expected);
+    expect(markupText(part(html, "slot-row-food")!)).toBe("Spinach");
+    expect(markupText(part(html, "slot-row-amount")!)).toBe(expected);
   });
 
   it("shows Leftovers and that it deducts nothing", () => {
     const { html } = row({ food: { content: "leftovers" } });
-    expect(text(part(html, "slot-row-food")!)).toBe("Leftovers");
-    expect(text(part(html, "slot-row-amount")!)).toBe("Deducts nothing");
+    expect(markupText(part(html, "slot-row-food")!)).toBe("Leftovers");
+    expect(markupText(part(html, "slot-row-amount")!)).toBe("Deducts nothing");
   });
 
   it("dashes an empty slot and says Not chosen yet", () => {
     const { className, html } = row({ food: { content: "empty" } });
     expect(className).toContain("slot-row-dashed");
-    expect(text(part(html, "slot-row-amount")!)).toBe("Not chosen yet");
+    expect(markupText(part(html, "slot-row-amount")!)).toBe("Not chosen yet");
     expect(part(html, "slot-row-food")).toBeUndefined();
     expect(row().className).not.toContain("slot-row-dashed");
   });
@@ -106,7 +80,7 @@ describe("a slot on a Meal card", () => {
   describe("its warnings", () => {
     const strips = (warnings: SlotWarnings, date = today) =>
       [...row({ warnings }, { date }).html.matchAll(/<div class="slot-strip ([^"]*)"[^>]*>(.*?)<\/div>/g)].map(
-        (strip) => ({ tone: strip[1], text: text(strip[2]!) }),
+        (strip) => ({ tone: strip[1], text: markupText(strip[2]!) }),
       );
     const spinach = { name: "Spinach", amount: 100, defaultUnit: "g" as const };
 
@@ -141,13 +115,13 @@ describe("a slot on a Meal card", () => {
 
   describe("with an Archived Slot Category", () => {
     const archived = { slotCategoryLabel: "Red Meat", slotCategoryArchived: true };
-    const buttons = (html: string) => [...html.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => text(button[1]!));
+    const buttons = (html: string) => [...html.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => markupText(button[1]!));
 
     it("strikes through and dashes its pill, and asks to pick another category", () => {
       const { className, html } = row(archived);
       expect(html).toMatch(/<span class="pill pill-archived">Red Meat<\/span>/);
       expect(className).toContain("slot-row-dashed");
-      expect(text(part(html, "slot-row-archived-note")!)).toBe("Category archived - pick another");
+      expect(markupText(part(html, "slot-row-archived-note")!)).toBe("Category archived - pick another");
       expect(buttons(html)).toEqual(["Pick another category"]);
     });
 
@@ -169,25 +143,25 @@ describe("a slot on a Meal card", () => {
     ])("asks to pick another Product in a Meal %s, still opening the picker on a tap", (_case, date) => {
       const { className, html } = row(product, { date });
       expect(className).toContain("slot-row-dashed");
-      expect(text(part(html, "slot-row-food")!)).toBe("Spinach");
-      expect(text(part(html, "slot-row-archived-note")!)).toBe("Product archived - pick another");
+      expect(markupText(part(html, "slot-row-food")!)).toBe("Spinach");
+      expect(markupText(part(html, "slot-row-archived-note")!)).toBe("Product archived - pick another");
       expect(/<button [^>]*class="slot-row-main"[^>]*>/.exec(html)?.[0]).toContain('aria-expanded="false"');
     });
 
     it("asks to pick another Recipe in a Meal today", () => {
-      expect(text(part(row(recipe).html, "slot-row-archived-note")!)).toBe("Recipe archived - pick another");
+      expect(markupText(part(row(recipe).html, "slot-row-archived-note")!)).toBe("Recipe archived - pick another");
     });
 
     it("keeps it, tagged Archived, in a Meal whose day has passed", () => {
       const { className, html } = row(product, { date: "2026-10-28" });
       expect(className).not.toContain("slot-row-dashed");
-      expect(text(part(html, "slot-row-food")!)).toBe("Spinach Archived");
+      expect(markupText(part(html, "slot-row-food")!)).toBe("Spinach Archived");
       expect(html).not.toContain("slot-row-archived-note");
     });
 
     it("asks for another category first when that is Archived too", () => {
       const { html } = row({ ...recipe, slotCategoryLabel: "Red Meat", slotCategoryArchived: true });
-      expect(text(part(html, "slot-row-archived-note")!)).toBe("Category archived - pick another");
+      expect(markupText(part(html, "slot-row-archived-note")!)).toBe("Category archived - pick another");
     });
   });
 
@@ -201,9 +175,9 @@ describe("a slot on a Meal card", () => {
     ["a Skipped Meal", { status: "skipped" as const }],
   ])("shows a slot on %s as it was, with nothing to tap", (_case, mealOverrides) => {
     const { html } = row({}, mealOverrides);
-    expect(text(part(html, "pill")!)).toBe("Main Dish");
-    expect(text(part(html, "slot-row-food")!)).toBe("Grilled salmon");
-    expect(text(part(html, "slot-row-amount")!)).toBe("2 portions");
+    expect(markupText(part(html, "pill")!)).toBe("Main Dish");
+    expect(markupText(part(html, "slot-row-food")!)).toBe("Grilled salmon");
+    expect(markupText(part(html, "slot-row-amount")!)).toBe("2 portions");
     expect(html).not.toMatch(/<button/);
     expect(html).not.toContain("slot-row-chevron");
   });

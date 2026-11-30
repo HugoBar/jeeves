@@ -1,13 +1,12 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShoppingListItem } from "@/db/shopping-list";
 import { setShoppingListItemAmountAction } from "./actions";
 import { ShoppingListView } from "./shopping-list";
+import { elementText, mountRoot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 // The server actions, so what the list sends can be read back.
 vi.mock("./actions", () => ({
@@ -39,19 +38,15 @@ const oats = item("Rolled oats", null, { name: "bag", amount: 500 });
 const cod = item("Cod", null);
 const beef = item("Ground beef", 300, { name: "pack", amount: 500 }, true);
 
-let container: HTMLDivElement;
-let root: Root;
-
-const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
 const press = (element: Element | null | undefined) =>
   act(async () => {
     (element as HTMLElement).click();
   });
-const labelled = (label: string) => container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+const labelled = (label: string) => page.container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
 const row = (name: string) =>
-  [...container.querySelectorAll("li")].find((found) => text(found.querySelector(".shopping-item-name")) === name);
+  [...page.container.querySelectorAll("li")].find((found) => elementText(found.querySelector(".shopping-item-name")) === name);
 const done = (name: string) =>
-  press([...row(name)!.querySelectorAll("button")].find((found) => text(found) === "Done"));
+  press([...row(name)!.querySelectorAll("button")].find((found) => elementText(found) === "Done"));
 const type = (input: HTMLElement | null, value: string) =>
   act(async () => {
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -64,31 +59,23 @@ const submit = (input: HTMLElement | null) =>
   });
 
 const show = (items: ShoppingListItem[]) =>
-  act(() => root.render(createElement(ShoppingListView, { items, today: "2026-11-11", products: [], candidates: [], shortfalls: [], unknownNeeds: [], shortfallProducts: [] })));
+  page.render(createElement(ShoppingListView, { items, today: "2026-11-11", products: [], candidates: [], shortfalls: [], unknownNeeds: [], shortfallProducts: [] }));
 
 beforeEach(() => {
   setAmount.mockReset().mockResolvedValue(null);
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
 });
 
 describe("setting an item's amount", () => {
   it("opens in place of the amount when tapped: − the packs +, its unit, then the amount", async () => {
     show([spinach]);
     const amount = labelled("Change the amount of Spinach");
-    expect(text(amount)).toBe("1 bag (100 g needed)");
+    expect(elementText(amount)).toBe("1 bag (100 g needed)");
 
     await press(amount);
 
     expect(labelled("Change the amount of Spinach")).toBeNull();
     const stepper = row("Spinach")?.querySelector(".amount-stepper");
-    const order = [...stepper!.children].map((child) => child.getAttribute("aria-label") ?? text(child));
+    const order = [...stepper!.children].map((child) => child.getAttribute("aria-label") ?? elementText(child));
     expect(order).toEqual(["Less Spinach", "Amount of Spinach", "More Spinach", "bag", "(100 g needed)"]);
     expect((labelled("Amount of Spinach") as HTMLInputElement).value).toBe("1");
   });
@@ -109,7 +96,7 @@ describe("setting an item's amount", () => {
     show([salmon]);
     await press(labelled("Change the amount of Salmon fillet"));
 
-    expect(text(row("Salmon fillet")?.querySelector(".amount-stepper"))).toBe("g");
+    expect(elementText(row("Salmon fillet")?.querySelector(".amount-stepper"))).toBe("g");
   });
 
   it("steps a whole pack at a time, never below 1 pack", async () => {
@@ -160,7 +147,7 @@ describe("setting an item's amount", () => {
     const field = labelled("Amount of Spinach");
 
     await type(field, "3");
-    expect(text(row("Spinach")?.querySelector(".amount-stepper-unit"))).toBe("bags");
+    expect(elementText(row("Spinach")?.querySelector(".amount-stepper-unit"))).toBe("bags");
     await act(async () => field!.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
 
     expect(setAmount).toHaveBeenCalledWith("item-Spinach", "3");
@@ -183,7 +170,7 @@ describe("setting an item's amount", () => {
     await type(labelled("Amount of Spinach"), "2");
     await submit(labelled("Amount of Spinach"));
 
-    expect(text(row("Spinach"))).toContain("Enter a whole number of packs above 0.");
+    expect(elementText(row("Spinach"))).toContain("Enter a whole number of packs above 0.");
   });
 
   it("shows why a typed amount was refused, until it is changed", async () => {
@@ -194,12 +181,12 @@ describe("setting an item's amount", () => {
     await type(field, "0");
     await submit(field);
 
-    expect(text(row("Salmon fillet"))).toContain("Enter an amount above 0.");
+    expect(elementText(row("Salmon fillet"))).toContain("Enter an amount above 0.");
     expect(field?.getAttribute("aria-invalid")).toBe("true");
     expect(setAmount).not.toHaveBeenCalled();
 
     await type(field, "60");
-    expect(text(row("Salmon fillet"))).not.toContain("Enter an amount above 0.");
+    expect(elementText(row("Salmon fillet"))).not.toContain("Enter an amount above 0.");
   });
 
   it("stays open while it is stepped, and the item is never highlighted", async () => {
@@ -237,7 +224,7 @@ describe("setting an item's amount", () => {
   it("gives an item with no amount one, starting at 1 pack", async () => {
     show([oats]);
     const amount = labelled("Change the amount of Rolled oats");
-    expect(text(amount)).toBe("Set amount");
+    expect(elementText(amount)).toBe("Set amount");
     await press(amount);
 
     expect((labelled("Amount of Rolled oats") as HTMLInputElement).value).toBe("");
@@ -264,6 +251,6 @@ describe("setting an item's amount", () => {
     show([beef]);
 
     expect(labelled("Change the amount of Ground beef")).toBeNull();
-    expect(text(row("Ground beef"))).toContain("1 pack (300 g needed)");
+    expect(elementText(row("Ground beef"))).toContain("1 pack (300 g needed)");
   });
 });

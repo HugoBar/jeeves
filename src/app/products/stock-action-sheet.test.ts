@@ -2,6 +2,7 @@ import { createElement, createRef, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { StockActionForm, StockActionSheet, StockActions } from "./stock-action-sheet";
+import { markupText } from "@/app/ui-test-helpers";
 
 type FormProps = ComponentProps<typeof StockActionForm>;
 
@@ -47,7 +48,7 @@ const renderSheet = (action: FormProps["action"]) =>
 
 const label = (html: string) => /<label[^>]*>([^<]+)</.exec(html)?.[1];
 const submit = (html: string) => /<button[^>]*type="submit"[^>]*>([^<]+)</.exec(html)?.[1];
-const stockAfter = (html: string) => /<output>(.*?)<\/output>/.exec(html)?.[1]?.replace(/<[^>]+>/g, "");
+const stockAfter = (html: string) => markupText(/<output>(.*?)<\/output>/.exec(html)?.[1] ?? "");
 
 describe("the Stock actions on the Product page", () => {
   it("has a button for each, with Restock the main one", () => {

@@ -1,13 +1,12 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShoppingListItem } from "@/db/shopping-list";
 import { setAllShoppingListItemsTickedAction, setShoppingListItemTickedAction } from "./actions";
 import { ShoppingListView } from "./shopping-list";
+import { elementText, mountRoot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 // The server actions, so what the list sends can be read back.
 vi.mock("./actions", () => ({
@@ -38,30 +37,18 @@ const beef = item("Ground beef", true, 300, "g", { name: "pack", amount: 500 });
 const milk = item("Whole milk", true, 1400, "ml", { name: "carton", amount: 1000 });
 const spinach = item("Spinach", false, 100, "g", { name: "bag", amount: 200 });
 
-let container: HTMLDivElement;
-let root: Root;
-
-const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
 const press = (element: Element | null | undefined) =>
   act(async () => {
     (element as HTMLElement).click();
   });
-const row = (name: string) => [...container.querySelectorAll("li")].find((li) => text(li).includes(name));
+const row = (name: string) => [...page.container.querySelectorAll("li")].find((li) => elementText(li).includes(name));
 
 const show = (items: ShoppingListItem[]) =>
-  act(() => root.render(createElement(ShoppingListView, { items, today: "2026-11-11", products: [], candidates: [], shortfalls: [], unknownNeeds: [], shortfallProducts: [] })));
+  page.render(createElement(ShoppingListView, { items, today: "2026-11-11", products: [], candidates: [], shortfalls: [], unknownNeeds: [], shortfallProducts: [] }));
 
 beforeEach(() => {
   setTicked.mockReset().mockResolvedValue(true);
   setAllTicked.mockReset().mockResolvedValue(true);
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
 });
 
 describe("ticking a Shopping List item", () => {
@@ -96,7 +83,7 @@ describe("ticking a Shopping List item", () => {
 });
 
 describe("ticking every item", () => {
-  const tickAll = () => container.querySelector<HTMLInputElement>(".shopping-tick-all input");
+  const tickAll = () => page.container.querySelector<HTMLInputElement>(".shopping-tick-all input");
 
   it("isn't there with nothing on the list", () => {
     show([]);
@@ -107,8 +94,8 @@ describe("ticking every item", () => {
   it("sits under the field for adding by hand, named Tick all", () => {
     show([spinach]);
 
-    expect(text(container.querySelector(".shopping-tick-all"))).toBe("Tick all");
-    expect(container.querySelector(".hand-add + .shopping-tick-all")).not.toBeNull();
+    expect(elementText(page.container.querySelector(".shopping-tick-all"))).toBe("Tick all");
+    expect(page.container.querySelector(".hand-add + .shopping-tick-all")).not.toBeNull();
   });
 
   it("is empty with nothing ticked, and ticks every item", async () => {

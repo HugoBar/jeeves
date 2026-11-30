@@ -2,6 +2,7 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RecipeFormFields } from "./recipe-form";
+import { markupText } from "@/app/ui-test-helpers";
 
 type Props = ComponentProps<typeof RecipeFormFields>;
 type State = Props["state"];
@@ -45,12 +46,9 @@ const renderForm = (state: Partial<State> = {}, props: Partial<Props> = {}) =>
 const renderEdit = (state: Partial<State> = {}) =>
   renderForm(state, { submitLabel: "Save", editing: true, cancelHref: "/recipes/1" });
 
-// The page's text, without its markup.
-const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replaceAll("&#x27;", "'");
-
 describe("New Recipe", () => {
   it("has the Basics, Ingredients and Steps cards", () => {
-    const html = text(renderForm());
+    const html = markupText(renderForm());
     expect(html).toContain("Basics");
     expect(html).toContain("Ingredients Amounts for the Portions above.");
     expect(html).toContain("Steps");
@@ -83,7 +81,7 @@ describe("the Basics", () => {
   });
 
   it("marks Source optional", () => {
-    expect(text(renderForm())).toContain("Source · optional");
+    expect(markupText(renderForm())).toContain("Source · optional");
   });
 
   it("leaves the checks to the server, so their messages show", () => {
@@ -103,7 +101,7 @@ describe("the Ingredients", () => {
   });
 
   it("has Add Ingredient below and says what Minor means under the card", () => {
-    expect(text(renderForm())).toContain(
+    expect(markupText(renderForm())).toContain(
       "Add Ingredient Minor Ingredients, like oil or spices, don't add Food Categories.",
     );
   });
@@ -111,7 +109,7 @@ describe("the Ingredients", () => {
 
 describe("the Steps", () => {
   it("says Markdown works under the field", () => {
-    expect(text(renderForm())).toContain("Markdown works: 1. for numbered steps, **bold** for emphasis.");
+    expect(markupText(renderForm())).toContain("Markdown works: 1. for numbered steps, **bold** for emphasis.");
   });
 });
 
@@ -131,19 +129,19 @@ describe("a rejected save", () => {
   });
 
   it("counts what to fix on New Recipe", () => {
-    expect(text(banner(renderForm(sevenErrors))!)).toContain(
+    expect(markupText(banner(renderForm(sevenErrors))!)).toContain(
       "Fix 7 things to add this Recipe. They're marked in red below.",
     );
   });
 
   it("counts what to fix on Edit Recipe", () => {
-    expect(text(banner(renderEdit(sevenErrors))!)).toContain(
+    expect(markupText(banner(renderEdit(sevenErrors))!)).toContain(
       "Fix 7 things to save this Recipe. They're marked in red below.",
     );
   });
 
   it("reads Fix 1 thing with one error", () => {
-    expect(text(banner(renderForm({ errors: ["blankName"] }))!)).toContain(
+    expect(markupText(banner(renderForm({ errors: ["blankName"] }))!)).toContain(
       "Fix 1 thing to add this Recipe. It's marked in red below.",
     );
   });
@@ -154,17 +152,17 @@ describe("a rejected save", () => {
 
   it("shows each field's error under it, as today", () => {
     const html = renderForm(sevenErrors);
-    expect(text(html)).toContain("Enter a name.");
-    expect(text(html)).toContain("Portions must be a whole number above 0.");
+    expect(markupText(html)).toContain("Enter a name.");
+    expect(markupText(html)).toContain("Portions must be a whole number above 0.");
     expect(inputNamed(html, "name")).toContain('aria-invalid="true"');
     expect(inputNamed(html, "portions")).toContain('aria-invalid="true"');
   });
 
   it("shows each Ingredient's error under its row, on the field that can fix it", () => {
     const [first = "", second = ""] = ingredientRows(renderForm(sevenErrors));
-    expect(text(first)).toContain("Ingredient 1 (Basmati rice): amount must be a number above 0.");
+    expect(markupText(first)).toContain("Ingredient 1 (Basmati rice): amount must be a number above 0.");
     expect(inputNamed(first, "ingredientAmount")).toContain('aria-invalid="true"');
-    expect(text(second)).toContain(
+    expect(markupText(second)).toContain(
       "Ingredient 2 (Coconut milk): pc can't convert to ml, since a count can't convert to a mass or volume.",
     );
     expect(second).toMatch(/<select[^>]*name="ingredientUnit"[^>]*aria-invalid="true"/);
@@ -198,14 +196,14 @@ describe("the Food Categories", () => {
   const chips = (html: string) => /<ul class="category-chips">(.*?)<\/ul>/.exec(html)?.[1] ?? "";
 
   it("says where they come from", () => {
-    expect(text(renderForm())).toContain(
+    expect(markupText(renderForm())).toContain(
       "Food Categories From its non-Minor Ingredients. Remove one or add another just for this Recipe.",
     );
   });
 
   it("shows those the non-Minor Ingredients give as chips, each with a remove button", () => {
     const html = chips(renderForm({ values: { ...blank, ingredients: [chicken, minorRice] } }));
-    expect(text(html)).toContain("Main Dish Poultry Add category");
+    expect(markupText(html)).toContain("Main Dish Poultry Add category");
     expect(html).not.toContain("Grains");
     expect(html).toContain('aria-label="Remove Main Dish"');
   });
@@ -223,7 +221,7 @@ describe("the Food Categories", () => {
         },
       }),
     );
-    expect(text(html)).toContain("Main Dish + Fruit Poultry Add category");
+    expect(markupText(html)).toContain("Main Dish + Fruit Poultry Add category");
     expect(html).toContain("<s>Poultry</s>");
     expect(html).toContain('aria-label="Bring back Poultry"');
     expect(html).toContain('aria-label="Remove Fruit"');

@@ -1,13 +1,12 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShoppingListItem } from "@/db/shopping-list";
 import { restockTickedItemsAction } from "./actions";
 import { ShoppingListView } from "./shopping-list";
+import { elementText, mountRoot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 // The server actions, so what the list sends can be read back.
 vi.mock("./actions", () => ({
@@ -39,19 +38,15 @@ const salmon = item("Salmon fillet", true, 150, "g");
 const cod = item("Cod", true, null, "g");
 const spinach = item("Spinach", false, 100, "g", { name: "bag", amount: 200 });
 
-let container: HTMLDivElement;
-let root: Root;
-
-const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-const dialog = () => container.querySelector("dialog");
+const dialog = () => page.container.querySelector("dialog");
 const press = (element: Element | null | undefined) =>
   act(async () => {
     (element as HTMLElement).click();
   });
-const button = (label: string, within: Element | null = container) =>
-  [...(within?.querySelectorAll("button") ?? [])].find((found) => text(found) === label);
+const button = (label: string, within: Element | null = page.container) =>
+  [...(within?.querySelectorAll("button") ?? [])].find((found) => elementText(found) === label);
 const field = (name: string) =>
-  [...(dialog()?.querySelectorAll("label") ?? [])].find((label) => text(label).startsWith(name))?.querySelector("input");
+  [...(dialog()?.querySelectorAll("label") ?? [])].find((label) => elementText(label).startsWith(name))?.querySelector("input");
 const type = (input: HTMLInputElement | null | undefined, value: string) =>
   act(async () => {
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -60,25 +55,17 @@ const type = (input: HTMLInputElement | null | undefined, value: string) =>
   });
 
 const show = (items: ShoppingListItem[]) =>
-  act(() => root.render(createElement(ShoppingListView, { items, today: "2026-11-11", products: [], candidates: [], shortfalls: [], unknownNeeds: [], shortfallProducts: [] })));
+  page.render(createElement(ShoppingListView, { items, today: "2026-11-11", products: [], candidates: [], shortfalls: [], unknownNeeds: [], shortfallProducts: [] }));
 
 beforeEach(() => {
   restock.mockReset().mockResolvedValue(null);
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
 });
 
 describe("Restock ticked items", () => {
   it("doesn't show with nothing ticked", () => {
     show([spinach]);
 
-    expect(text(container)).not.toContain("Restock");
+    expect(elementText(page.container)).not.toContain("Restock");
   });
 
   it("counts the ticked items", () => {
@@ -94,9 +81,9 @@ describe("Restock ticked items", () => {
 
     await press(button("Restock 2 ticked items"));
 
-    expect(text(dialog()?.querySelector(".sheet-eyebrow"))).toBe("Shopping List");
-    expect(text(dialog()?.querySelector("h2"))).toBe("Restock 2 ticked items");
-    expect(text(dialog())).toContain("How much did you buy? Each one is added to Stock and leaves the list.");
+    expect(elementText(dialog()?.querySelector(".sheet-eyebrow"))).toBe("Shopping List");
+    expect(elementText(dialog()?.querySelector("h2"))).toBe("Restock 2 ticked items");
+    expect(elementText(dialog())).toContain("How much did you buy? Each one is added to Stock and leaves the list.");
     expect(field("Spinach")).toBeUndefined();
   });
 
@@ -108,8 +95,8 @@ describe("Restock ticked items", () => {
     expect(field("Ground beef")?.value).toBe("500");
     expect(field("Whole milk")?.value).toBe("2000");
     const milkRow = field("Whole milk")?.closest(".restock-item");
-    expect(text(milkRow?.querySelector(".restock-item-unit"))).toBe("ml");
-    expect(text(milkRow?.querySelector(".restock-item-packs"))).toBe("2 cartons");
+    expect(elementText(milkRow?.querySelector(".restock-item-unit"))).toBe("ml");
+    expect(elementText(milkRow?.querySelector(".restock-item-packs"))).toBe("2 cartons");
   });
 
   it("starts at the amount without a Pack Size, and empty without an amount", async () => {
@@ -142,7 +129,7 @@ describe("Restock ticked items", () => {
 
     await press(button("Restock 2 items", dialog()));
 
-    expect(text(field("Cod")?.closest(".restock-item"))).toContain("Enter an amount above 0.");
+    expect(elementText(field("Cod")?.closest(".restock-item"))).toContain("Enter an amount above 0.");
     expect(field("Cod")?.getAttribute("aria-invalid")).toBe("true");
     expect(field("Ground beef")?.hasAttribute("aria-invalid")).toBe(false);
   });
@@ -155,7 +142,7 @@ describe("Restock ticked items", () => {
 
     await type(field("Cod"), "200");
 
-    expect(text(dialog())).not.toContain("Enter an amount above 0.");
+    expect(elementText(dialog())).not.toContain("Enter an amount above 0.");
   });
 
   it("changes nothing on Cancel", async () => {

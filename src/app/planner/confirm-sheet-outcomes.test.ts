@@ -1,13 +1,12 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmMealAction, skipMealAction } from "./actions";
 import { ConfirmMealSheet } from "./confirm-sheet";
 import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
+import { mountRoot, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 // The server actions, so the sheet's answers can be chosen and what it sends
 // read back. The rest are the slot picker's.
@@ -25,58 +24,24 @@ const skip = vi.mocked(skipMealAction);
 const today = "2026-10-29";
 const pickers: SlotPickers = { slotCategories: [], slotFoods: { recipes: [], products: [] } };
 
-const slots: PlannerMealSlot[] = [
-  {
-    id: "main",
-    slotCategoryId: "main",
-    slotCategoryLabel: "Main Dish",
-    slotCategoryArchived: false,
-    food: { content: "recipe", id: "bowl", label: "Rice bowl", portions: 2, archived: false },
-    warnings: null,
-  },
+const slots = [
+  sampleSlot({ id: "main", food: { content: "recipe", id: "bowl", label: "Rice bowl", portions: 2, archived: false } }),
 ];
 
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: today,
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots,
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: today, slots, ...overrides });
 
-let container: HTMLDivElement;
-let root: Root;
 let onClose: ReturnType<typeof vi.fn<() => void>>;
 
 const open = (notYet = false, shown = meal()) =>
-  act(() => root.render(createElement(ConfirmMealSheet, { meal: shown, today, notYet, pickers, onClose })));
+  page.render(createElement(ConfirmMealSheet, { meal: shown, today, notYet, pickers, onClose }));
 
 beforeEach(() => {
   confirm.mockReset().mockResolvedValue(null);
   skip.mockReset().mockResolvedValue(null);
   onClose = vi.fn<() => void>();
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
 });
 
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
-});
-
-const sheet = () => container.querySelector<HTMLDialogElement>("dialog.confirm-sheet")!;
+const sheet = () => page.container.querySelector<HTMLDialogElement>("dialog.confirm-sheet")!;
 const pick = (name: string) =>
   act(() => {
     const label = [...sheet().querySelectorAll("label.confirm-outcome")].find((found) =>
@@ -190,7 +155,7 @@ describe("a refused Confirm", () => {
     open();
     await press(mainButton());
     act(() => sheet().querySelector<HTMLButtonElement>('button[aria-label="Edit Main Dish"]')!.click());
-    act(() => container.querySelectorAll("dialog")[1]!.querySelector<HTMLButtonElement>(".sheet-close")!.click());
+    act(() => page.container.querySelectorAll("dialog")[1]!.querySelector<HTMLButtonElement>(".sheet-close")!.click());
     expect(sheet().querySelector(".banner-error")).toBeNull();
     expect(mainButton().disabled).toBe(false);
     expect(takesBox()).not.toBeNull();
@@ -217,7 +182,7 @@ describe("the Confirm sheet's other buttons", () => {
   it("Edit opens the slot picker over the sheet, which stays open", () => {
     open();
     act(() => sheet().querySelector<HTMLButtonElement>('button[aria-label="Edit Main Dish"]')!.click());
-    const dialogs = [...container.querySelectorAll("dialog")];
+    const dialogs = [...page.container.querySelectorAll("dialog")];
     expect(dialogs).toHaveLength(2);
     expect(dialogs[1]!.querySelector("h2")!.textContent).toBe("Pick for Main Dish");
   });

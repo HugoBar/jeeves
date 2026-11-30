@@ -1,15 +1,14 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatedShortfall } from "@/core/shopping-list";
 import type { ShoppingListItem } from "@/db/shopping-list";
 import { addProductByHandAction } from "./actions";
 import type { HandAddProduct } from "./add-by-hand";
 import { ShoppingListView } from "./shopping-list";
+import { elementText, textsOf, mountRoot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 // The server actions, so what the field sends can be read back.
 vi.mock("./actions", () => ({
@@ -48,15 +47,11 @@ const item = (name: string, quantity: number | null, ticked: boolean): ShoppingL
   return { id: `item-${name}-${ticked}`, quantity, source: "shortfall", ticked, product: { id, ...rest } };
 };
 
-let container: HTMLDivElement;
-let root: Root;
-
-const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-const field = () => container.querySelector<HTMLInputElement>('input[aria-label="Add a Product by hand"]')!;
+const field = () => page.container.querySelector<HTMLInputElement>('input[aria-label="Add a Product by hand"]')!;
 // Each option's name, what adding does, and its button, apart.
 const options = () =>
-  [...container.querySelectorAll(".hand-add-option")].map((option) => [...option.children].map(text).join(" "));
-const button = (label: string) => [...container.querySelectorAll("button")].find((each) => text(each) === label);
+  [...page.container.querySelectorAll(".hand-add-option")].map((option) => [...option.children].map(elementText).join(" "));
+const button = (label: string) => [...page.container.querySelectorAll("button")].find((each) => elementText(each) === label);
 const press = (element: Element | null | undefined) =>
   act(async () => {
     (element as HTMLElement).click();
@@ -78,21 +73,13 @@ const render = (
   { shown = products, shortfalls = [] }: { shown?: HandAddProduct[]; shortfalls?: DatedShortfall[] } = {},
 ) =>
   act(() =>
-    root.render(
+    page.root.render(
       createElement(ShoppingListView, { items, today: "2026-11-11", products: shown, candidates: [], shortfalls, unknownNeeds: [], shortfallProducts: [] }),
     ),
   );
 
 beforeEach(() => {
   add.mockReset().mockResolvedValue(null);
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
 });
 
 describe("adding a Product by hand", () => {
@@ -101,7 +88,7 @@ describe("adding a Product by hand", () => {
 
     expect(field().placeholder).toBe("Add a Product by hand");
     expect(options()).toEqual([]);
-    expect(text(container)).toContain("Nothing on the list");
+    expect(elementText(page.container)).toContain("Nothing on the list");
   });
 
   it("opens on tap, listing the first 5 Products A to Z, and Show all lists the rest", async () => {
@@ -166,7 +153,7 @@ describe("adding a Product by hand", () => {
     render([]);
     await open();
     await type("corn");
-    await press(container.querySelector('button[aria-label="Add 1 box of Corn flakes"]'));
+    await press(page.container.querySelector('button[aria-label="Add 1 box of Corn flakes"]'));
 
     expect(add).toHaveBeenCalledWith("product-Corn flakes");
     expect(options()).toEqual(["Corn flakes Pack Size · box, 500 g 1 box"]);
@@ -177,9 +164,9 @@ describe("adding a Product by hand", () => {
     render([item("Coffee beans", 100, false), item("Cod fillet", 150, false)]);
     await open();
     await type("coffee");
-    await press(container.querySelector('button[aria-label="Add 1 bag of Coffee beans"]'));
+    await press(page.container.querySelector('button[aria-label="Add 1 bag of Coffee beans"]'));
 
-    const fresh = [...container.querySelectorAll(".shopping-item-fresh")].map(text);
+    const fresh = textsOf(".shopping-item-fresh");
     expect(fresh).toHaveLength(1);
     expect(fresh[0]).toContain("Coffee beans");
   });
@@ -188,7 +175,7 @@ describe("adding a Product by hand", () => {
     render([]);
     await open();
 
-    const link = [...container.querySelectorAll("a")].find((each) => text(each) === "Not here? Add it in Stock");
+    const link = [...page.container.querySelectorAll("a")].find((each) => elementText(each) === "Not here? Add it in Stock");
     expect(link?.getAttribute("href")).toBe("/products/new");
   });
 });
@@ -206,15 +193,15 @@ describe("Running low in the add field", () => {
     { productId: "product-Olive oil", date: "2026-11-12", amount: 100 },
     { productId: "product-Eggs", date: "2026-11-10", amount: 4 },
   ];
-  const group = () => container.querySelector(".hand-add-low");
-  const lowRows = () => [...container.querySelectorAll(".hand-add-low .hand-add-option")].map((row) => [...row.children].map(text).join(" "));
-  const otherRows = () => [...container.querySelectorAll(".hand-add-others .hand-add-option")].map((row) => text(row.firstElementChild));
+  const group = () => page.container.querySelector(".hand-add-low");
+  const lowRows = () => [...page.container.querySelectorAll(".hand-add-low .hand-add-option")].map((row) => [...row.children].map(elementText).join(" "));
+  const otherRows = () => [...page.container.querySelectorAll(".hand-add-others .hand-add-option")].map((row) => elementText(row.firstElementChild));
 
   it("comes first with nothing typed, most urgent first, each saying why", async () => {
     render([], { shown: stocked, shortfalls });
     await open();
 
-    expect(text(group()?.querySelector(".hand-add-heading"))).toBe(
+    expect(elementText(group()?.querySelector(".hand-add-heading"))).toBe(
       "Running low Out of Stock, or short for a planned Meal and not on the list yet.",
     );
     expect(lowRows()).toEqual([
@@ -236,7 +223,7 @@ describe("Running low in the add field", () => {
     render([], { shown: stocked, shortfalls });
     await open();
 
-    expect(text(container.querySelector(".hand-add-others .hand-add-heading"))).toBe("All other Products · A to Z");
+    expect(elementText(page.container.querySelector(".hand-add-others .hand-add-heading"))).toBe("All other Products · A to Z");
     expect(otherRows()).toEqual(["Apple", "Bread"]);
   });
 
@@ -255,7 +242,7 @@ describe("Running low in the add field", () => {
     await open();
 
     expect(group()).toBeNull();
-    expect(container.querySelector(".hand-add-heading")).toBeNull();
+    expect(page.container.querySelector(".hand-add-heading")).toBeNull();
   });
 
   it("hides once something is typed, leaving the matching Products", async () => {

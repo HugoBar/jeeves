@@ -2,28 +2,10 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AddSlotSheetView, afterFood, backFrom } from "./add-slot";
-import type { PlannerMeal, SlotPickers } from "./meal-card";
+import type { SlotPickers } from "./meal-card";
+import { markupText, sampleMeal } from "@/app/ui-test-helpers";
 
-const text = (markup: string) =>
-  markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
-
-const meal: PlannerMeal = {
-  id: "meal-1",
-  date: "2026-10-30",
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-};
+const meal = sampleMeal({ date: "2026-10-30" });
 
 const pickers: SlotPickers = {
   slotCategories: [
@@ -58,15 +40,15 @@ const render = (props: Partial<Props> = {}) =>
       ...props,
     }),
   );
-const title = (html: string) => text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!);
-const eyebrow = (html: string) => text(/<span class="sheet-eyebrow">(.*?)<\/span>/.exec(html)![1]!);
+const title = (html: string) => markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!);
+const eyebrow = (html: string) => markupText(/<span class="sheet-eyebrow">(.*?)<\/span>/.exec(html)![1]!);
 // Named buttons, leaving out the sheet's Close icon.
 const buttons = (html: string) =>
-  [...html.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => text(button[1]!)).filter(Boolean);
+  [...html.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => markupText(button[1]!)).filter(Boolean);
 
 describe("Add a slot's food", () => {
   const options = (html: string) =>
-    [...html.matchAll(/<button [^>]*class="slot-picker-option[^"]*"[^>]*>(.*?)<\/button>/g)].map((option) => text(option[1]!));
+    [...html.matchAll(/<button [^>]*class="slot-picker-option[^"]*"[^>]*>(.*?)<\/button>/g)].map((option) => markupText(option[1]!));
 
   it("is headed with the Meal, its day and hour, and Add a slot", () => {
     const html = render();
@@ -76,8 +58,8 @@ describe("Add a slot's food", () => {
 
   it("says the food comes first and lists every Recipe and Product by name, whatever it carries", () => {
     const html = render();
-    expect(text(html)).toContain("Pick the food first. The slot then takes its Role, or its Kind if it has no Role.");
-    expect(text(/<h3[^>]*>(.*?)<\/h3>/.exec(html)![1]!)).toBe("All Recipes and Products");
+    expect(markupText(html)).toContain("Pick the food first. The slot then takes its Role, or its Kind if it has no Role.");
+    expect(markupText(/<h3[^>]*>(.*?)<\/h3>/.exec(html)![1]!)).toBe("All Recipes and Products");
     expect(options(html)).toEqual([
       "banana Product · pc",
       "Chicken curry Recipe · makes 4",
@@ -120,32 +102,32 @@ describe("Add a slot's category, for food with several", () => {
   const several = { kind: "category" as const, food: "recipe:rice-bowl" };
   const choices = (html: string) =>
     [...html.matchAll(/<label class="slot-category-choice[^"]*">(.*?)<\/label>/g)].map((choice) => ({
-      text: text(choice[1]!),
+      text: markupText(choice[1]!),
       checked: /checked=""/.test(choice[1]!),
     }));
 
   it("shows the picked food with its Roles, and Change", () => {
     const html = render({ screen: several });
     expect(title(html)).toBe("Add a slot");
-    expect(text(/<div class="slot-picker-picked">(.*?)<\/div>/.exec(html)![1]!)).toBe(
+    expect(markupText(/<div class="slot-picker-picked">(.*?)<\/div>/.exec(html)![1]!)).toBe(
       "Rice bowl Recipe · makes 2 · Roles: Main Dish, Side Dish Change",
     );
   });
 
   it("asks which one this slot is, with the first picked for you", () => {
     const html = render({ screen: several });
-    expect(text(html)).toContain("Rice bowl is a Main Dish and a Side Dish. Which is this slot?");
+    expect(markupText(html)).toContain("Rice bowl is a Main Dish and a Side Dish. Which is this slot?");
     expect(choices(html)).toEqual([
       { text: "Main Dish Role · first, picked for you", checked: true },
       { text: "Side Dish Role", checked: false },
     ]);
-    expect(text(html)).toContain("A new slot takes the Recipe or Product's Role. Only one with no Role uses its Kind.");
+    expect(markupText(html)).toContain("A new slot takes the Recipe or Product's Role. Only one with no Role uses its Kind.");
   });
 
   it("names Kinds as Kinds when the food has no Role", () => {
     const html = render({ screen: { kind: "category", food: "product:cod" } });
-    expect(text(html)).toContain("Product · g · Kinds: Fish, Grain");
-    expect(text(html)).toContain("Cod is a Fish and a Grain. Which is this slot?");
+    expect(markupText(html)).toContain("Product · g · Kinds: Fish, Grain");
+    expect(markupText(html)).toContain("Cod is a Fish and a Grain. Which is this slot?");
     expect(choices(html).map((choice) => choice.text)).toEqual(["Fish Kind · first, picked for you", "Grain Kind"]);
   });
 
@@ -166,14 +148,14 @@ describe("Add a slot, for food with no Food Category", () => {
   const none = { kind: "category" as const, food: "product:oil" };
 
   it("shows the picked food as having none, with Change", () => {
-    expect(text(/<div class="slot-picker-picked">(.*?)<\/div>/.exec(render({ screen: none }))![1]!)).toBe(
+    expect(markupText(/<div class="slot-picker-picked">(.*?)<\/div>/.exec(render({ screen: none }))![1]!)).toBe(
       "Olive oil Product · ml · no Food Category Change",
     );
   });
 
   it("says it can't be added until it has one, with a link to open it", () => {
     const html = render({ screen: none });
-    expect(text(html)).toContain(
+    expect(markupText(html)).toContain(
       "That has no Food Category, or only Archived ones, so it cannot be added as a slot. Give it one first.",
     );
     expect(html).toMatch(/<a [^>]*href="\/products\/oil"[^>]*>Open Olive oil<\/a>/);
@@ -193,7 +175,7 @@ describe("Add a slot, for food with no Food Category", () => {
       slotFoods: { ...pickers.slotFoods, products: [{ id: "veal", label: "Veal", defaultUnit: "g" as const, categoryIds: ["red-meat"] }] },
     };
     expect(afterFood("product:veal", archivedOnly)).toEqual({ kind: "category", food: "product:veal" });
-    expect(text(render({ pickers: archivedOnly, screen: { kind: "category", food: "product:veal" } }))).toContain(
+    expect(markupText(render({ pickers: archivedOnly, screen: { kind: "category", food: "product:veal" } }))).toContain(
       "Veal Product · g · no Food Category",
     );
   });
