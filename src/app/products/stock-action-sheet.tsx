@@ -12,6 +12,7 @@ import type { Product } from "@/db/products";
 import { formatPackSizeNote, formatQuantity, formatQuantityError, t } from "@/strings";
 import { FormWarning, useFieldErrors } from "../form-error";
 import { Sheet } from "../sheet";
+import styles from "./stock-action-sheet.module.css";
 
 // Runs a Stock action on the amount as typed. Returns why it was rejected.
 export type StockActionRunners = Record<StockAction, (amount: string) => Promise<QuantityError | null>>;
@@ -21,7 +22,7 @@ export function StockActions({ product, actions }: { product: Product; actions: 
   const [opened, setOpened] = useState<StockAction | null>(null);
   return (
     <>
-      <div className="stock-card-actions">
+      <div className={styles.actions}>
         {STOCK_ACTIONS.map((action) => (
           <button
             key={action}
@@ -87,7 +88,7 @@ export function StockActionSheet({
       busy={pending}
       onClose={onClose}
     >
-      <div className="stock-action-tabs" role="group" aria-label={t("stockAction.eyebrow")}>
+      <div className={styles.tabs} role="group" aria-label={t("stockAction.eyebrow")}>
         {STOCK_ACTIONS.map((tab) => (
           <button key={tab} type="button" aria-pressed={tab === action} disabled={pending} onClick={() => switchTo(tab)}>
             {t(`stockMovement.${tab}`)}
@@ -154,11 +155,11 @@ export function StockActionForm({
   const inCurrentStock = formatQuantity(stock, defaultUnit);
 
   return (
-    <form className="stock-action-form" onSubmit={onSubmit}>
-      <div className="stock-action-amount">
+    <form className={styles.form} onSubmit={onSubmit}>
+      <div className={styles.amount}>
         <label>
           {t(`${action}.quantity`)}
-          <span className={clamped ? "field-joined field-warning" : "field-joined"}>
+          <span className={clamped ? `field-joined ${styles.warning}` : "field-joined"}>
             <input
               ref={fieldRef}
               inputMode="decimal"
@@ -186,7 +187,7 @@ export function StockActionForm({
           </div>
         )}
       </div>
-      <div className="stock-after">
+      <div className={styles.after}>
         <span>{t("stockAction.stockAfter")}</span>
         <output>
           {t("stockAction.from", { stock: inCurrentStock })}{" "}

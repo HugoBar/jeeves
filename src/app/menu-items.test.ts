@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { t } from "@/strings";
+import { allCss as css } from "./css-test-helpers";
 import { activeMenuHref, bottomMenu, moreLinks, topMenu } from "./menu-items";
 import MorePage from "./more/page";
 
@@ -17,7 +17,6 @@ describe("the More page", () => {
   });
 
   it("hides that row on desktop, with no line left above the next one", () => {
-    const css = readFileSync(new URL("globals.css", import.meta.url), "utf8");
     expect(css).toMatch(/@media \(min-width: 768px\) {\s*\.more-phone-only {\s*display: none;/);
     expect(css).toMatch(/\.list > \.more-phone-only \+ li {\s*border-top: 0;/);
   });

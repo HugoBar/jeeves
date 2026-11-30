@@ -1,0 +1,279 @@
+/* The Product page: one column on phone, with Details above Stock history.
+   From 768px Stock and Stock history sit left, Details and Remove right. */
+
+/* A Stock Movement's type. */
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.restock::before {
+  content: "+" / "";
+}
+
+.reopen::before {
+  content: "↺" / "";
+}
+
+.restock,
+.reopen {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+.correction {
+  background: var(--color-warning);
+  color: var(--color-warning-ink);
+}
+
+.correction::before {
+  content: "=" / "";
+}
+
+.confirmation::before,
+.discard::before {
+  content: "−" / "";
+}
+
+.confirmation {
+  background: var(--color-ground);
+  color: var(--color-ink-soft);
+}
+
+.discard {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.heading h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.heading :global(.pills) {
+  grid-column: 1 / -1;
+}
+
+.columns {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.column {
+  display: contents;
+}
+
+.detailsCard {
+  order: 1;
+}
+
+.historyCard {
+  order: 2;
+}
+
+.remove {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  order: 3;
+}
+
+/* Direct children only, as the Remove sheet opens inside the card. */
+.remove > h2 {
+  color: var(--color-danger);
+  font-size: var(--text-body);
+}
+
+.remove > p {
+  margin: 0;
+  color: var(--color-ink-soft);
+}
+
+.stockCard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.summary p {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-meta);
+}
+
+.summary p.lastChange {
+  color: var(--color-ink-muted);
+}
+
+.amount {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.details {
+  margin: 0;
+}
+
+.details > div {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.details > div + div {
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.details > div:last-child {
+  padding-bottom: 0;
+}
+
+.details dt {
+  min-width: 0;
+  font-size: var(--text-item);
+}
+
+.details dt span {
+  display: block;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+/* Stays on one line unless a long Pack Size name needs more room. */
+.details dd {
+  flex: none;
+  max-width: 60%;
+  margin: 0;
+  font-size: var(--text-item);
+  font-weight: 600;
+  text-align: right;
+}
+
+.details dd.unset {
+  color: var(--color-ink-muted);
+}
+
+.history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history li + li {
+  border-top: 1px solid var(--color-line-soft);
+}
+
+.history li:last-child {
+  padding-bottom: 0;
+}
+
+.history:has(+ .older) li:last-child {
+  padding-bottom: 8px;
+}
+
+.older {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 8px;
+  border-top: 1px solid var(--color-line-soft);
+  padding-top: 8px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.older:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.empty {
+  margin: 12px 0 0;
+  color: var(--color-ink-muted);
+}
+
+@media (min-width: 768px) {
+  .heading {
+    align-items: end;
+    margin-bottom: var(--space);
+  }
+
+  .heading h1 {
+    font-size: 30px;
+  }
+
+  .heading :global(.pills) {
+    grid-column: 1;
+  }
+
+  .heading :global(.button) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: var(--space);
+    align-items: start;
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space);
+    min-width: 0;
+  }
+
+  .amount {
+    font-size: 44px;
+  }
+
+  .history :global(.list-row) {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 200px) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .history :global(.list-row-text) {
+    display: contents;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stockCard {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+}

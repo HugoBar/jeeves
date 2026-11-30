@@ -11,6 +11,7 @@ import { BackLink } from "../list-row";
 import { LocalDate } from "../local-date";
 import { RemoveCard } from "../remove-card";
 import { originLink, productHref, type ProductOrigin } from "./origin";
+import styles from "./product-view.module.css";
 import { StockActions, type StockActionRunners } from "./stock-action-sheet";
 
 // A Product: its Stock, the Restock, Discard and Correction sheet, its Details,
@@ -43,7 +44,7 @@ export function ProductView({
   return (
     <section className="page-wide">
       <BackLink href={back.href}>{back.label}</BackLink>
-      <div className="product-heading">
+      <div className={styles.heading}>
         <h1>{product.name}</h1>
         <Link href={productHref(product.id, from, { edit: true })} className="button">
           <span className="phone-only">{t("products.edit")}</span>
@@ -57,8 +58,8 @@ export function ProductView({
           </span>
         )}
       </div>
-      <div className="product-columns">
-        <div className="product-column">
+      <div className={styles.columns}>
+        <div className={styles.column}>
           <StockCard product={product} lastMovement={movements[0]} actions={actions} />
           <StockHistory
             productId={product.id}
@@ -69,10 +70,10 @@ export function ProductView({
             hasOlder={hasOlder}
           />
         </div>
-        <div className="product-column">
+        <div className={styles.column}>
           <ProductDetails product={product} />
           <RemoveCard
-            className="product-remove"
+            className={styles.remove}
             name={product.name}
             outcome={removeOutcome}
             inUse={t("products.removeInUse", { name: product.name })}
@@ -100,10 +101,10 @@ function StockCard({
   actions: StockActionRunners;
 }) {
   return (
-    <div className="card stock-card">
-      <div className="stock-card-summary">
+    <div className={`card ${styles.stockCard}`}>
+      <div className={styles.summary}>
         <span className="eyebrow">{t("products.stock")}</span>
-        <strong className="stock-card-amount">{formatQuantity(product.stock, product.defaultUnit)}</strong>
+        <strong className={styles.amount}>{formatQuantity(product.stock, product.defaultUnit)}</strong>
         {lastMovement && <LastChange movement={lastMovement} />}
         {product.stockSuspect && (
           <>
@@ -121,7 +122,7 @@ function StockCard({
 function LastChange({ movement }: { movement: StockMovement }) {
   const [before, after] = t("products.lastChange", { type: t(`stockMovement.${movement.type}`) }).split("{date}");
   return (
-    <p className="stock-card-last-change">
+    <p className={styles.lastChange}>
       {before}
       <LocalDate value={movement.createdAt} />
       {after}
@@ -132,9 +133,9 @@ function LastChange({ movement }: { movement: StockMovement }) {
 function ProductDetails({ product }: { product: Product }) {
   const { defaultUnit, packSize, density } = product;
   return (
-    <div className="card product-details">
+    <div className={`card ${styles.detailsCard}`}>
       <h2 className="card-heading">{t("products.details")}</h2>
-      <dl className="details">
+      <dl className={styles.details}>
         <Detail label={t("products.defaultUnit")} help={t("products.defaultUnitHelp")} value={t(`unit.${defaultUnit}`)} />
         <Detail
           label={t("products.packSize")}
@@ -158,7 +159,7 @@ function Detail({ label, help, value }: { label: string; help: string; value: st
         {label}
         <span>{help}</span>
       </dt>
-      {value === null ? <dd className="details-unset">{t("products.notSet")}</dd> : <dd>{value}</dd>}
+      {value === null ? <dd className={styles.unset}>{t("products.notSet")}</dd> : <dd>{value}</dd>}
     </div>
   );
 }
@@ -181,19 +182,19 @@ function StockHistory({
   hasOlder: boolean;
 }) {
   return (
-    <div className="card product-history">
+    <div className={`card ${styles.historyCard}`}>
       <div className="card-heading">
         <h2>{t("products.history")}</h2>
         <p>{t("products.historyHint")}</p>
       </div>
       {movements.length === 0 ? (
-        <p className="stock-history-empty">{t("products.historyEmpty")}</p>
+        <p className={styles.empty}>{t("products.historyEmpty")}</p>
       ) : (
         <>
-          <ul className="stock-history">
+          <ul className={styles.history}>
             {movements.map((movement) => (
               <li key={movement.id} className="list-row">
-                <span className={`list-row-tile list-row-tile-${movement.type}`} />
+                <span className={`${styles.tile} ${styles[movement.type]}`} />
                 <span className="list-row-text">
                   <span className="list-row-title">
                     {movementTitle(movement, unit)}
@@ -210,7 +211,7 @@ function StockHistory({
           {hasOlder && (
             <Link
               href={productHref(productId, from, { rows: rows + STOCK_HISTORY_PAGE_SIZE })}
-              className="stock-history-older"
+              className={styles.older}
               replace
               scroll={false}
             >

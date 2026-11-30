@@ -4,11 +4,10 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { allCss as css, phoneCss } from "./css-test-helpers";
 import { ArchiveSheet, ConfirmSheet, DeleteSheet, Sheet } from "./sheet";
 
 const appDir = fileURLToPath(new URL(".", import.meta.url));
-const css = readFileSync(join(appDir, "globals.css"), "utf8");
-const phoneCss = css.replace(/@media[^{]*{(?:[^{}]*{[^{}]*})*[^{}]*}/g, "");
 const noop = () => {};
 
 function componentFiles(dir: string): string[] {
@@ -104,7 +103,8 @@ describe("the Archive sheet", () => {
 
 describe("the sheet's layout", () => {
   it("keeps its own title inside the Remove card, which styles only its direct children", () => {
-    expect(css).not.toMatch(/\.product-remove [a-z]/);
+    const productPage = readFileSync(join(appDir, "products", "product-view.module.css"), "utf8");
+    expect(productPage).not.toMatch(/\.remove [a-z]/);
   });
 
   it("sits at the bottom on phone, with no Close button", () => {

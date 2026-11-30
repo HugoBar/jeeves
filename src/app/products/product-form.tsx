@@ -13,6 +13,7 @@ import { PRODUCT_ERROR_FIELDS } from "../field-errors";
 import { FormCard } from "../form-card";
 import { FormBanner, formFields, LockIcon, useFieldErrors } from "../form-error";
 import type { ProductFormError, ProductFormState, ProductFormValues } from "./actions";
+import styles from "./product-form.module.css";
 
 type ProductFormContent = {
   categories: CategoryOption[];
@@ -80,7 +81,7 @@ export function ProductFormFields({
           )}
         </FormBanner>
       )}
-      <div className="product-form-columns" {...watch}>
+      <div className={styles.columns} {...watch}>
         <FormCard title={t("products.basics")}>
           <div className="form-field">
             <label>
@@ -101,14 +102,14 @@ export function ProductFormFields({
           ) : (
             <>
               <UnitPicker picked={pickedUnit} onPick={setPickedUnit} />
-              <p className="banner banner-note">
+              <p className={`banner ${styles.note}`}>
                 <InfoIcon />
                 {t("products.stockStartsAtZero")}
               </p>
             </>
           )}
         </FormCard>
-        <FormCard title={t("products.foodCategories")} hint={t("products.categoriesHint")} className="product-form-categories">
+        <FormCard title={t("products.foodCategories")} hint={t("products.categoriesHint")} className={styles.categories}>
           {/* Kinds first, unlike the helper's Roles first. */}
           {groupCategoriesByKind(categories)
             .reverse()
@@ -134,7 +135,7 @@ export function ProductFormFields({
         <FormCard title={t("products.optional")} hint={t("products.optionalHint")}>
           <fieldset className="form-field">
             <legend>{t("products.packSize")}</legend>
-            <div className="product-pack-size">
+            <div className={styles.packSize}>
               <input
                 name="packSizeName"
                 maxLength={NAME_MAX_LENGTH}
@@ -162,7 +163,7 @@ export function ProductFormFields({
           <div className="form-field">
             <label>
               {t("products.densityDetail")}
-              <span className="field-joined product-density">
+              <span className={`field-joined ${styles.density}`}>
                 <input
                   name="density"
                   inputMode="decimal"
@@ -206,9 +207,9 @@ function UnitPicker({ picked, onPick }: { picked: DefaultUnit; onPick: (unit: De
   return (
     <fieldset className="form-field">
       <legend>{t("products.defaultUnit")}</legend>
-      <div className="unit-choices">
+      <div className={styles.unitChoices}>
         {DEFAULT_UNITS.map((unit) => (
-          <label key={unit} className="unit-choice">
+          <label key={unit} className={styles.unitChoice}>
             <input
               type="radio"
               name="defaultUnit"

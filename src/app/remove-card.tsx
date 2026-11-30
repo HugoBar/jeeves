@@ -8,14 +8,14 @@ import type { SheetEffect } from "./sheet";
 // "{archived}" where the bold "Archived" goes. `archiveEffects` lists what
 // Archiving means for this thing.
 export function RemoveCard({
-  className,
+  className = "",
   name,
   outcome,
   inUse,
   archiveEffects,
   action,
 }: {
-  className: string;
+  className?: string;
   name: string;
   outcome: RemoveOutcome;
   inUse: string;
