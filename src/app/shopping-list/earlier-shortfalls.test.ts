@@ -1,12 +1,11 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { DatedShortfall, DatedUnknown } from "@/core/shopping-list";
 import { ShoppingListView } from "./shopping-list";
+import { elementText, mountRoot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 vi.mock("./actions", () => ({
   removeShoppingListItemAction: vi.fn(),
@@ -24,21 +23,17 @@ const shortfallProducts = [
   { id: "flour", name: "Flour", defaultUnit: "g" as const },
 ];
 
-let container: HTMLDivElement;
-let root: Root;
-
-const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-const card = () => container.querySelector(".shopping-generate");
-const note = () => text(card()?.querySelector(".shopping-earlier"));
+const card = () => page.container.querySelector(".shopping-generate");
+const note = () => elementText(card()?.querySelector(".shopping-earlier"));
 const press = (element: Element | null | undefined) =>
   act(async () => {
     (element as HTMLElement).click();
   });
-const button = (label: string) => [...container.querySelectorAll("button")].find((found) => text(found).startsWith(label));
+const button = (label: string) => [...page.container.querySelectorAll("button")].find((found) => elementText(found).startsWith(label));
 
 const show = (shortfalls: DatedShortfall[], unknownNeeds: DatedUnknown[] = []) =>
   act(() =>
-    root.render(
+    page.root.render(
       createElement(ShoppingListView, {
         items: [],
         today: "2026-11-11",
@@ -50,17 +45,6 @@ const show = (shortfalls: DatedShortfall[], unknownNeeds: DatedUnknown[] = []) =
       }),
     ),
   );
-
-beforeEach(() => {
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
-});
 
 describe("what earlier Meals are short of, on the Generate card", () => {
   it("names each Product short both before and within the chosen dates, with its earlier Shortfall, A to Z", () => {
@@ -104,7 +88,7 @@ describe("what earlier Meals are short of, on the Generate card", () => {
     expect(card()?.querySelector(".shopping-earlier")).toBeNull();
 
     await press(button("Planned week"));
-    await press(container.querySelector('input[value="next"]'));
+    await press(page.container.querySelector('input[value="next"]'));
     await press(button("Use these dates"));
 
     expect(note()).toBe("Earlier Meals are short too: Garlic 6 pc");

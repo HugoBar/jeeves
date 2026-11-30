@@ -1,14 +1,12 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmMealsAsPlannedAction } from "./actions";
 import { CloseWeekBanner } from "./close-week-banner";
 import type { PlannerMeal } from "./meal-card";
-import { sampleMeal } from "@/app/ui-test-helpers";
+import { elementText, mountRoot, sampleMeal } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 // The server action, so its answer can be chosen and what the banner sends
 // read back.
@@ -26,27 +24,15 @@ const friedRice = meal("fried-rice", "2026-10-27", "Fried rice");
 const paella = meal("paella", "2026-10-28", "Paella");
 const fishFriday = meal("fish-friday", "2026-10-30", "Fish Friday");
 
-let container: HTMLDivElement;
-let root: Root;
-
 const render = (meals: PlannerMeal[], today = saturday) =>
-  act(() => root.render(createElement(CloseWeekBanner, { meals, today })));
+  page.render(createElement(CloseWeekBanner, { meals, today }));
 
-const banner = () => container.querySelector("aside.banner");
-const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+const banner = () => page.container.querySelector("aside.banner");
 const button = (label: string) =>
-  [...container.querySelectorAll("button, a")].find((element) => text(element) === label) as HTMLElement | undefined;
+  [...page.container.querySelectorAll("button, a")].find((element) => elementText(element) === label) as HTMLElement | undefined;
 
 beforeEach(() => {
   confirmAll.mockReset().mockResolvedValue([]);
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
 });
 
 describe("the Close this week banner", () => {
@@ -57,28 +43,28 @@ describe("the Close this week banner", () => {
 
   it("shows from Saturday while this week has Unconfirmed Meals", () => {
     render([friedRice]);
-    expect(text(banner()?.querySelector("h2"))).toBe("Close this week");
+    expect(elementText(banner()?.querySelector("h2"))).toBe("Close this week");
     render([friedRice], "2026-11-01");
-    expect(text(banner()?.querySelector("h2"))).toBe("Close this week");
+    expect(elementText(banner()?.querySelector("h2"))).toBe("Close this week");
   });
 
   it("says how many are Unconfirmed", () => {
     render([fishFriday, friedRice, paella]);
-    expect(text(banner()?.querySelector("p"))).toBe(
+    expect(elementText(banner()?.querySelector("p"))).toBe(
       "3 Meals this week are still Unconfirmed. Clear them before Monday.",
     );
   });
 
   it("says it of one Meal", () => {
     render([friedRice]);
-    expect(text(banner()?.querySelector("p"))).toBe("1 Meal this week is still Unconfirmed. Clear it before Monday.");
+    expect(elementText(banner()?.querySelector("p"))).toBe("1 Meal this week is still Unconfirmed. Clear it before Monday.");
   });
 
   // Each day's column: its date, then its Meals.
   const columns = () =>
     [...banner()!.querySelectorAll(".close-week-days > li")].map((column) => [
-      text(column.querySelector("strong")),
-      ...[...column.querySelectorAll("li")].map(text),
+      elementText(column.querySelector("strong")),
+      ...[...column.querySelectorAll("li")].map(elementText),
     ]);
 
   it("lists each Meal by Meal Type and name, in a column for its day, in day order", () => {
@@ -138,7 +124,7 @@ describe("the Close this week banner", () => {
     await act(async () => button("Confirm all as planned")!.click());
     // The planner refreshes with Fried rice Confirmed.
     render([{ ...friedRice, status: "confirmed" }, paella]);
-    expect(text(banner()!.querySelector('[role="alert"]'))).toMatch(/^Paella was not Confirmed: /);
+    expect(elementText(banner()!.querySelector('[role="alert"]'))).toMatch(/^Paella was not Confirmed: /);
   });
 
   it("opens Needs confirmation to review one by one", () => {

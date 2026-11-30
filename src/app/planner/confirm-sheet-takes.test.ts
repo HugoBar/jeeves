@@ -1,13 +1,11 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ConfirmMealSheet } from "./confirm-sheet";
 import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
-import { sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
+import { mountRoot, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 // The sheet imports the server actions; none is pressed here.
 vi.mock("./actions", () => ({}));
@@ -37,24 +35,10 @@ const meal = (overrides: Partial<PlannerMeal> = {}) =>
     ...overrides,
   });
 
-let container: HTMLDivElement;
-let root: Root;
-
 const open = (shown = meal()) =>
-  act(() => root.render(createElement(ConfirmMealSheet, { meal: shown, today, notYet: false, pickers, onClose: () => {} })));
+  page.render(createElement(ConfirmMealSheet, { meal: shown, today, notYet: false, pickers, onClose: () => {} }));
 
-beforeEach(() => {
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
-});
-
-const sheet = () => container.querySelector<HTMLDialogElement>("dialog.confirm-sheet")!;
+const sheet = () => page.container.querySelector<HTMLDialogElement>("dialog.confirm-sheet")!;
 const pick = (name: string) =>
   act(() => {
     const label = [...sheet().querySelectorAll("label.confirm-outcome")].find((found) =>

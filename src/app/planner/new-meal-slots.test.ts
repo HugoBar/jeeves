@@ -1,11 +1,10 @@
 // @vitest-environment happy-dom
 import { act, createElement, type ComponentProps } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { NewMealSlotsCard } from "./meal-form";
+import { mountRoot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 type CardProps = ComponentProps<typeof NewMealSlotsCard>;
 
@@ -27,29 +26,18 @@ const added = [
   { food: "", amount: "", slotCategoryId: "dessert" },
 ];
 
-let container: HTMLDivElement;
-let root: Root;
-
 beforeEach(() => {
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
   // In a form, as on New Meal, so what it sends can be read back.
   act(() =>
-    root.render(
+    page.root.render(
       createElement("form", null, createElement(NewMealSlotsCard, { pickers, initial: added, onAddSlot: () => {} })),
     ),
   );
 });
 
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
-});
-
-const button = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
+const button = (label: string) => page.container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 const press = (label: string) => act(() => button(label).click());
-const sent = (name: string) => new FormData(container.querySelector("form")!).getAll(name);
+const sent = (name: string) => new FormData(page.container.querySelector("form")!).getAll(name);
 
 describe("moving a slot on New Meal", () => {
   it("sends the slots in their new order, each keeping its food and amount", () => {

@@ -1,13 +1,12 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShoppingListItem } from "@/db/shopping-list";
 import { removeShoppingListItemAction } from "./actions";
 import { ShoppingListView } from "./shopping-list";
+import { elementText, mountRoot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 // The server actions, so what the list sends can be read back.
 vi.mock("./actions", () => ({
@@ -27,34 +26,22 @@ const item = (name: string, ticked: boolean): ShoppingListItem => ({
   product: { id: `product-${name}`, name, defaultUnit: "g", packSize: null },
 });
 
-let container: HTMLDivElement;
-let root: Root;
-
-const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-const dialog = () => container.querySelector("dialog");
+const dialog = () => page.container.querySelector("dialog");
 const press = (element: Element | null | undefined) =>
   act(async () => {
     (element as HTMLElement).click();
   });
-const removeButton = (name: string) => container.querySelector(`button[aria-label="Remove ${name}"]`);
+const removeButton = (name: string) => page.container.querySelector(`button[aria-label="Remove ${name}"]`);
 const dialogButton = (label: string) =>
-  [...(dialog()?.querySelectorAll("button") ?? [])].find((button) => text(button) === label);
+  [...(dialog()?.querySelectorAll("button") ?? [])].find((button) => elementText(button) === label);
 
 beforeEach(() => {
   remove.mockReset().mockResolvedValue();
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
   act(() =>
-    root.render(
+    page.root.render(
       createElement(ShoppingListView, { items: [item("Spinach", false), item("Ground beef", true)], today: "2026-11-11", products: [], candidates: [], shortfalls: [], unknownNeeds: [], shortfallProducts: [] }),
     ),
   );
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
 });
 
 describe("removing a Shopping List item", () => {
@@ -69,8 +56,8 @@ describe("removing a Shopping List item", () => {
     await press(removeButton("Ground beef"));
 
     expect(remove).not.toHaveBeenCalled();
-    expect(text(dialog())).toContain("Remove Ground beef?");
-    expect(text(dialog())).toContain("It's ticked as bought. Removing it means Restock won't add it to Stock.");
+    expect(elementText(dialog())).toContain("Remove Ground beef?");
+    expect(elementText(dialog())).toContain("It's ticked as bought. Removing it means Restock won't add it to Stock.");
   });
 
   it("removes the ticked item on Remove", async () => {

@@ -1,13 +1,12 @@
 // @vitest-environment happy-dom
 import { act, createElement } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/strings";
 import { isDatabaseReachable } from "./database-status";
 import ErrorPage from "./error";
+import { mountRoot } from "@/app/ui-test-helpers";
 
-// React only flushes updates inside act() when told it runs in a test.
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+const page = mountRoot();
 
 // The server's answer to "is the database there?", chosen per test.
 vi.mock("./database-status", () => ({ isDatabaseReachable: vi.fn() }));
@@ -21,28 +20,18 @@ vi.mock("next/link", () => ({
 
 const serverError = Object.assign(new Error(""), { digest: "1234567890" });
 
-let container: HTMLDivElement;
-let root: Root;
 let retry: ReturnType<typeof vi.fn<() => void>>;
 
 // Renders the page, then lets the database check answer.
 const render = async () => {
-  await act(async () => root.render(createElement(ErrorPage, { error: serverError, retry })));
+  await act(async () => page.root.render(createElement(ErrorPage, { error: serverError, retry })));
 };
-const heading = () => container.querySelector("h1")?.textContent;
-const body = () => container.querySelector(".page-notice > p")?.textContent;
+const heading = () => page.container.querySelector("h1")?.textContent;
+const body = () => page.container.querySelector(".page-notice > p")?.textContent;
 
 beforeEach(() => {
   reachable.mockReset();
   retry = vi.fn<() => void>();
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
-});
-
-afterEach(() => {
-  act(() => root.unmount());
-  container.remove();
 });
 
 describe("the error page, once it has asked about the database", () => {
@@ -69,10 +58,10 @@ describe("the error page, once it has asked about the database", () => {
   it("keeps Try again, Back to the Planner and the reference when the database is down", async () => {
     reachable.mockResolvedValue(false);
     await render();
-    const tryAgain = [...container.querySelectorAll("button")].find((b) => b.textContent === t("error.tryAgain"));
+    const tryAgain = [...page.container.querySelectorAll("button")].find((b) => b.textContent === t("error.tryAgain"));
     act(() => tryAgain?.click());
     expect(retry).toHaveBeenCalledOnce();
-    expect(container.querySelector('a[href="/planner"]')?.textContent).toBe(t("error.backToPlanner"));
-    expect(container.textContent).toContain(t("error.reference", { digest: "1234567890" }));
+    expect(page.container.querySelector('a[href="/planner"]')?.textContent).toBe(t("error.backToPlanner"));
+    expect(page.container.textContent).toContain(t("error.reference", { digest: "1234567890" }));
   });
 });
