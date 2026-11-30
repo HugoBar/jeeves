@@ -3,7 +3,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmMealAction, skipMealAction } from "./actions";
-import { ConfirmMealSheet, type PlannerMeal, type PlannerMealSlot, type SlotPickers } from "./meal-card";
+import { ConfirmMealSheet } from "./confirm-sheet";
+import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
 
 // React only flushes updates inside act() when told it runs in a test.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

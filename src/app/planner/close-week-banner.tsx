@@ -8,7 +8,8 @@ import { FormBanner } from "../form-error";
 import { NEEDS_CONFIRMATION_PATH } from "../unconfirmed-alerts";
 import { viewerToday } from "../viewer-clock";
 import { confirmMealsAsPlannedAction, type RefusedMeal } from "./actions";
-import { confirmOrSkipErrorMessage, type PlannerMeal } from "./meal-card";
+import { confirmOrSkipErrorMessage } from "./confirm-sheet";
+import type { PlannerMeal } from "./meal-card";
 
 // From Saturday, this week's Unconfirmed Meals, so the week can be closed
 // before the next starts (#1): all at once as planned, or one by one on

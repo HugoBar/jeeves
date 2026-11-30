@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ConfirmMealSheet, type PlannerMeal, type PlannerMealSlot, type SlotPickers } from "./meal-card";
+import { ConfirmMealSheet } from "./confirm-sheet";
+import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
 
 // Thursday 29 Oct 2026.
 const today = "2026-10-29";
