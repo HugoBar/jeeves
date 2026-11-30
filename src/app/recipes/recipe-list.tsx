@@ -5,6 +5,7 @@ import { formatPortions, formatRecipeCount, t } from "@/strings";
 import type { CategoryOption } from "../categories/category-options";
 import { FoodCategoryPill } from "../food-category-pill";
 import { BackLink, LinkRow } from "../list-row";
+import styles from "./recipe-list.module.css";
 
 type RecipeListRecipe = Pick<Recipe, "id" | "name" | "portions" | "prepTimeMinutes"> & { categoryIds: string[] };
 
@@ -35,8 +36,8 @@ export function RecipeList({ recipes, categories }: { recipes: RecipeListRecipe[
           </Link>
         </div>
       ) : (
-        <ul className="list recipe-list">
-          <li className="recipe-list-head" aria-hidden="true">
+        <ul className={`list ${styles.list}`}>
+          <li className={styles.head} aria-hidden="true">
             <span>{t("recipes.columnRecipe")}</span>
             <span>{t("recipes.columnCategories")}</span>
             <span>{t("recipes.columnPortions")}</span>
@@ -74,8 +75,8 @@ function RecipeRow({ recipe, categories }: { recipe: RecipeListRecipe; categorie
         )}
       </span>
       {/* Desktop shows Portions and prep time in columns, in place of the meta line. */}
-      <span className="recipe-list-portions">{recipe.portions}</span>
-      <span className="recipe-list-prep-time">{prepTime}</span>
+      <span className={styles.portions}>{recipe.portions}</span>
+      <span className={styles.prepTime}>{prepTime}</span>
     </LinkRow>
   );
 }

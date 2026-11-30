@@ -20,6 +20,7 @@ import { FormBanner, formFields, useFieldErrors, type InvalidProps } from "../fo
 import { StepIcon, stepPortions } from "../stepper";
 import type { RecipeFormState, RecipeFormValues } from "./actions";
 import { CategoryChips } from "./category-chips";
+import styles from "./recipe-form.module.css";
 
 // A Product the Ingredient picker offers. An Archived one is offered only in
 // the rows that already hold it.
@@ -102,8 +103,8 @@ export function RecipeFormFields({
           <FixMessage count={shownErrorCount} editing={editing} />
         </FormBanner>
       )}
-      <div className="recipe-form-columns" {...watch}>
-        <div className="recipe-form-column">
+      <div className={styles.columns} {...watch}>
+        <div className={styles.column}>
           <FormCard title={t("recipes.basics")}>
             <div className="form-field">
               <label>
@@ -119,7 +120,7 @@ export function RecipeFormFields({
               </label>
               {messages("name")}
             </div>
-            <div className="recipe-form-numbers">
+            <div className={styles.numbers}>
               <div className="form-field">
                 <PortionsStepper
                   defaultValue={values.portions}
@@ -162,7 +163,7 @@ export function RecipeFormFields({
           </FormCard>
           <IngredientRows state={state} products={products} ingredients={ingredients} />
         </div>
-        <div className="recipe-form-column">
+        <div className={styles.column}>
           <FormCard title={t("recipes.steps")}>
             <div className="form-field">
               <textarea
@@ -213,7 +214,7 @@ function PortionsStepper({
   return (
     <>
       <label htmlFor={id}>{t("recipes.portions")}</label>
-      <span className="field-joined recipe-stepper">
+      <span className={`field-joined ${styles.stepper}`}>
         <button type="button" aria-label={t("recipes.portionsLess")} onClick={() => step(-1)}>
           <StepIcon step="less" />
         </button>
@@ -321,10 +322,10 @@ function IngredientRows({
   });
 
   return (
-    <FormCard title={t("recipes.ingredients")} hint={t("recipes.ingredientsHint")} className="recipe-ingredients">
-      <div className="ingredient-rows" {...watch}>
+    <FormCard title={t("recipes.ingredients")} hint={t("recipes.ingredientsHint")} className={styles.ingredients}>
+      <div className={styles.rows} {...watch}>
         {rows.length > 0 && (
-          <div className="ingredient-head desktop-only" aria-hidden="true">
+          <div className={`${styles.head} desktop-only`} aria-hidden="true">
             <span>{t("recipes.ingredientProduct")}</span>
             <span>{t("recipes.ingredientAmount")}</span>
             <span>{t("recipes.ingredientUnit")}</span>
@@ -338,10 +339,10 @@ function IngredientRows({
             return shown ? [<Fragment key={name}>{shown}</Fragment>] : [];
           });
           return (
-            <div key={row.key} className={rowMessages.length > 0 ? "ingredient-row ingredient-row-invalid" : "ingredient-row"}>
+            <div key={row.key} className={rowMessages.length > 0 ? `${styles.row} ${styles.rowInvalid}` : styles.row}>
               <select
                 name="ingredientProductId"
-                className="ingredient-product"
+                className={styles.product}
                 aria-label={t("recipes.ingredientProduct")}
                 defaultValue={row.productId}
                 onChange={(event) => pickProduct(row.key, event.target.value)}
@@ -358,7 +359,7 @@ function IngredientRows({
               </select>
               <input
                 name="ingredientAmount"
-                className="ingredient-amount"
+                className={styles.amount}
                 aria-label={t("recipes.ingredientAmount")}
                 inputMode="decimal"
                 value={row.amount}
@@ -369,7 +370,7 @@ function IngredientRows({
               <select
                 key={row.productId}
                 name="ingredientUnit"
-                className="ingredient-unit"
+                className={styles.unit}
                 aria-label={t("recipes.ingredientUnit")}
                 defaultValue={row.unit}
                 onChange={(event) => change(row.key, { unit: event.target.value })}
@@ -381,7 +382,7 @@ function IngredientRows({
                   </option>
                 ))}
               </select>
-              <label className="ingredient-minor">
+              <label className={styles.minor}>
                 <input
                   type="checkbox"
                   name="ingredientMinor"
@@ -393,13 +394,13 @@ function IngredientRows({
               </label>
               <button
                 type="button"
-                className="ingredient-remove"
+                className={styles.remove}
                 aria-label={t("recipes.ingredientRemove", { row: index + 1 })}
                 onClick={() => remove(row.key)}
               >
                 <CrossIcon />
               </button>
-              {rowMessages.length > 0 && <div className="ingredient-errors">{rowMessages}</div>}
+              {rowMessages.length > 0 && <div className={styles.errors}>{rowMessages}</div>}
             </div>
           );
         })}
@@ -407,7 +408,7 @@ function IngredientRows({
       <button type="button" className="button-list-add" onClick={add}>
         {t("recipes.ingredientAdd")}
       </button>
-      <p className="field-hint recipe-minor-form-note">{t("recipes.minorFormNote")}</p>
+      <p className={`field-hint ${styles.minorNote}`}>{t("recipes.minorFormNote")}</p>
     </FormCard>
   );
 }

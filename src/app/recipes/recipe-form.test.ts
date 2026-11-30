@@ -57,7 +57,7 @@ describe("New Recipe", () => {
 
 const inputNamed = (html: string, name: string) => new RegExp(`<input[^>]*name="${name}"[^>]*>`).exec(html)?.[0] ?? "";
 const banner = (html: string) => /<div[^>]*class="banner banner-error"[^>]*>(.*?)<\/div>/.exec(html)?.[1];
-const ingredientRows = (html: string) => html.split(/class="ingredient-row[" ]/).slice(1);
+const ingredientRows = (html: string) => html.split(/class="row[" ]/).slice(1);
 
 const rice = { productId: "rice", amount: "0", unit: "g", minor: false };
 const milk = { productId: "milk", amount: "400", unit: "pc", minor: true };
@@ -193,7 +193,7 @@ describe("a rejected save", () => {
 describe("the Food Categories", () => {
   const chicken = { productId: "chicken", amount: "600", unit: "g", minor: false };
   const minorRice = { productId: "rice", amount: "250", unit: "g", minor: true };
-  const chips = (html: string) => /<ul class="category-chips">(.*?)<\/ul>/.exec(html)?.[1] ?? "";
+  const chips = (html: string) => /<ul class="categoryChips">(.*?)<\/ul>/.exec(html)?.[1] ?? "";
 
   it("says where they come from", () => {
     expect(markupText(renderForm())).toContain(

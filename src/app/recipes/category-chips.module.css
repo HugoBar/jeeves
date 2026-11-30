@@ -1,0 +1,72 @@
+/* A Recipe's Food Categories on its form: a chip each, with its remove or
+   undo button inside, then the button that opens the picker. */
+.categoryChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.categoryChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-left: 16px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  color: var(--color-ink);
+}
+
+.categoryChip button {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-ink-soft);
+  width: 44px;
+  padding: 0;
+}
+
+.removed {
+  border-style: dashed;
+  color: var(--color-ink-muted);
+}
+
+.add {
+  --button-line: var(--color-line-strong);
+  --button-ink: var(--color-link);
+  border-style: dashed;
+}
+
+/* "Add a category": each category not on the Recipe, with Role or Kind. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-field-editing);
+  border-radius: 16px;
+  background: var(--color-inset);
+}
+
+.picker h3 {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.options button {
+  gap: 8px;
+  border-radius: 14px;
+  font-weight: 600;
+}
+
+.options span {
+  color: var(--color-ink-muted);
+  font-weight: 400;
+}

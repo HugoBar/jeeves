@@ -43,7 +43,7 @@ describe("the Recipe page's heading", () => {
 });
 
 describe("the line under the title", () => {
-  const facts = (html: string) => /<p class="recipe-facts">(.*?)<\/p>/.exec(html)![1]!;
+  const facts = (html: string) => /<p class="facts">(.*?)<\/p>/.exec(html)![1]!;
 
   it("shows Portions and prep time", () => {
     const html = facts(render());
@@ -68,7 +68,7 @@ describe("the line under the title", () => {
 
 describe("Food Categories", () => {
   const category = (id: string, kind: "role" | "kind", name: string) => ({ id, kind, name, seedKey: null });
-  const card = (html: string) => /<div class="card recipe-categories">(.*?)<\/div>/.exec(html)![1]!;
+  const card = (html: string) => /<div class="card categories">(.*?)<\/div>/.exec(html)![1]!;
 
   it("is headed Food Categories and says where they come from", () => {
     const html = card(render());
@@ -114,7 +114,7 @@ describe("Ingredients", () => {
     minor,
   });
   const rows = (html: string) =>
-    [...html.matchAll(/<li class="recipe-ingredient">(.*?)<\/li>/g)].map((row) => row[1]!.replace(/<[^>]+>/g, "|"));
+    [...html.matchAll(/<li class="ingredient">(.*?)<\/li>/g)].map((row) => row[1]!.replace(/<[^>]+>/g, "|"));
 
   it("lists each Product and its amount", () => {
     const html = render({ ingredients: [ingredient("Chicken thighs", 600, "g"), ingredient("Basmati rice", 1800, "g")] });
@@ -140,7 +140,7 @@ describe("Ingredients", () => {
   it("says so when the Recipe has none", () => {
     const html = render();
     expect(html).toContain("No Ingredients yet.");
-    expect(html).not.toContain("recipe-ingredient\"");
+    expect(html).not.toContain('class="ingredient"');
   });
 });
 
@@ -163,7 +163,7 @@ describe("Steps", () => {
 
 describe("the Remove card", () => {
   it("is headed Remove", () => {
-    expect(render()).toMatch(/<div class="card recipe-remove"><h2>Remove<\/h2>/);
+    expect(render()).toMatch(/<div class="card remove"><h2>Remove<\/h2>/);
   });
 
   it("says a Recipe in use will be Archived, with an Archive button", () => {
