@@ -65,6 +65,8 @@ pnpm typecheck
 pnpm lint
 ```
 
+New UI tests read the page with DOM queries in happy-dom, using the helpers and sample Meal in `src/app/ui-test-helpers.ts`. Older tests match regular expressions on server-rendered HTML; move one over when you touch it.
+
 Two lint rules carry project decisions:
 
 - Code in `src/core/` must not import Next.js, React, Drizzle or anything outside `src/core/` (ADR 0001); inside core, import across folders with `@/core/...`, not `../`. `src/core/boundary.test.ts` checks the rule stays active.
