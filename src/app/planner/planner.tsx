@@ -30,23 +30,19 @@ import {
 } from "./actions";
 import { AddSlotBody, addSlotTitle, addToMealForm, type AddSlotScreen } from "./add-slot";
 import { CloseWeekBanner } from "./close-week-banner";
+import { EditMealPanel } from "./edit-meal-panel";
+import { MealCard, type Pickers, type PlannerMeal, type TemplateOption, type Week } from "./meal-card";
 import {
-  EditMealPanel,
-  MealCard,
   MealPanelActions,
   MealPanelIcon,
   MealFormFields,
   mealPanelClass,
   NewMealSlotsCard,
   type NewMealPlace,
-  type Pickers,
-  type PlannerMeal,
   type Submitted,
-  type TemplateOption,
-  type Week,
   useIsPastDay,
   withViewerToday,
-} from "./meal-card";
+} from "./meal-form";
 import { UnconfirmedIcon } from "./meal-status";
 import { ChevronIcon } from "./slot-picker";
 import { PlannerStockProvider } from "./portions-shortfall";
