@@ -13,13 +13,12 @@ import {
   ConfirmMealSheet,
   confirmOrSkipErrorMessage,
   type ConfirmOrSkipError,
-  MealCardStatusLine,
-  SlotFoodName,
-  slotAmount,
   type Pickers,
   type PlannerMeal,
   type SlotPickers,
 } from "../planner/meal-card";
+import { MealCardStatusLine } from "../planner/meal-status";
+import { SlotFoodName, slotAmount } from "../planner/slot-row";
 import { useViewerNow, viewerToday } from "../viewer-clock";
 
 // What the last "Confirm all" did: how many it Confirmed, and those it refused.

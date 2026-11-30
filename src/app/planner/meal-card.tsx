@@ -30,14 +30,12 @@ import { moveSlot, type SlotMove } from "@/core/slot-order";
 import type { AddedBack, ConfirmTakes } from "@/db/confirmation";
 import type { MealSeriesState } from "@/db/meals";
 import { localDate, localHour, type Week } from "@/core/planner";
-import { shortfallUrgency } from "@/core/projected-stock";
 import type { DefaultUnit } from "@/core/units";
 import {
   formatDayHeading,
   formatList,
   formatMealDate,
   mealPanelLabel,
-  formatPortions,
   formatQuantity,
   formatRepeats,
   t,
@@ -84,7 +82,9 @@ import {
   startScreen,
   type SlotPickerScreen,
 } from "./slot-picker";
-import { freshSlotIds, SlotSuggestionBox, usePlannerSuggestions } from "./suggestions";
+import { MealCardStatusLine, StatusIcon } from "./meal-status";
+import { archivedFoodNote, isArchivedFood, SlotFoodName, SlotRow, slotAmount, SlotSummary } from "./slot-row";
+import { freshSlotIds, usePlannerSuggestions } from "./suggestions";
 
 // A Meal with what its card shows. Its Meal Type may be Archived: the Meal
 // keeps it.
@@ -478,51 +478,6 @@ export function MealRepeatsLine({ repeats }: { repeats: readonly Weekday[] }) {
   );
 }
 
-// "✓ Confirmed", "↗ Confirmed · Untracked", "↗ Untracked", "◷ Unconfirmed",
-// "◷ Unconfirmed · Untracked" or "⊘ Skipped": an icon and text, never a pill.
-export function MealCardStatusLine({ status }: { status: MealCardStatus }) {
-  return (
-    <p className={`meal-status meal-status-${status}`}>
-      <StatusIcon status={status} />
-      {t(`planner.status.${status}`)}
-    </p>
-  );
-}
-
-function StatusIcon({ status }: { status: MealCardStatus }) {
-  return (
-    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      {STATUS_ICONS[status]}
-    </svg>
-  );
-}
-
-// The clock an Unconfirmed Meal's status shows, for counts of them elsewhere.
-export const UnconfirmedIcon = () => <StatusIcon status="unconfirmed" />;
-
-const UNTRACKED_ICON = <path d="M7 17L17 7M8 7h9v9" />;
-
-const UNCONFIRMED_ICON = (
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 7v5l3 2" />
-  </>
-);
-
-const STATUS_ICONS: Record<MealCardStatus, ReactNode> = {
-  confirmed: <path d="M5 12.5l4.5 4.5L19 7.5" />,
-  confirmedUntracked: UNTRACKED_ICON,
-  untracked: UNTRACKED_ICON,
-  unconfirmed: UNCONFIRMED_ICON,
-  unconfirmedUntracked: UNCONFIRMED_ICON,
-  skipped: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M5.6 5.6l12.8 12.8" />
-    </>
-  ),
-};
-
 export type ConfirmOrSkipError = ConfirmMealError | SkipMealError;
 
 // Confirm, or "Confirm or skip" once the Meal is Unconfirmed, for a Meal dated
@@ -852,189 +807,6 @@ export function confirmOrSkipErrorMessage(error: ConfirmOrSkipError): string {
     quantity: formatQuantity(error.amount, error.unit),
     defaultUnit: t(`unit.${error.product.defaultUnit}`),
   });
-}
-
-// Strips at the foot of a slot: "Short 100 g Spinach", red when the Meal is
-// a day away or less, amber otherwise, and a grey "Can't project Olive oil:
-// its unit does not convert". They never block saving.
-function SlotWarningStrips({ warnings, mealDate, today }: { warnings: SlotWarnings; mealDate: string; today: string }) {
-  return (
-    <>
-      {warnings.shortfalls.length > 0 && (
-        <div className={`slot-strip slot-strip-${shortfallUrgency(mealDate, today)}`} role="status">
-          {warnings.shortfalls.map(({ name, amount, defaultUnit }) => (
-            <p key={name}>
-              <AlertIcon />
-              {t("planner.shortfall", { quantity: formatQuantity(amount, defaultUnit), name })}
-            </p>
-          ))}
-        </div>
-      )}
-      {warnings.unprojectable.length > 0 && (
-        <div className="slot-strip slot-strip-neutral" role="status">
-          {warnings.unprojectable.map((name) => (
-            <p key={name}>
-              <AlertIcon />
-              {t("planner.cannotProject", { name })}
-            </p>
-          ))}
-        </div>
-      )}
-    </>
-  );
-}
-
-// A slot on its Meal's card: its Slot Category pill, its Portions or quantity
-// and a chevron, over its food. On a Planned Meal a tap opens the slot
-// slot picker; a Confirmed or Skipped Meal's slots show as they were. An
-// Archived Slot Category is struck through and asks for another, which opens
-// the picker on Change Slot Category, since no food can be picked for it.
-// An Archived Recipe or Product in a Meal today or later asks for another,
-// and a tap still opens the picker on its food.
-function SlotRow({
-  slot,
-  meal,
-  today,
-  changeable,
-  pickers,
-  fresh,
-}: {
-  slot: PlannerMealSlot;
-  meal: PlannerMeal;
-  today: string;
-  changeable: boolean;
-  pickers: SlotPickers;
-  // Just filled by "Fill empty slots", so it shows highlighted.
-  fresh: boolean;
-}) {
-  // The picker's first screen while it is open.
-  const [picking, setPicking] = useState<SlotPickerScreen | null>(null);
-  const open = picking !== null;
-  const toggle = () => setPicking(open ? null : startScreen(slot));
-  const suggestions = usePlannerSuggestions().bySlot.get(slot.id);
-  const archived = slot.slotCategoryArchived;
-  const asksForCategory = changeable && archived;
-  const tappable = changeable && !archived;
-  // The category is asked for first: no food can be picked until it changes.
-  const asksForFood = !archived && asksForAnotherFood(meal, isArchivedFood(slot.food), today);
-  const summary = (
-    <SlotSummary slot={slot} showAmount={!asksForCategory} chevron={tappable} tagsArchived={!asksForFood} />
-  );
-  const dashed = slot.food.content === "empty" || archived || asksForFood;
-  const className = `slot-row${dashed ? " slot-row-dashed" : ""}${fresh ? " slot-row-fresh" : ""}`;
-  return (
-    <li className={className}>
-      {tappable ? (
-        <button type="button" className="slot-row-main" aria-expanded={open} onClick={toggle}>
-          {summary}
-        </button>
-      ) : (
-        <div className="slot-row-main">{summary}</div>
-      )}
-      {asksForFood && (
-        <div className="slot-row-archived">
-          <p className="slot-row-archived-note">{archivedFoodNote(slot.food)}</p>
-        </div>
-      )}
-      {asksForCategory && (
-        <div className="slot-row-archived">
-          <p className="slot-row-archived-note">{t("planner.slotArchived")}</p>
-          <button type="button" aria-expanded={open} onClick={toggle}>
-            {t("planner.pickAnotherCategory")}
-          </button>
-        </div>
-      )}
-      {tappable && slot.food.content === "empty" && suggestions && (
-        <SlotSuggestionBox
-          slot={slot}
-          suggestions={suggestions}
-          onAskQuantity={({ content, id }) => setPicking({ kind: "amount", content, id })}
-        />
-      )}
-      {picking && (
-        <SlotPickerSheet
-          meal={meal}
-          slot={slot}
-          pickers={pickers}
-          start={picking}
-          onClose={() => setPicking(null)}
-        />
-      )}
-      {slot.warnings && <SlotWarningStrips warnings={slot.warnings} mealDate={meal.date} today={today} />}
-    </li>
-  );
-}
-
-// A slot's Slot Category pill, with its Portions or quantity and a chevron
-// beside it when shown, over its food, tagged Archived if `tagsArchived`.
-function SlotSummary({
-  slot,
-  showAmount,
-  chevron,
-  tagsArchived = true,
-}: {
-  slot: PlannerMealSlot;
-  showAmount: boolean;
-  chevron: boolean;
-  tagsArchived?: boolean;
-}) {
-  return (
-    <>
-      <span className="slot-row-top">
-        <FoodCategoryPill label={slot.slotCategoryLabel} archived={slot.slotCategoryArchived} />
-        {showAmount && (
-          <span className="slot-row-end">
-            <span className="slot-row-amount">{slotAmount(slot.food)}</span>
-            {chevron && <ChevronIcon />}
-          </span>
-        )}
-      </span>
-      <SlotFoodName food={slot.food} tagsArchived={tagsArchived} />
-    </>
-  );
-}
-
-// Whether a slot holds a Recipe or Product that was Archived since.
-function isArchivedFood(food: PlannerSlotFood): boolean {
-  return (food.content === "recipe" || food.content === "product") && food.archived;
-}
-
-// "Recipe archived - pick another" or "Product archived - pick another".
-function archivedFoodNote(food: PlannerSlotFood): string {
-  return t(food.content === "recipe" ? "planner.recipeArchived" : "planner.productArchived");
-}
-
-// "2 portions", "250 g", "Deducts nothing" or "Not chosen yet" beside the pill.
-export function slotAmount(food: PlannerSlotFood): string {
-  switch (food.content) {
-    case "recipe":
-      return formatPortions(food.portions);
-    case "product":
-      return formatQuantity(food.quantity, food.defaultUnit);
-    case "leftovers":
-      return t("planner.deductsNothing");
-    case "empty":
-      return t("planner.notChosen");
-  }
-}
-
-// What a slot holds, under its pill. A Recipe or Product removed since stays,
-// tagged Archived unless `tagsArchived` is false, where a note says so instead.
-export function SlotFoodName({ food, tagsArchived = true }: { food: PlannerSlotFood; tagsArchived?: boolean }) {
-  switch (food.content) {
-    case "empty":
-      return null;
-    case "leftovers":
-      return <span className="slot-row-food">{t("planner.leftovers")}</span>;
-    case "recipe":
-    case "product":
-      return (
-        <span className="slot-row-food">
-          {food.label}
-          {food.archived && tagsArchived && <span className="planner-tag">{t("planner.foodArchived")}</span>}
-        </span>
-      );
-  }
 }
 
 // The Meal form's added slots, each sent under these same names in the order

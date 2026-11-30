@@ -44,10 +44,10 @@ import {
   type Submitted,
   type TemplateOption,
   type Week,
-  UnconfirmedIcon,
   useIsPastDay,
   withViewerToday,
 } from "./meal-card";
+import { UnconfirmedIcon } from "./meal-status";
 import { ChevronIcon } from "./slot-picker";
 import { PlannerStockProvider } from "./portions-shortfall";
 import { recordFills, SuggestionsProvider, suggestionsBySlot, type FilledMeal } from "./suggestions";
