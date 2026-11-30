@@ -3,30 +3,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DeleteMealSheet } from "./delete-meal-sheet";
 import type { PlannerMeal } from "./meal-card";
-import { markupText } from "@/app/ui-test-helpers";
-
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: "2026-11-03",
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+import { markupText, sampleMeal } from "@/app/ui-test-helpers";
 
 const render = (overrides: Partial<PlannerMeal> = {}) =>
   renderToStaticMarkup(
-    createElement(DeleteMealSheet, { meal: meal(overrides), label: overrides.name ?? "Weekday Lunch", onClose: () => {} }),
+    createElement(DeleteMealSheet, { meal: sampleMeal(overrides), label: overrides.name ?? "Weekday Lunch", onClose: () => {} }),
   );
 
 const options = (html: string) =>

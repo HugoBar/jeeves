@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MealMenuList, type PlannerMeal } from "./meal-card";
 import { PlannerView } from "./planner";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal } from "@/app/ui-test-helpers";
 
 type Props = ComponentProps<typeof PlannerView>;
 
@@ -23,24 +23,7 @@ const render = (props: Partial<Props> = {}) =>
     createElement(PlannerView, { today, week: "this", meals: [], pickers, onWeekChange: () => {}, ...props }),
   );
 
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: today,
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: today, ...overrides });
 
 describe("a Meal card", () => {
   const cards = (html: string) => [...html.matchAll(/<article [^>]*class="([^"]*meal-card[^"]*)"[^>]*>(.*?)<\/article>/g)];

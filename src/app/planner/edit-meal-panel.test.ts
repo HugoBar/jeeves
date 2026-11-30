@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EditMealPanelView } from "./edit-meal-panel";
 import { NO_SLOT_EDITS, type SlotEdits } from "./edit-meal-slots";
-import type { Pickers, PlannerMeal, PlannerMealSlot } from "./meal-card";
-import { markupText } from "@/app/ui-test-helpers";
+import type { Pickers, PlannerMeal } from "./meal-card";
+import { markupText, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
 // Thursday 29 Oct 2026: this week runs 26 Oct–1 Nov, next week 2–8 Nov.
 const today = "2026-10-29";
@@ -24,34 +24,10 @@ const moveButtons = (html: string) =>
     disabled: /\sdisabled=""/.test(m[0]),
   }));
 
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: today,
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: today, ...overrides });
 
 describe("the Meal panel with a slot picked", () => {
-  const main: PlannerMealSlot = {
-    id: "slot-1",
-    slotCategoryId: "main",
-    slotCategoryLabel: "Main Dish",
-    slotCategoryArchived: false,
-    food: { content: "empty" },
-    warnings: null,
-  };
+  const main = sampleSlot();
   const panelPickers = { ...pickers, slotCategories: [{ id: "main", label: "Main Dish", kind: "role" as const }] };
   const renderView = (picking: ComponentProps<typeof EditMealPanelView>["picking"]) =>
     renderToStaticMarkup(
@@ -126,14 +102,8 @@ describe("the Meal panel with a slot picked", () => {
 });
 
 describe("Edit Meal's slot changes, kept until Save", () => {
-  const slot = (id: string, slotCategoryId: string, slotCategoryLabel: string): PlannerMealSlot => ({
-    id,
-    slotCategoryId,
-    slotCategoryLabel,
-    slotCategoryArchived: false,
-    food: { content: "empty" },
-    warnings: null,
-  });
+  const slot = (id: string, slotCategoryId: string, slotCategoryLabel: string) =>
+    sampleSlot({ id, slotCategoryId, slotCategoryLabel });
   const slots = [slot("slot-1", "main", "Main Dish"), slot("slot-2", "veg", "Vegetables"), slot("slot-3", "fruit", "Fruit")];
   const editPickers = {
     ...pickers,

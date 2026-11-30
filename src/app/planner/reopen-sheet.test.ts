@@ -3,29 +3,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlannerMeal } from "./meal-card";
 import { ReopenSheet } from "./reopen-sheet";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal } from "@/app/ui-test-helpers";
 
 // Thursday 29 Oct 2026: this week runs 26 Oct–1 Nov, next week 2–8 Nov.
 const today = "2026-10-29";
 
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: today,
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: today, ...overrides });
 
 describe("the Reopen sheet", () => {
   const sheet = (overrides: Partial<PlannerMeal> = {}, sheetToday = today) =>

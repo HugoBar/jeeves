@@ -3,8 +3,9 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmMealsAsPlannedAction, skipMealAction } from "../planner/actions";
-import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "../planner/meal-card";
+import type { PlannerMeal, SlotPickers } from "../planner/meal-card";
 import { NeedsConfirmation } from "./needs-confirmation";
+import { sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
 // React only flushes updates inside act() when told it runs in a test.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -36,33 +37,11 @@ vi.mock("../viewer-clock", () => ({
 
 const pickers: SlotPickers = { slotCategories: [], slotFoods: { recipes: [], products: [] } };
 
-const slot = (label: string, portions: number): PlannerMealSlot => ({
-  id: `slot-${label}`,
-  slotCategoryId: "main",
-  slotCategoryLabel: "Main Dish",
-  slotCategoryArchived: false,
-  food: { content: "recipe", id: label, label, portions, archived: false },
-  warnings: null,
-});
+const slot = (label: string, portions: number) =>
+  sampleSlot({ id: `slot-${label}`, food: { content: "recipe", id: label, label, portions, archived: false } });
 
-const meal = (id: string, date: string, name: string, overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id,
-  date,
-  hour: "19:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name,
-  mealTypeLabel: "Dinner",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [slot(name, 4)],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (id: string, date: string, name: string, overrides: Partial<PlannerMeal> = {}) =>
+  sampleMeal({ id, date, name, hour: "19:30", mealTypeLabel: "Dinner", slots: [slot(name, 4)], ...overrides });
 
 const friedRice = meal("fried-rice", "2026-10-27", "Fried rice");
 const paella = meal("paella", "2026-10-28", "Paella");

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlannerMeal, PlannerMealSlot, SlotWarnings } from "./meal-card";
 import { PlannerView } from "./planner";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
 type Props = ComponentProps<typeof PlannerView>;
 
@@ -23,35 +23,11 @@ const render = (props: Partial<Props> = {}) =>
     createElement(PlannerView, { today, week: "this", meals: [], pickers, onWeekChange: () => {}, ...props }),
   );
 
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: today,
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: today, ...overrides });
 
 describe("a slot on a Meal card", () => {
-  const slot = (overrides: Partial<PlannerMealSlot> = {}): PlannerMealSlot => ({
-    id: "slot-1",
-    slotCategoryId: "main",
-    slotCategoryLabel: "Main Dish",
-    slotCategoryArchived: false,
-    food: { content: "recipe", id: "salmon", label: "Grilled salmon", portions: 2, archived: false },
-    warnings: null,
-    ...overrides,
-  });
+  const slot = (overrides: Partial<PlannerMealSlot> = {}) =>
+    sampleSlot({ food: { content: "recipe", id: "salmon", label: "Grilled salmon", portions: 2, archived: false }, ...overrides });
   const rows = (mealOverrides: Partial<PlannerMeal>, ...slots: PlannerMealSlot[]) =>
     [...render({ meals: [meal({ ...mealOverrides, slots })] }).matchAll(/<li class="(slot-row[^"]*)"[^>]*>(.*?)<\/li>/g)];
   const row = (overrides: Partial<PlannerMealSlot> = {}, mealOverrides: Partial<PlannerMeal> = {}) => {

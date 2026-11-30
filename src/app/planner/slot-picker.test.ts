@@ -1,38 +1,11 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
+import type { PlannerMeal, SlotPickers } from "./meal-card";
 import { SlotPickerSheetView, startScreen } from "./slot-picker";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
-const slot = (overrides: Partial<PlannerMealSlot> = {}): PlannerMealSlot => ({
-  id: "slot-1",
-  slotCategoryId: "main",
-  slotCategoryLabel: "Main Dish",
-  slotCategoryArchived: false,
-  food: { content: "empty" },
-  warnings: null,
-  ...overrides,
-});
-
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: "2026-10-30",
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [slot()],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: "2026-10-30", slots: [sampleSlot()], ...overrides });
 
 const pickers: SlotPickers = {
   slotCategories: [
@@ -59,7 +32,7 @@ const render = (props: Partial<Props> = {}) =>
   renderToStaticMarkup(
     createElement(SlotPickerSheetView, {
       meal: meal(),
-      slot: slot(),
+      slot: sampleSlot(),
       pickers,
       screen: { kind: "pick" },
       onScreen: () => {},
@@ -112,7 +85,7 @@ describe("the slot picker's food", () => {
   });
 
   describe("when nothing carries the category", () => {
-    const dessert = slot({ slotCategoryId: "dessert", slotCategoryLabel: "Dessert" });
+    const dessert = sampleSlot({ slotCategoryId: "dessert", slotCategoryLabel: "Dessert" });
 
     it("says so, offers New Recipe and New Product, then Leftovers", () => {
       const html = render({ slot: dessert });
@@ -129,7 +102,7 @@ describe("the slot picker's food", () => {
     });
 
     it("names a Kind as a Kind", () => {
-      const fish = slot({ slotCategoryId: "fish", slotCategoryLabel: "Fish" });
+      const fish = sampleSlot({ slotCategoryId: "fish", slotCategoryLabel: "Fish" });
       const html = render({ slot: fish, pickers: { ...pickers, slotFoods: { recipes: [], products: [] } } });
       expect(markupText(html)).toContain("Give a Recipe or Product the Fish Kind and it shows up here.");
     });
@@ -141,7 +114,7 @@ describe("the slot picker's food", () => {
         (button) => markupText(button[1]!),
       );
     expect(buttons(render())).toEqual(["Remove Slot", "Cancel"]);
-    expect(buttons(render({ slot: slot({ food: { content: "leftovers" } }) }))).toEqual(["Empty", "Remove Slot", "Cancel"]);
+    expect(buttons(render({ slot: sampleSlot({ food: { content: "leftovers" } }) }))).toEqual(["Empty", "Remove Slot", "Cancel"]);
   });
 });
 
@@ -179,7 +152,7 @@ describe("how much of the picked food", () => {
   });
 
   it("starts at what the slot holds when it holds the same food", () => {
-    const held = slot({ food: { content: "product", id: "pizza", label: "Frozen pizza", quantity: 2, defaultUnit: "pc", archived: false } });
+    const held = sampleSlot({ food: { content: "product", id: "pizza", label: "Frozen pizza", quantity: 2, defaultUnit: "pc", archived: false } });
     expect(field(render({ slot: held, screen: { kind: "amount", content: "product", id: "pizza" } }))).toContain('value="2"');
   });
 
@@ -218,12 +191,12 @@ describe("Change Slot Category", () => {
   });
 
   it("is where the picker opens for a slot whose Slot Category is Archived", () => {
-    expect(startScreen(slot({ slotCategoryArchived: true }))).toEqual({ kind: "category", fromPick: false });
-    expect(startScreen(slot())).toEqual({ kind: "pick" });
+    expect(startScreen(sampleSlot({ slotCategoryArchived: true }))).toEqual({ kind: "category", fromPick: false });
+    expect(startScreen(sampleSlot())).toEqual({ kind: "pick" });
   });
 
   it("picks nothing for a slot whose Slot Category is Archived", () => {
-    const archived = slot({ slotCategoryId: "red-meat", slotCategoryLabel: "Red Meat", slotCategoryArchived: true });
+    const archived = sampleSlot({ slotCategoryId: "red-meat", slotCategoryLabel: "Red Meat", slotCategoryArchived: true });
     const html = render({ slot: archived, screen: { kind: "category", fromPick: false } });
     expect(choices(html).some((choice) => choice.checked || choice.text.includes("now"))).toBe(false);
   });

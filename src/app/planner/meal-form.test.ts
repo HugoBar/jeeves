@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlannerMeal, PlannerMealSlot } from "./meal-card";
 import { MealFormFields, NewMealSlotsCard } from "./meal-form";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
 // Thursday 29 Oct 2026: this week runs 26 Oct–1 Nov, next week 2–8 Nov.
 const today = "2026-10-29";
@@ -15,24 +15,7 @@ const moveButtons = (html: string) =>
     disabled: /\sdisabled=""/.test(m[0]),
   }));
 
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: today,
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: today, ...overrides });
 
 describe("the Meal form", () => {
   const mealTypes = [
@@ -191,14 +174,7 @@ describe("the Meal form", () => {
 
   it("lists the Meal's slots when editing, or says No slots yet", () => {
     expect(markupText(renderEditForm())).toContain("No slots yet");
-    const slot: PlannerMealSlot = {
-      id: "slot-1",
-      slotCategoryId: "main",
-      slotCategoryLabel: "Main Dish",
-      slotCategoryArchived: false,
-      food: { content: "recipe", id: "r1", label: "Chicken curry", portions: 4, archived: false },
-      warnings: null,
-    };
+    const slot = sampleSlot({ food: { content: "recipe", id: "r1", label: "Chicken curry", portions: 4, archived: false } });
     const html = renderEditForm({ editing: editing([slot]) });
     expect(markupText(html)).not.toContain("No slots yet");
     expect(markupText(html)).toMatch(/Main Dish 4 portions Chicken curry/);

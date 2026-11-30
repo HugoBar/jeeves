@@ -2,26 +2,10 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AddSlotSheetView, afterFood, backFrom } from "./add-slot";
-import type { PlannerMeal, SlotPickers } from "./meal-card";
-import { markupText } from "@/app/ui-test-helpers";
+import type { SlotPickers } from "./meal-card";
+import { markupText, sampleMeal } from "@/app/ui-test-helpers";
 
-const meal: PlannerMeal = {
-  id: "meal-1",
-  date: "2026-10-30",
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-};
+const meal = sampleMeal({ date: "2026-10-30" });
 
 const pickers: SlotPickers = {
   slotCategories: [

@@ -3,44 +3,26 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ConfirmMealSheet } from "./confirm-sheet";
 import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
 // Thursday 29 Oct 2026.
 const today = "2026-10-29";
 
 const pickers: SlotPickers = { slotCategories: [], slotFoods: { recipes: [], products: [] } };
 
-const slot = (id: string, slotCategoryLabel: string, food: PlannerMealSlot["food"]): PlannerMealSlot => ({
-  id,
-  slotCategoryId: id,
-  slotCategoryLabel,
-  slotCategoryArchived: false,
-  food,
-  warnings: null,
-});
+const slot = (id: string, slotCategoryLabel: string, food: PlannerMealSlot["food"]) =>
+  sampleSlot({ id, slotCategoryId: id, slotCategoryLabel, food });
 
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: today,
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [
-    slot("main", "Main Dish", { content: "recipe", id: "salmon", label: "Grilled salmon", portions: 2, archived: false }),
-    slot("veg", "Vegetables", { content: "product", id: "spinach", label: "Spinach", quantity: 250, defaultUnit: "g", archived: false }),
-    slot("left", "Side Dish", { content: "leftovers" }),
-  ],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (overrides: Partial<PlannerMeal> = {}) =>
+  sampleMeal({
+    date: today,
+    slots: [
+      slot("main", "Main Dish", { content: "recipe", id: "salmon", label: "Grilled salmon", portions: 2, archived: false }),
+      slot("veg", "Vegetables", { content: "product", id: "spinach", label: "Spinach", quantity: 250, defaultUnit: "g", archived: false }),
+      slot("left", "Side Dish", { content: "leftovers" }),
+    ],
+    ...overrides,
+  });
 
 const render = (overrides: Partial<PlannerMeal> = {}, notYet = false) =>
   renderToStaticMarkup(

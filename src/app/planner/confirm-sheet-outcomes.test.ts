@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmMealAction, skipMealAction } from "./actions";
 import { ConfirmMealSheet } from "./confirm-sheet";
 import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
+import { sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
 
 // React only flushes updates inside act() when told it runs in a test.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -25,35 +26,11 @@ const skip = vi.mocked(skipMealAction);
 const today = "2026-10-29";
 const pickers: SlotPickers = { slotCategories: [], slotFoods: { recipes: [], products: [] } };
 
-const slots: PlannerMealSlot[] = [
-  {
-    id: "main",
-    slotCategoryId: "main",
-    slotCategoryLabel: "Main Dish",
-    slotCategoryArchived: false,
-    food: { content: "recipe", id: "bowl", label: "Rice bowl", portions: 2, archived: false },
-    warnings: null,
-  },
+const slots = [
+  sampleSlot({ id: "main", food: { content: "recipe", id: "bowl", label: "Rice bowl", portions: 2, archived: false } }),
 ];
 
-const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id: "meal-1",
-  date: today,
-  hour: "12:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name: "Weekday Lunch",
-  mealTypeLabel: "Lunch",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots,
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: today, slots, ...overrides });
 
 let container: HTMLDivElement;
 let root: Root;

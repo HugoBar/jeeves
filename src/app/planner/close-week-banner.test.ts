@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmMealsAsPlannedAction } from "./actions";
 import { CloseWeekBanner } from "./close-week-banner";
 import type { PlannerMeal } from "./meal-card";
+import { sampleMeal } from "@/app/ui-test-helpers";
 
 // React only flushes updates inside act() when told it runs in a test.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -18,24 +19,8 @@ const confirmAll = vi.mocked(confirmMealsAsPlannedAction);
 const saturday = "2026-10-31";
 vi.mock("../viewer-clock", () => ({ viewerToday: () => "2026-10-31" }));
 
-const meal = (id: string, date: string, name: string | null, overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
-  id,
-  date,
-  hour: "19:30",
-  createdAt: new Date("2026-10-20T10:00:00Z"),
-  name,
-  mealTypeLabel: "Dinner",
-  mealTypeArchived: false,
-  allowsLeftovers: true,
-  status: "planned",
-  untracked: false,
-  repeats: null,
-  series: null,
-  slots: [],
-  addsBack: [],
-  takes: { ok: true, products: [] },
-  ...overrides,
-});
+const meal = (id: string, date: string, name: string | null, overrides: Partial<PlannerMeal> = {}) =>
+  sampleMeal({ id, date, name, hour: "19:30", mealTypeLabel: "Dinner", ...overrides });
 
 const friedRice = meal("fried-rice", "2026-10-27", "Fried rice");
 const paella = meal("paella", "2026-10-28", "Paella");
