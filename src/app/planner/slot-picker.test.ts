@@ -3,9 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
 import { SlotPickerSheetView, startScreen } from "./slot-picker";
-
-const text = (markup: string) =>
-  markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
+import { markupText } from "@/app/ui-test-helpers";
 
 const slot = (overrides: Partial<PlannerMealSlot> = {}): PlannerMealSlot => ({
   id: "slot-1",
@@ -69,11 +67,11 @@ const render = (props: Partial<Props> = {}) =>
       ...props,
     }),
   );
-const eyebrow = (html: string) => text(/<span class="sheet-eyebrow">(.*?)<\/span>/.exec(html)![1]!);
+const eyebrow = (html: string) => markupText(/<span class="sheet-eyebrow">(.*?)<\/span>/.exec(html)![1]!);
 // Named buttons, leaving out the sheet's Close icon.
 const buttons = (html: string) =>
-  [...html.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => text(button[1]!)).filter(Boolean);
-const title = (html: string) => text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!);
+  [...html.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => markupText(button[1]!)).filter(Boolean);
+const title = (html: string) => markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!);
 
 describe("the slot picker", () => {
   it("is headed with the Meal, its day and hour, and what it picks for", () => {
@@ -89,14 +87,14 @@ describe("the slot picker", () => {
   it("shows the slot's pill, that only Recipes and Products carrying it show, and Change Slot Category", () => {
     const scope = /<div class="slot-picker-scope">(.*?)<\/div>/.exec(render())![1]!;
     expect(scope).toContain('<span class="pill">Main Dish</span>');
-    expect(text(scope)).toBe("Slot Main Dish · only Recipes and Products carrying it Change Slot Category");
+    expect(markupText(scope)).toBe("Slot Main Dish · only Recipes and Products carrying it Change Slot Category");
   });
 });
 
 describe("the slot picker's food", () => {
   const options = (html: string) =>
-    [...html.matchAll(/<button [^>]*class="slot-picker-option[^"]*"[^>]*>(.*?)<\/button>/g)].map((option) => text(option[1]!));
-  const sections = (html: string) => [...html.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map((heading) => text(heading[1]!));
+    [...html.matchAll(/<button [^>]*class="slot-picker-option[^"]*"[^>]*>(.*?)<\/button>/g)].map((option) => markupText(option[1]!));
+  const sections = (html: string) => [...html.matchAll(/<h3[^>]*>(.*?)<\/h3>/g)].map((heading) => markupText(heading[1]!));
 
   it("offers Leftovers first, then every Recipe and Product carrying the category, by name", () => {
     expect(options(render())).toEqual([
@@ -119,8 +117,8 @@ describe("the slot picker's food", () => {
     it("says so, offers New Recipe and New Product, then Leftovers", () => {
       const html = render({ slot: dessert });
       const empty = /<div class="slot-picker-empty">(.*?)<\/div>/.exec(html)![1]!;
-      expect(text(/<p class="slot-picker-empty-title">(.*?)<\/p>/.exec(empty)![1]!)).toBe("Nothing is a Dessert yet");
-      expect(text(empty)).toContain(
+      expect(markupText(/<p class="slot-picker-empty-title">(.*?)<\/p>/.exec(empty)![1]!)).toBe("Nothing is a Dessert yet");
+      expect(markupText(empty)).toContain(
         "Give a Recipe or Product the Dessert Role and it shows up here. Archived ones never do.",
       );
       expect(empty).toMatch(/<a [^>]*href="\/recipes\/new"[^>]*>New Recipe<\/a>/);
@@ -133,14 +131,14 @@ describe("the slot picker's food", () => {
     it("names a Kind as a Kind", () => {
       const fish = slot({ slotCategoryId: "fish", slotCategoryLabel: "Fish" });
       const html = render({ slot: fish, pickers: { ...pickers, slotFoods: { recipes: [], products: [] } } });
-      expect(text(html)).toContain("Give a Recipe or Product the Fish Kind and it shows up here.");
+      expect(markupText(html)).toContain("Give a Recipe or Product the Fish Kind and it shows up here.");
     });
   });
 
   it("offers Empty when the slot holds something, Remove Slot and Cancel", () => {
     const buttons = (html: string) =>
       [.../<div class="sheet-actions slot-picker-foot">(.*?)<\/div>/.exec(html)![1]!.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map(
-        (button) => text(button[1]!),
+        (button) => markupText(button[1]!),
       );
     expect(buttons(render())).toEqual(["Remove Slot", "Cancel"]);
     expect(buttons(render({ slot: slot({ food: { content: "leftovers" } }) }))).toEqual(["Empty", "Remove Slot", "Cancel"]);
@@ -152,10 +150,10 @@ describe("how much of the picked food", () => {
   it("asks a Recipe's Portions, starting at the Recipe's own", () => {
     const html = render({ screen: { kind: "amount", content: "recipe", id: "curry" } });
     expect(title(html)).toBe("How many Portions?");
-    expect(text(/<div class="slot-picker-picked">(.*?)<\/div>/.exec(html)![1]!)).toBe("Chicken curry Recipe · makes 4 Change");
+    expect(markupText(/<div class="slot-picker-picked">(.*?)<\/div>/.exec(html)![1]!)).toBe("Chicken curry Recipe · makes 4 Change");
     expect(field(html)).toContain('value="4"');
     expect(html).toMatch(/<input type="hidden" name="food" value="recipe:curry"/);
-    expect(text(/<label [^>]*>(.*?)<\/label>/.exec(html)![1]!)).toBe("Portions");
+    expect(markupText(/<label [^>]*>(.*?)<\/label>/.exec(html)![1]!)).toBe("Portions");
   });
 
   it("steps a Recipe's Portions with - and +, saying the Recipe's own is the default", () => {
@@ -164,20 +162,20 @@ describe("how much of the picked food", () => {
     expect(labels).toEqual(expect.arrayContaining(["One portion less", "One portion more"]));
     expect(html.indexOf("One portion less")).toBeLessThan(html.indexOf('name="amount"'));
     expect(html.indexOf('name="amount"')).toBeLessThan(html.indexOf("One portion more"));
-    expect(text(html)).toContain("The Recipe makes 4, so that's the default. Ingredients scale with Portions.");
+    expect(markupText(html)).toContain("The Recipe makes 4, so that's the default. Ingredients scale with Portions.");
   });
 
   it("asks a Product's quantity in its Default Unit, starting empty", () => {
     const html = render({ screen: { kind: "amount", content: "product", id: "pizza" } });
     expect(title(html)).toBe("How much?");
     expect(field(html)).toContain('value=""');
-    expect(text(html)).toContain("Quantity pc");
+    expect(markupText(html)).toContain("Quantity pc");
   });
 
   it("names the Product's Default Unit on the picked food and under the field", () => {
     const html = render({ screen: { kind: "amount", content: "product", id: "pizza" } });
-    expect(text(/<div class="slot-picker-picked">(.*?)<\/div>/.exec(html)![1]!)).toBe("Frozen pizza Product · Default Unit pc Change");
-    expect(text(html)).toContain("In Frozen pizza's Default Unit.");
+    expect(markupText(/<div class="slot-picker-picked">(.*?)<\/div>/.exec(html)![1]!)).toBe("Frozen pizza Product · Default Unit pc Change");
+    expect(markupText(html)).toContain("In Frozen pizza's Default Unit.");
   });
 
   it("starts at what the slot holds when it holds the same food", () => {
@@ -195,14 +193,14 @@ describe("how much of the picked food", () => {
 describe("Change Slot Category", () => {
   const choices = (html: string) =>
     [...html.matchAll(/<label class="slot-category-choice[^"]*">(.*?)<\/label>/g)].map((choice) => ({
-      text: text(choice[1]!),
+      text: markupText(choice[1]!),
       checked: /checked=""/.test(choice[1]!),
     }));
 
   it("lists the Roles and Kinds, with the slot's own marked now and picked", () => {
     const html = render({ screen: { kind: "category", fromPick: true } });
     expect(title(html)).toBe("Change Slot Category");
-    expect(text(html)).toContain("Which Slot Category does this slot take?");
+    expect(markupText(html)).toContain("Which Slot Category does this slot take?");
     expect(choices(html)).toEqual([
       { text: "Main Dish Role · now", checked: true },
       { text: "Side Dish Role", checked: false },
@@ -213,7 +211,7 @@ describe("Change Slot Category", () => {
 
   it("says the food stays, with Cancel and Save", () => {
     const html = render({ screen: { kind: "category", fromPick: true } });
-    expect(text(html)).toContain(
+    expect(markupText(html)).toContain(
       "The food in it stays. From now on, only Recipes and Products carrying this category can fill the slot.",
     );
     expect(buttons(html)).toEqual(["Cancel", "Save"]);

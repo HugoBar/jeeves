@@ -3,12 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlannerMeal, PlannerMealSlot } from "./meal-card";
 import { MealFormFields, NewMealSlotsCard } from "./meal-form";
+import { markupText } from "@/app/ui-test-helpers";
 
 // Thursday 29 Oct 2026: this week runs 26 Oct–1 Nov, next week 2–8 Nov.
 const today = "2026-10-29";
-
-const text = (markup: string) =>
-  markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 
 // Each ▲ or ▼ on a Meal form's slots, in order, by its name.
 const moveButtons = (html: string) =>
@@ -56,23 +54,23 @@ describe("the Meal form", () => {
   const editing = (slots: PlannerMealSlot[] = []) => ({ ...meal({ slots }), added: new Set<string>(), onAddSlot: () => {}, onRemoveAdded: () => {} });
   const renderEditForm = (props: Partial<FormProps> = {}) =>
     renderForm({ mealTypes: [], editing: editing(), values: { hour: "12:30", name: "Weekday Lunch", untracked: false, repeatOn: [] }, ...props });
-  const banner = (html: string) => text(/<div role="alert" class="banner banner-error">(.*?)<\/div>/.exec(html)?.[1] ?? "");
-  const errorTexts = (html: string) => [...html.matchAll(/<p class="form-error">(.*?)<\/p>/g)].map((m) => text(m[1]!));
+  const banner = (html: string) => markupText(/<div role="alert" class="banner banner-error">(.*?)<\/div>/.exec(html)?.[1] ?? "");
+  const errorTexts = (html: string) => [...html.matchAll(/<p class="form-error">(.*?)<\/p>/g)].map((m) => markupText(m[1]!));
   const input = (html: string, name: string) => new RegExp(`<input [^>]*name="${name}"[^>]*>`).exec(html)?.[0] ?? "";
 
   it("offers the Meal Types as chips when adding, saying it can't be changed after", () => {
     const html = renderForm();
-    const chips = [...html.matchAll(/<label class="chip meal-type-chip">(.*?)<\/label>/g)].map((m) => text(m[1]!));
+    const chips = [...html.matchAll(/<label class="chip meal-type-chip">(.*?)<\/label>/g)].map((m) => markupText(m[1]!));
     expect(chips).toEqual(["Dinner", "Lunch"]);
     expect(html).toMatch(/<input type="radio"[^>]*name="mealTypeId" value="dinner"/);
-    expect(text(html)).toContain("It can't be changed after the Meal is added.");
+    expect(markupText(html)).toContain("It can't be changed after the Meal is added.");
   });
 
   it("shows the Meal Type locked when editing, saying it can't be changed", () => {
     const html = renderEditForm();
     expect(html).not.toContain('name="mealTypeId"');
-    expect(text(/<span class="field-locked">(.*?)<\/span>/.exec(html)![1]!)).toBe("Lunch");
-    expect(text(html)).toContain("A Meal's type can't be changed.");
+    expect(markupText(/<span class="field-locked">(.*?)<\/span>/.exec(html)![1]!)).toBe("Lunch");
+    expect(markupText(html)).toContain("A Meal's type can't be changed.");
   });
 
   it("takes the hour as typed 24-hour text, like 19:30", () => {
@@ -83,7 +81,7 @@ describe("the Meal form", () => {
   });
 
   it("marks the name optional, and says what an empty one shows", () => {
-    expect(text(renderForm())).toContain("Name · optional");
+    expect(markupText(renderForm())).toContain("Name · optional");
     expect(input(renderForm(), "name")).toContain('placeholder="Leave empty to show the Meal Type"');
     expect(input(renderForm({ values: { mealTypeId: "dinner", hour: "", name: "", untracked: false, repeatOn: [] } }), "name")).toContain(
       "placeholder=\"Leave empty to show &quot;Dinner&quot;\"",
@@ -101,7 +99,7 @@ describe("the Meal form", () => {
     expect(errorTexts(two)).toEqual(["Pick a Meal Type. It can't be changed later.", "Enter an hour, like 19:30."]);
     expect(input(two, "hour")).toContain('aria-invalid="true"');
     // The error takes the hint's place.
-    expect(text(two)).not.toContain("It can't be changed after the Meal is added.");
+    expect(markupText(two)).not.toContain("It can't be changed after the Meal is added.");
 
     const one = renderEditForm({ errors: ["invalidHour"] });
     expect(banner(one)).toBe("Fix 1 thing to save this Meal. It's marked in red below.");
@@ -135,14 +133,14 @@ describe("the Meal form", () => {
 
     it("says slots can be added now or later, and offers Add slot", () => {
       const html = renderCard({ initial: [] });
-      expect(text(html)).toContain("Add slots now, or later from the Planner.");
-      expect(text(html)).not.toContain("No slots yet");
+      expect(markupText(html)).toContain("Add slots now, or later from the Planner.");
+      expect(markupText(html)).not.toContain("No slots yet");
       expect(html).toMatch(/<button type="button"[^>]*>.*?Add slot<\/button>/s);
     });
 
     it("shows each added slot's pill, Portions or quantity and food, with × to remove it", () => {
       const rows = slotRows(renderCard());
-      expect(rows.map((row) => text(row[2]!))).toEqual(["Main Dish 4 portions Chicken curry", "Side Dish 150 g Basmati rice"]);
+      expect(rows.map((row) => markupText(row[2]!))).toEqual(["Main Dish 4 portions Chicken curry", "Side Dish 150 g Basmati rice"]);
       expect(rows[0]![2]).toMatch(/<button type="button"[^>]*aria-label="Remove Main Dish slot"/);
     });
 
@@ -171,7 +169,7 @@ describe("the Meal form", () => {
     it("says which slot was refused and why, under it", () => {
       const rows = slotRows(renderCard({ errors: [{ row: 2, code: "unavailableFood" }] }));
       expect(rows[0]![2]).not.toContain("form-error");
-      expect(text(rows[1]![2]!)).toContain(
+      expect(markupText(rows[1]![2]!)).toContain(
         "Slot 2 (Basmati rice): That was removed or no longer fits this slot. Pick another.",
       );
     });
@@ -182,7 +180,7 @@ describe("the Meal form", () => {
         initial: [{ food: "product:gone", amount: "1", slotCategoryId: "side" }],
         errors: [{ row: 1, code: "unavailableFood" }],
       });
-      expect(text(html)).toContain("Slot 1: That was removed or no longer fits this slot. Pick another.");
+      expect(markupText(html)).toContain("Slot 1: That was removed or no longer fits this slot. Pick another.");
     });
 
     it("counts refused slots in the form's banner", () => {
@@ -192,7 +190,7 @@ describe("the Meal form", () => {
   });
 
   it("lists the Meal's slots when editing, or says No slots yet", () => {
-    expect(text(renderEditForm())).toContain("No slots yet");
+    expect(markupText(renderEditForm())).toContain("No slots yet");
     const slot: PlannerMealSlot = {
       id: "slot-1",
       slotCategoryId: "main",
@@ -202,8 +200,8 @@ describe("the Meal form", () => {
       warnings: null,
     };
     const html = renderEditForm({ editing: editing([slot]) });
-    expect(text(html)).not.toContain("No slots yet");
-    expect(text(html)).toMatch(/Main Dish 4 portions Chicken curry/);
+    expect(markupText(html)).not.toContain("No slots yet");
+    expect(markupText(html)).toMatch(/Main Dish 4 portions Chicken curry/);
   });
 
   describe("its Tracking and repeat card", () => {
@@ -212,7 +210,7 @@ describe("the Meal form", () => {
 
     it("has an Untracked switch saying what it means", () => {
       const html = card(renderForm());
-      expect(text(html)).toContain("Untracked Eating out or food from outside. Nothing is deducted from Stock.");
+      expect(markupText(html)).toContain("Untracked Eating out or food from outside. Nothing is deducted from Stock.");
     });
 
     // A real checkbox with its label around it, so a tap on the words flips it.
@@ -221,7 +219,7 @@ describe("the Meal form", () => {
       expect(untracked(html)).toMatch(/type="checkbox"/);
       const label = /<label [^>]*>(.*?)<\/label>/s.exec(html)?.[1] ?? "";
       expect(label).toContain('name="untracked"');
-      expect(text(label)).toMatch(/^Untracked /);
+      expect(markupText(label)).toMatch(/^Untracked /);
     });
 
     it("starts off for a New Meal, and shows an edited Meal's setting", () => {
@@ -237,7 +235,7 @@ describe("the Meal form", () => {
         const html = repeatOn(renderEditForm({ values, repeat: { past: false, locked: false, seriesStartedOn: "2026-10-26" } }));
         expect(html).not.toMatch(/<fieldset[^>]*disabled/);
         expect([...html.matchAll(/<input [^>]*>/g)].filter((m) => m[0].includes('checked=""')).length).toBe(5);
-        expect(text(html)).toContain(
+        expect(markupText(html)).toContain(
           "Part of a series that started Mon 26 Oct. Changing the days applies from this Meal on, without asking; untick every day to end the series here. Other changes ask which Meals on Save.",
         );
       });
@@ -245,7 +243,7 @@ describe("the Meal form", () => {
       it("shows them disabled, without that note, once the series ended", () => {
         const html = repeatOn(renderEditForm({ values, repeat: { past: false, locked: true } }));
         expect(html).toMatch(/<fieldset[^>]*disabled/);
-        expect(text(html)).not.toContain("Part of a series");
+        expect(markupText(html)).not.toContain("Part of a series");
       });
     });
   });

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { EditMealPanel } from "./edit-meal-panel";
 import type { PlannerMeal } from "./meal-card";
 import { AddMealPanel, AddMealPanelView, PlannerView } from "./planner";
+import { markupText } from "@/app/ui-test-helpers";
 
 type Props = ComponentProps<typeof PlannerView>;
 
@@ -22,9 +23,6 @@ const render = (props: Partial<Props> = {}) =>
   renderToStaticMarkup(
     createElement(PlannerView, { today, week: "this", meals: [], pickers, onWeekChange: () => {}, ...props }),
   );
-
-const text = (markup: string) =>
-  markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 
 const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
   id: "meal-1",
@@ -78,7 +76,7 @@ describe("the day strip on phone", () => {
   const days = (html: string) => [...strip(html).matchAll(/<a ([^>]*)>(.*?)<\/a>/g)];
 
   it("shows each weekday of the week shown and its date", () => {
-    expect(days(render()).map((day) => text(day[2]!))).toEqual([
+    expect(days(render()).map((day) => markupText(day[2]!))).toEqual([
       "Mon 26",
       "Tue 27",
       "Wed 28",
@@ -87,12 +85,12 @@ describe("the day strip on phone", () => {
       "Sat 31",
       "Sun 1",
     ]);
-    expect(text(days(render({ week: "next" }))[0]![2]!)).toBe("Mon 2");
+    expect(markupText(days(render({ week: "next" }))[0]![2]!)).toBe("Mon 2");
   });
 
   it("marks today", () => {
     const current = days(render()).filter((day) => /aria-current="date"/.test(day[1]!));
-    expect(current.map((day) => text(day[2]!))).toEqual(["Thu 29"]);
+    expect(current.map((day) => markupText(day[2]!))).toEqual(["Thu 29"]);
   });
 
   it("marks no day in next week", () => {
@@ -148,15 +146,15 @@ describe("the Earlier this week row on phone", () => {
   const row = (html: string) => /<button [^>]*class="planner-earlier[^"]*"[^>]*>(.*?)<\/button>/.exec(html);
 
   it("names the days before today", () => {
-    expect(text(/<strong>(.*?)<\/strong>/.exec(row(render())![1]!)![1]!)).toBe("Earlier this week · Mon 26 to Wed 28");
+    expect(markupText(/<strong>(.*?)<\/strong>/.exec(row(render())![1]!)![1]!)).toBe("Earlier this week · Mon 26 to Wed 28");
   });
 
   it("names the one day before today on Tuesday", () => {
     const html = render({ today: "2026-10-27" });
-    expect(text(/<strong>(.*?)<\/strong>/.exec(row(html)![1]!)![1]!)).toBe("Earlier this week · Mon 26");
+    expect(markupText(/<strong>(.*?)<\/strong>/.exec(row(html)![1]!)![1]!)).toBe("Earlier this week · Mon 26");
   });
 
-  const counts = (html: string) => text(row(html)![1]!.replace(/<strong>.*?<\/strong>/, ""));
+  const counts = (html: string) => markupText(row(html)![1]!.replace(/<strong>.*?<\/strong>/, ""));
   const unconfirmed = (html: string) => /<span class="planner-earlier-unconfirmed">(.*?)<\/span>/.exec(row(html)![1]!);
 
   it("counts the Meals on those days, and only those", () => {
@@ -208,9 +206,9 @@ describe("the Meal panel", () => {
     renderToStaticMarkup(
       createElement(EditMealPanel, { meal: meal({ date: "2026-11-03" }), week, pickers, onClose: () => {} }),
     );
-  const label = (html: string) => text(/<p class="side-panel-label">(.*?)<\/p>/.exec(html)![1]!);
-  const title = (html: string) => text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!);
-  const buttons = (html: string) => [...html.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((b) => text(b[1]!));
+  const label = (html: string) => markupText(/<p class="side-panel-label">(.*?)<\/p>/.exec(html)![1]!);
+  const title = (html: string) => markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!);
+  const buttons = (html: string) => [...html.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((b) => markupText(b[1]!));
 
   it("says which day a New Meal is added to, and is titled New Meal", () => {
     const html = renderAdd("2026-10-30", "this");
@@ -238,7 +236,7 @@ describe("the Meal panel", () => {
 
   it("ends Edit Meal with a Delete card, and New Meal without one", () => {
     const edit = renderEdit("this");
-    expect(text(/<section class="card meal-panel-delete">(.*?)<\/section>/.exec(edit)![1]!)).toMatch(/^Delete .*Delete this Meal$/);
+    expect(markupText(/<section class="card meal-panel-delete">(.*?)<\/section>/.exec(edit)![1]!)).toMatch(/^Delete .*Delete this Meal$/);
     expect(renderAdd("2026-10-30", "this")).not.toContain("meal-panel-delete");
   });
 
@@ -300,13 +298,13 @@ describe("Add a Meal", () => {
         ...props,
       }),
     );
-  const title = (html: string) => text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!);
+  const title = (html: string) => markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!);
 
   describe("its first screen", () => {
     const groups = (html: string) =>
       [...html.matchAll(/<h4 class="meal-start-group">(.*?)<\/h4>\s*<ul[^>]*>(.*?)<\/ul>/gs)].map((group) => [
-        text(group[1]!),
-        [...group[2]!.matchAll(/<li>(.*?)<\/li>/gs)].map((row) => text(row[1]!)),
+        markupText(group[1]!),
+        [...group[2]!.matchAll(/<li>(.*?)<\/li>/gs)].map((row) => markupText(row[1]!)),
       ]);
 
     it("is where adding a Meal starts when there are Meal Templates", () => {
@@ -331,14 +329,14 @@ describe("Add a Meal", () => {
     });
 
     it("says what a template copies, and that the Meal keeps no link to it", () => {
-      expect(text(renderView("start"))).toContain(
+      expect(markupText(renderView("start"))).toContain(
         "From a Meal Template Copies its name, Meal Type, hour and empty slots. The Meal keeps no link to it.",
       );
     });
 
     it("offers each template, and Start from scratch below them, as buttons", () => {
       const html = renderView("start");
-      const buttons = [...html.matchAll(/<button type="button"[^>]*>(.*?)<\/button>/gs)].map((b) => text(b[1]!));
+      const buttons = [...html.matchAll(/<button type="button"[^>]*>(.*?)<\/button>/gs)].map((b) => markupText(b[1]!));
       expect(buttons.slice(1)).toEqual([
         expect.stringMatching(/^Weekday Lunch /),
         expect.stringMatching(/^Family Lunch /),
@@ -362,7 +360,7 @@ describe("Add a Meal", () => {
       const html = fromFamilyLunch();
       expect(/<input type="radio"[^>]*name="mealTypeId"[^>]*value="lunch"[^>]*>/.exec(html)![0]).toContain('checked=""');
       expect(/<input type="radio"[^>]*name="mealTypeId"[^>]*value="dinner"[^>]*>/.exec(html)![0]).not.toContain("checked");
-      expect(text(html)).toContain("Copied from Family Lunch. You can change it now, not after the Meal is added.");
+      expect(markupText(html)).toContain("Copied from Family Lunch. You can change it now, not after the Meal is added.");
     });
 
     it("fills in the template's hour and name", () => {
@@ -373,11 +371,11 @@ describe("Add a Meal", () => {
 
     it("has the template's slots, all empty and in order, saying so", () => {
       const html = fromFamilyLunch();
-      const rows = [...html.matchAll(/<li class="slot-row[^"]*"[^>]*>(.*?)<\/li>/gs)].map((row) => text(row[1]!));
+      const rows = [...html.matchAll(/<li class="slot-row[^"]*"[^>]*>(.*?)<\/li>/gs)].map((row) => markupText(row[1]!));
       expect(rows).toEqual(["Main Dish Not chosen yet", "Side Dish Not chosen yet"]);
       expect(sent(html, "slotFood")).toEqual(["", ""]);
       expect(sent(html, "slotCategoryId")).toEqual(["main", "side"]);
-      expect(text(html)).toContain("Copied from Family Lunch, all empty.");
+      expect(markupText(html)).toContain("Copied from Family Lunch, all empty.");
     });
 
     // The Meal keeps it, as the template does, unless it is changed now.
@@ -393,15 +391,15 @@ describe("Add a Meal", () => {
         { template: sauces },
         { pickers: { ...withTemplates, templates: [sauces], archivedSlotCategories: [{ id: "sauces", label: "Sauces" }] } },
       );
-      expect(text(html)).toContain("Sauces Not chosen yet");
+      expect(markupText(html)).toContain("Sauces Not chosen yet");
     });
   });
 
   it("opens New Meal from scratch, with its own hints", () => {
     const html = renderView("scratch");
     expect(title(html)).toBe("New Meal");
-    expect(text(html)).toContain("It can't be changed after the Meal is added.");
-    expect(text(html)).toContain("Add slots now, or later from the Planner.");
+    expect(markupText(html)).toContain("It can't be changed after the Meal is added.");
+    expect(markupText(html)).toContain("Add slots now, or later from the Planner.");
   });
 
   it("shows Add a slot in New Meal's place, with a way back to it, keeping New Meal hidden", () => {

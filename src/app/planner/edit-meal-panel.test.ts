@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { EditMealPanelView } from "./edit-meal-panel";
 import { NO_SLOT_EDITS, type SlotEdits } from "./edit-meal-slots";
 import type { Pickers, PlannerMeal, PlannerMealSlot } from "./meal-card";
+import { markupText } from "@/app/ui-test-helpers";
 
 // Thursday 29 Oct 2026: this week runs 26 Oct–1 Nov, next week 2–8 Nov.
 const today = "2026-10-29";
@@ -15,9 +16,6 @@ const pickers: Pickers = {
   archivedSlotCategories: [],
   slotFoods: { recipes: [], products: [] },
 };
-
-const text = (markup: string) =>
-  markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 
 // Each ▲ or ▼ on a Meal form's slots, in order, by its name.
 const moveButtons = (html: string) =>
@@ -106,23 +104,23 @@ describe("the Meal panel with a slot picked", () => {
 
   it("replaces the panel's content with the picker, headed Back to the Meal", () => {
     const html = renderView({ slotId: "slot-1", screen: { kind: "pick" } });
-    expect(text(/<button [^>]*class="side-panel-back"[^>]*>(.*?)<\/button>/.exec(html)![1]!)).toBe("Back to Weekday Lunch");
+    expect(markupText(/<button [^>]*class="side-panel-back"[^>]*>(.*?)<\/button>/.exec(html)![1]!)).toBe("Back to Weekday Lunch");
     expect(html).not.toContain("side-panel-label");
-    expect(text(/<p class="side-panel-eyebrow">(.*?)<\/p>/.exec(html)![1]!)).toBe("Weekday Lunch · Tue 3 Nov · 12:30");
-    expect(text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Pick for Main Dish");
+    expect(markupText(/<p class="side-panel-eyebrow">(.*?)<\/p>/.exec(html)![1]!)).toBe("Weekday Lunch · Tue 3 Nov · 12:30");
+    expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Pick for Main Dish");
     expect(html).toContain("slot-picker-scope");
   });
 
   it("stacks nothing on top, and keeps the unsaved form hidden behind", () => {
     const html = renderView({ slotId: "slot-1", screen: { kind: "category", fromPick: true } });
     expect(html).not.toContain("<dialog");
-    expect(text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Change Slot Category");
+    expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Change Slot Category");
     expect(html).toMatch(/<div class="meal-panel-content" hidden="">.*<input [^>]*name="hour"/);
   });
 
   it("goes back to the Meal once the slot is gone", () => {
     const html = renderView({ slotId: "removed", screen: { kind: "pick" } });
-    expect(text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Edit Weekday Lunch");
+    expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Edit Weekday Lunch");
     expect(html).not.toMatch(/meal-panel-content" hidden/);
   });
 });
@@ -167,7 +165,7 @@ describe("Edit Meal's slot changes, kept until Save", () => {
       }),
     );
   const shown = (html: string) =>
-    [...html.matchAll(/<li class="slot-row[^"]*">.*?<\/li>/g)].map((row) => text(row[0]).split(" ")[0]);
+    [...html.matchAll(/<li class="slot-row[^"]*">.*?<\/li>/g)].map((row) => markupText(row[0]).split(" ")[0]);
   const hidden = (html: string, name: string) =>
     [...html.matchAll(new RegExp(`<input type="hidden" name="${name}" value="([^"]*)"`, "g"))].map((m) => m[1]);
 
@@ -206,26 +204,26 @@ describe("Edit Meal's slot changes, kept until Save", () => {
 
   it("picks food for the new Slot Category, checked against it", () => {
     const html = renderEdit({ ...NO_SLOT_EDITS, slotCategories: { "slot-1": "fish" } }, { slotId: "slot-1", screen: { kind: "pick" } });
-    expect(text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Pick for Fish");
+    expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Pick for Fish");
     expect(hidden(html, "slotCategoryId")).toEqual(["fish"]);
   });
 
   it("goes back to the Meal when the slot picked for was removed on the form", () => {
     const html = renderEdit({ ...NO_SLOT_EDITS, removed: ["slot-1"] }, { slotId: "slot-1", screen: { kind: "pick" } });
-    expect(text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Edit Weekday Lunch");
+    expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Edit Weekday Lunch");
   });
 
   // 300 ml of Broth in a new Vegetables slot.
   const broth = { key: "new-1", input: { food: "product:broth", amount: "300", slotCategoryId: "veg" } };
 
   it("offers Add slot under the slots", () => {
-    expect(text(/<button type="button" class="meal-form-add-slot">(.*?)<\/button>/.exec(renderEdit(NO_SLOT_EDITS))![1]!)).toBe("Add slot");
+    expect(markupText(/<button type="button" class="meal-form-add-slot">(.*?)<\/button>/.exec(renderEdit(NO_SLOT_EDITS))![1]!)).toBe("Add slot");
   });
 
   it("shows a slot added on the form after the others, with its food, and sends it", () => {
     const html = renderEdit({ ...NO_SLOT_EDITS, added: [broth] });
     expect(shown(html)).toEqual(["Main", "Vegetables", "Fruit", "Vegetables"]);
-    expect(text([...html.matchAll(/<li class="slot-row[^"]*">.*?<\/li>/g)][3]![0])).toMatch(/Broth/);
+    expect(markupText([...html.matchAll(/<li class="slot-row[^"]*">.*?<\/li>/g)][3]![0])).toMatch(/Broth/);
     expect(hidden(html, "slotOrder")).toEqual(["slot-1", "slot-2", "slot-3", "new-1"]);
     expect(hidden(html, "addedSlotKey")).toEqual(["new-1"]);
     expect(hidden(html, "addedSlotFood")).toEqual(["product:broth"]);
@@ -244,8 +242,8 @@ describe("Edit Meal's slot changes, kept until Save", () => {
 
   it("replaces the panel's content with Add a slot, headed Back to the Meal, keeping the form hidden behind", () => {
     const html = renderEdit(NO_SLOT_EDITS, null, { kind: "food" });
-    expect(text(/<button [^>]*class="side-panel-back"[^>]*>(.*?)<\/button>/.exec(html)![1]!)).toBe("Back to Weekday Lunch");
-    expect(text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Add a slot");
+    expect(markupText(/<button [^>]*class="side-panel-back"[^>]*>(.*?)<\/button>/.exec(html)![1]!)).toBe("Back to Weekday Lunch");
+    expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Add a slot");
     expect(html).toMatch(/<div class="meal-panel-content" hidden="">.*<input [^>]*name="hour"/);
   });
 });

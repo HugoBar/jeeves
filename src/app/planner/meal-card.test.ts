@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MealMenuList, type PlannerMeal } from "./meal-card";
 import { PlannerView } from "./planner";
+import { markupText } from "@/app/ui-test-helpers";
 
 type Props = ComponentProps<typeof PlannerView>;
 
@@ -21,9 +22,6 @@ const render = (props: Partial<Props> = {}) =>
   renderToStaticMarkup(
     createElement(PlannerView, { today, week: "this", meals: [], pickers, onWeekChange: () => {}, ...props }),
   );
-
-const text = (markup: string) =>
-  markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 
 const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
   id: "meal-1",
@@ -52,23 +50,23 @@ describe("a Meal card", () => {
 
   it("shows its Meal Type and hour above its name", () => {
     const html = card()[2]!;
-    expect(text(part(html, "meal-card-eyebrow")!)).toBe("Lunch · 12:30");
-    expect(text(part(html, "meal-card-name")!)).toBe("Weekday Lunch");
+    expect(markupText(part(html, "meal-card-eyebrow")!)).toBe("Lunch · 12:30");
+    expect(markupText(part(html, "meal-card-name")!)).toBe("Weekday Lunch");
   });
 
   // Untracked is set on the Meal form.
   it.each([[false], [true]])("has no Mark or Unmark Untracked button (untracked: %s)", (untracked) => {
-    expect(text(card({ untracked })[2]!)).not.toMatch(/Mark Untracked|Unmark Untracked/);
+    expect(markupText(card({ untracked })[2]!)).not.toMatch(/Mark Untracked|Unmark Untracked/);
   });
 
   it("shows its Meal Type as its name when it has none", () => {
-    expect(text(part(card({ name: null })[2]!, "meal-card-name")!)).toBe("Lunch");
+    expect(markupText(part(card({ name: null })[2]!, "meal-card-name")!)).toBe("Lunch");
   });
 
   it("keeps showing an Archived Meal Type's name", () => {
     const html = card({ name: null, mealTypeArchived: true })[2]!;
-    expect(text(part(html, "meal-card-eyebrow")!)).toBe("Lunch · 12:30");
-    expect(text(part(html, "meal-card-name")!)).toBe("Lunch");
+    expect(markupText(part(html, "meal-card-eyebrow")!)).toBe("Lunch · 12:30");
+    expect(markupText(part(html, "meal-card-name")!)).toBe("Lunch");
   });
 
   it("shows a day's Meals by hour, earliest first", () => {
@@ -79,13 +77,13 @@ describe("a Meal card", () => {
         meal({ id: "lunch", hour: "12:30", name: "Lunch" }),
       ],
     });
-    expect(cards(html).map((found) => text(part(found[2]!, "meal-card-name")!))).toEqual(["Breakfast", "Lunch", "Dinner"]);
+    expect(cards(html).map((found) => markupText(part(found[2]!, "meal-card-name")!))).toEqual(["Breakfast", "Lunch", "Dinner"]);
   });
 
   describe("its status", () => {
     const status = (overrides: Partial<PlannerMeal>) => {
       const found = /<p class="meal-status ([^"]*)">(.*?)<\/p>/.exec(card(overrides)[2]!);
-      return found && { className: found[1], icon: found[2]!.includes("<svg"), text: text(found[2]!) };
+      return found && { className: found[1], icon: found[2]!.includes("<svg"), text: markupText(found[2]!) };
     };
 
     it.each([
@@ -125,7 +123,7 @@ describe("a Meal card", () => {
   describe("its foot", () => {
     const foot = (overrides: Partial<PlannerMeal>) => {
       const found = /<div class="meal-card-foot">(.*?)<\/div>/.exec(card(overrides)[2]!);
-      return found && [...found[1]!.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => text(button[1]!));
+      return found && [...found[1]!.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => markupText(button[1]!));
     };
 
     it("shows + Slot and Confirm on a Planned Meal dated today", () => {
@@ -171,7 +169,7 @@ describe("a Meal card", () => {
     });
 
     it("takes Edit and Remove off the card itself", () => {
-      const buttons = [...card()[2]!.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => text(button[1]!));
+      const buttons = [...card()[2]!.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => markupText(button[1]!));
       expect(buttons).not.toContain("Edit");
       expect(buttons).not.toContain("Remove");
     });
@@ -187,7 +185,7 @@ describe("a Meal card", () => {
       ["a Confirmed Meal on an earlier day", { status: "confirmed" as const, date: "2026-10-27" }],
     ])("shows on %s, in the card's head", (_case, overrides) => {
       const html = card(overrides)[2]!;
-      expect(text(reopen(html)!)).toBe("Reopen");
+      expect(markupText(reopen(html)!)).toBe("Reopen");
       expect(html).toMatch(/<div class="meal-card-head">.*class="meal-card-reopen"/);
     });
 
@@ -217,13 +215,13 @@ describe("the Meal menu", () => {
 
   it("shows the Meal's day, Meal Type and hour, and its name", () => {
     const html = renderMenu();
-    expect(text(/<p class="meal-menu-eyebrow">(.*?)<\/p>/.exec(html)![1]!)).toBe("Thu 29 · Lunch · 12:30");
-    expect(text(/<p class="meal-menu-name">(.*?)<\/p>/.exec(html)![1]!)).toBe("Weekday Lunch");
+    expect(markupText(/<p class="meal-menu-eyebrow">(.*?)<\/p>/.exec(html)![1]!)).toBe("Thu 29 · Lunch · 12:30");
+    expect(markupText(/<p class="meal-menu-name">(.*?)<\/p>/.exec(html)![1]!)).toBe("Weekday Lunch");
   });
 
   it("offers Edit Meal, Add slot and Delete this Meal, with Delete in red", () => {
     const found = items(renderMenu());
-    expect(found.map((item) => text(item[2]!))).toEqual(["Edit Meal", "Add slot", "Delete this Meal"]);
+    expect(found.map((item) => markupText(item[2]!))).toEqual(["Edit Meal", "Add slot", "Delete this Meal"]);
     expect(found[2]![1]).toContain("meal-menu-delete");
     expect(found[0]![1]).not.toContain("meal-menu-delete");
   });

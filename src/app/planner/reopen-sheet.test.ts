@@ -3,12 +3,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlannerMeal } from "./meal-card";
 import { ReopenSheet } from "./reopen-sheet";
+import { markupText } from "@/app/ui-test-helpers";
 
 // Thursday 29 Oct 2026: this week runs 26 Oct–1 Nov, next week 2–8 Nov.
 const today = "2026-10-29";
-
-const text = (markup: string) =>
-  markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
 
 const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
   id: "meal-1",
@@ -38,25 +36,25 @@ describe("the Reopen sheet", () => {
         onClose: () => {},
       }),
     );
-  const effects = (html: string) => [...html.matchAll(/<li class="([^"]*)">(.*?)<\/li>/g)].map((li) => [li[1], text(li[2]!)]);
+  const effects = (html: string) => [...html.matchAll(/<li class="([^"]*)">(.*?)<\/li>/g)].map((li) => [li[1], markupText(li[2]!)]);
   const addsBack = (html: string) =>
     [...html.matchAll(/<div class="reopen-adds-back-row"><dt>(.*?)<\/dt><dd>(.*?)<\/dd><\/div>/g)].map((row) => [
-      text(row[1]!),
-      text(row[2]!),
+      markupText(row[1]!),
+      markupText(row[2]!),
     ]);
 
   it("is headed with the Meal's day and hour, and Reopen {Meal}?", () => {
     const html = sheet({ date: "2026-10-27" });
-    expect(text(/<span class="sheet-eyebrow">(.*?)<\/span>/.exec(html)![1]!)).toBe("Tue 27 Oct · 08:00");
-    expect(text(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Reopen Overnight oats?");
+    expect(markupText(/<span class="sheet-eyebrow">(.*?)<\/span>/.exec(html)![1]!)).toBe("Tue 27 Oct · 08:00");
+    expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Reopen Overnight oats?");
   });
 
   it("says Today in the heading of a Meal dated today", () => {
-    expect(text(/<span class="sheet-eyebrow">(.*?)<\/span>/.exec(sheet())![1]!)).toBe("Today · Thu 29 Oct · 08:00");
+    expect(markupText(/<span class="sheet-eyebrow">(.*?)<\/span>/.exec(sheet())![1]!)).toBe("Today · Thu 29 Oct · 08:00");
   });
 
   it("names a Meal with no name by its Meal Type", () => {
-    expect(text(/<h2 [^>]*>(.*?)<\/h2>/.exec(sheet({ name: null }))![1]!)).toBe("Reopen Lunch?");
+    expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(sheet({ name: null }))![1]!)).toBe("Reopen Lunch?");
   });
 
   it.each([
@@ -65,7 +63,7 @@ describe("the Reopen sheet", () => {
     [{ status: "skipped" as const }, "Skipped"],
   ])("shows %o's current status as %s", (overrides, expected) => {
     const status = /<p class="meal-status ([^"]*)">(.*?)<\/p>/.exec(sheet(overrides))!;
-    expect(text(status[2]!)).toBe(expected);
+    expect(markupText(status[2]!)).toBe(expected);
     expect(status[2]).toContain("<svg");
   });
 
@@ -95,7 +93,7 @@ describe("the Reopen sheet", () => {
       "sheet-effect-add",
       "Exactly what confirming took is added back, as Stock Movements linked to this Meal.",
     ]);
-    expect(text(/<p class="reopen-adds-back-label">(.*?)<\/p>/.exec(html)![1]!)).toBe("Adds back to Stock");
+    expect(markupText(/<p class="reopen-adds-back-label">(.*?)<\/p>/.exec(html)![1]!)).toBe("Adds back to Stock");
     expect(addsBack(html)).toEqual([
       ["Milk", "+ 200 ml"],
       ["Oat flakes", "+ 1,800 g"],
@@ -114,7 +112,7 @@ describe("the Reopen sheet", () => {
 
   it("has Cancel and Reopen at its foot", () => {
     const foot = /<div class="sheet-actions">(.*?)<\/div>/.exec(sheet())![1]!;
-    expect([...foot.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => text(button[1]!))).toEqual([
+    expect([...foot.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => markupText(button[1]!))).toEqual([
       "Cancel",
       "Reopen",
     ]);

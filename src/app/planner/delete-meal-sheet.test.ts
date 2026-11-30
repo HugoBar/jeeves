@@ -3,9 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DeleteMealSheet } from "./delete-meal-sheet";
 import type { PlannerMeal } from "./meal-card";
-
-const text = (markup: string) =>
-  markup.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
+import { markupText } from "@/app/ui-test-helpers";
 
 const meal = (overrides: Partial<PlannerMeal> = {}): PlannerMeal => ({
   id: "meal-1",
@@ -33,7 +31,7 @@ const render = (overrides: Partial<PlannerMeal> = {}) =>
 
 const options = (html: string) =>
   [...html.matchAll(/<label class="series-scope">(.*?)<\/label>/g)].map((option) => ({
-    text: text(option[1]!),
+    text: markupText(option[1]!),
     checked: /<input[^>]*checked=""/.test(option[1]!),
   }));
 
@@ -41,8 +39,8 @@ describe("deleting a Meal of a Meal Series", () => {
   const html = render({ repeats: [1, 2, 3, 4, 5] });
 
   it("asks which Meals, under the series' name and days", () => {
-    expect(text(/<h2[^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Delete which Weekday Lunches?");
-    expect(text(/<span class="sheet-eyebrow[^"]*">(.*?)<\/span>/.exec(html)![1]!)).toBe(
+    expect(markupText(/<h2[^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Delete which Weekday Lunches?");
+    expect(markupText(/<span class="sheet-eyebrow[^"]*">(.*?)<\/span>/.exec(html)![1]!)).toBe(
       "Weekday Lunch · Repeats Mon to Fri",
     );
   });
@@ -58,7 +56,7 @@ describe("deleting a Meal of a Meal Series", () => {
   });
 
   it("says earlier, Confirmed and Skipped Meals never change, then Cancel and Delete", () => {
-    expect(text(html)).toContain("Earlier, Confirmed and Skipped Meals never change.");
+    expect(markupText(html)).toContain("Earlier, Confirmed and Skipped Meals never change.");
     expect([...html.matchAll(/<button type="button"[^>]*>([^<]*)<\/button>/g)].map((b) => b[1])).toEqual([
       "Cancel",
       "Delete",
@@ -69,7 +67,7 @@ describe("deleting a Meal of a Meal Series", () => {
 describe("deleting a Meal in no series", () => {
   it("asks only whether to delete it", () => {
     const html = render();
-    expect(text(/<h2[^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Delete Weekday Lunch?");
+    expect(markupText(/<h2[^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Delete Weekday Lunch?");
     expect(options(html)).toEqual([]);
   });
 });
