@@ -212,7 +212,7 @@ describe("Stock history", () => {
 
   it("gives each row its type's icon and date", () => {
     const html = render({}, [movement("restock", 1000, 1800)]);
-    expect(html).toContain("list-row-tile list-row-tile-restock");
+    expect(html).toContain('<span class="tile restock">');
     expect(html).toMatch(/list-row-meta"><time dateTime="2026-10-27T12:00:00.000Z">/);
   });
 

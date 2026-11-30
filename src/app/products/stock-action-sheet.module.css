@@ -1,0 +1,93 @@
+/* Restock, Discard and Correction on the Product page's Stock card: Restock
+   across the top on phone. From 1024px all three sit beside the amount.
+   Always in the order of the sheet's tabs. */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.actions :global(.button-primary) {
+  grid-column: 1 / -1;
+}
+
+/* The Stock action sheet. */
+.tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--color-ground);
+}
+
+.tabs button {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-ink-muted);
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.tabs button[aria-pressed="true"] {
+  --button-bg: var(--color-surface);
+  --button-ink: var(--color-ink);
+  box-shadow: 0 1px 3px var(--color-sheet-shadow);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.amount {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.amount :global(.field-joined) {
+  min-height: 56px;
+}
+
+/* An amount past Stock on Discard. Never over the red border of an error. */
+.amount :global(.field-joined).warning:not(:has([aria-invalid="true"])) {
+  border-color: var(--color-warning-bar);
+}
+
+.amount input:not([type="checkbox"]) {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-inset);
+  color: var(--color-ink-muted);
+}
+
+.after strong {
+  color: var(--color-ink);
+  font-size: var(--text-item);
+}
+
+@media (min-width: 768px) {
+  .tabs button {
+    min-height: 36px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .actions {
+    display: flex;
+    flex: none;
+  }
+}

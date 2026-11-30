@@ -56,13 +56,13 @@ describe("a Stock list row", () => {
   });
 
   it("shows the amount in red at 0, flagged or not", () => {
-    const empty = 'class="list-row-value list-row-value-empty">0 g';
+    const empty = 'class="value valueEmpty">0 g';
     expect(render([{ ...rice, stock: 0 }])).toContain(empty);
     expect(render([{ ...rice, stock: 0, stockSuspect: true }])).toContain(empty);
   });
 
   it("keeps the amount plain above 0, even when flagged", () => {
-    expect(render([{ ...rice, stockSuspect: true }])).not.toContain("list-row-value-empty");
+    expect(render([{ ...rice, stockSuspect: true }])).not.toContain("valueEmpty");
   });
 });
 

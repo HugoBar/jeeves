@@ -5,6 +5,7 @@ import { formatProductCount, formatQuantity, t } from "@/strings";
 import type { CategoryOption } from "../categories/category-options";
 import { FoodCategoryPill } from "../food-category-pill";
 import { LinkRow } from "../list-row";
+import styles from "./stock-list.module.css";
 
 type StockListProduct = Pick<Product, "id" | "name" | "stock" | "defaultUnit" | "stockSuspect" | "categoryIds">;
 
@@ -31,8 +32,8 @@ export function StockList({ products, categories }: { products: StockListProduct
           </Link>
         </div>
       ) : (
-        <ul className="list stock-list">
-          <li className="stock-list-head" aria-hidden="true">
+        <ul className={`list ${styles.list}`}>
+          <li className={styles.head} aria-hidden="true">
             <span>{t("stock.columnProduct")}</span>
             <span>{t("stock.columnCategories")}</span>
             <span>{t("stock.columnStock")}</span>
@@ -65,7 +66,7 @@ function StockRow({ product, categories }: { product: StockListProduct; categori
           </span>
         )}
       </span>
-      <span className={product.stock === 0 ? "list-row-value list-row-value-empty" : "list-row-value"}>
+      <span className={product.stock === 0 ? `${styles.value} ${styles.valueEmpty}` : styles.value}>
         {formatQuantity(product.stock, product.defaultUnit)}
       </span>
     </LinkRow>
