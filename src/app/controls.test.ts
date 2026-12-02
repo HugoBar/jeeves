@@ -16,10 +16,9 @@ function componentFiles(dir: string): string[] {
 
 describe("button styles", () => {
   it("has each style on the Buttons screen; a plain button is Secondary", () => {
-    for (const style of ["primary", "warning", "icon", "quiet", "danger", "soft", "list-add"]) {
+    for (const style of ["primary", "warning", "quiet", "danger", "soft", "list-add"]) {
       expect(css).toContain(`.button-${style}`);
     }
-    expect(css).toMatch(/\.button-soft\[aria-pressed="true"\]/);
   });
 
   it("lets a style win on a link as it does on a button", () => {

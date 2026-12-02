@@ -331,11 +331,6 @@
     white-space: nowrap;
   }
 
-  /* In a column too narrow for a row, each field takes the full width. */
-  .plannerDay :global(.item-form) > :is(input, select) {
-    flex: 1 1 100%;
-  }
-
   .plannerDayHead {
     min-height: 40px;
     padding: 4px 4px 4px 10px;

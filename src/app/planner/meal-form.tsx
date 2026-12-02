@@ -484,7 +484,7 @@ export function MealFormFields({
   const mealType = editing?.mealTypeLabel ?? mealTypes.find((option) => option.id === picked)?.label;
 
   return (
-    <div className="field-watch" {...watch}>
+    <div className={styles.fieldWatch} {...watch}>
       <MealFormBanner
         rejected={errors.length + slotErrors.length + editSlotErrors.length > 0}
         count={shownCount + slotErrors.length + editSlotErrors.length}
