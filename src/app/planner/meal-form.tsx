@@ -25,6 +25,8 @@ import { StatusIcon } from "./meal-status";
 import type { PortionsPlace } from "./portions-shortfall";
 import { ChevronIcon } from "./slot-picker";
 import { SlotSummary } from "./slot-row";
+import slotStyles from "./slot-row.module.css";
+import styles from "./meal-form.module.css";
 
 // React resets a form after every submit, putting each field back to the value
 // it mounted with. Counting submits gives the fields a new key each time, so
@@ -120,16 +122,16 @@ export function NewMealSlotsCard({
   return (
     <FormCard title={t("planner.slots")} hint={hint}>
       {slots.length > 0 && (
-        <ol ref={list} className="slot-list">
+        <ol ref={list} className={slotStyles.slotList}>
           {slots.map(({ key, input, error }, index) => {
             const slot = draftSlot(String(key), input, pickers, archivedCategories);
             const empty = slot.food.content === "empty" && !input.food;
             return (
               <li
                 key={key}
-                className={`slot-row${empty ? " slot-row-dashed" : ""} meal-form-slot meal-form-slot-removable`}
+                className={`${slotStyles.slotRow}${empty ? ` ${slotStyles.slotRowDashed}` : ""} ${slotStyles.mealFormSlot} ${slotStyles.mealFormSlotRemovable}`}
               >
-                <div className="slot-row-main">
+                <div className={slotStyles.slotRowMain}>
                   <SlotSummary slot={slot} showAmount chevron={false} />
                   {/* On the food's line, as the design has it: ▲ ▼ × take the top.
                       An empty slot has nothing to pick on the form yet. */}
@@ -195,8 +197,8 @@ function newMealFormFields(form: HTMLFormElement | null): Omit<NewMealPlace, "sl
 // the form it is on.
 function AddFormSlot({ onAdd }: { onAdd: (form: HTMLFormElement | null) => void }) {
   return (
-    <button type="button" className="meal-form-add-slot" onClick={(event) => onAdd(event.currentTarget.form)}>
-      <span className="meal-form-add-slot-icon">
+    <button type="button" className={styles.mealFormAddSlot} onClick={(event) => onAdd(event.currentTarget.form)}>
+      <span className={styles.mealFormAddSlotIcon}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
           <path d="M12 5v14M5 12h14" />
         </svg>
@@ -211,7 +213,7 @@ function RemoveFormSlot({ category, onRemove }: { category: string; onRemove: ()
   return (
     <button
       type="button"
-      className="meal-form-slot-remove"
+      className={slotStyles.mealFormSlotRemove}
       aria-label={t("planner.newMeal.removeSlot", { category })}
       onClick={onRemove}
     >
@@ -241,7 +243,7 @@ function SlotTools({
   children?: ReactNode;
 }) {
   return (
-    <div className="meal-form-slot-tools">
+    <div className={slotStyles.mealFormSlotTools}>
       <button
         type="button"
         data-move={`${slotKey}:-1`}
@@ -312,7 +314,7 @@ function EditMealSlotList({
 }) {
   const { list, focusAfterMove } = useMoveFocus(slots.map((slot) => slot.id));
   return (
-    <ol ref={list} className="slot-list">
+    <ol ref={list} className={slotStyles.slotList}>
       {slots.map((slot, index) => {
         const empty = slot.food.content === "empty";
         const dashed = empty || slot.slotCategoryArchived;
@@ -326,15 +328,15 @@ function EditMealSlotList({
         return (
           <li
             key={slot.id}
-            className={`slot-row${dashed ? " slot-row-dashed" : ""}${onMoveSlot ? " meal-form-slot" : ""}${isAdded ? " meal-form-slot-removable" : ""}`}
+            className={`${slotStyles.slotRow}${dashed ? ` ${slotStyles.slotRowDashed}` : ""}${onMoveSlot ? ` ${slotStyles.mealFormSlot}` : ""}${isAdded ? ` ${slotStyles.mealFormSlotRemovable}` : ""}`}
           >
             {pick ? (
-              <button type="button" className="slot-row-main" onClick={() => pick(slot)}>
+              <button type="button" className={slotStyles.slotRowMain} onClick={() => pick(slot)}>
                 {summary}
                 {chevron && !empty && <ChevronIcon />}
               </button>
             ) : (
-              <div className="slot-row-main">{summary}</div>
+              <div className={slotStyles.slotRowMain}>{summary}</div>
             )}
             {onMoveSlot && (
               <SlotTools
@@ -362,7 +364,7 @@ function EditMealSlotList({
 
 // The class giving a Meal panel its week's accent: blue for next week.
 export function mealPanelClass(week: Week): string {
-  return week === "next" ? "meal-panel meal-panel-next" : "meal-panel";
+  return week === "next" ? `${styles.mealPanel} ${styles.mealPanelNext}` : `${styles.mealPanel}`;
 }
 
 // The day a Meal panel adds to or edits, before its label.
@@ -504,7 +506,7 @@ export function MealFormFields({
             <legend>{t("planner.mealType")}</legend>
             <div className="chips">
               {mealTypes.map((option) => (
-                <label key={option.id} className="chip meal-type-chip">
+                <label key={option.id} className={`chip ${styles.mealTypeChip}`}>
                   <input
                     type="radio"
                     name="mealTypeId"
@@ -522,7 +524,7 @@ export function MealFormFields({
           </fieldset>
         )}
         <div className="form-field">
-          <div className="meal-form-row">
+          <div className={styles.mealFormRow}>
             <label className="form-field">
               {t("planner.hour")}
               <input
@@ -537,7 +539,7 @@ export function MealFormFields({
             <label className="form-field">
               <span>
                 {t("planner.nameLabel")}
-                <span className="form-field-optional">{t("planner.optional")}</span>
+                <span className={styles.formFieldOptional}>{t("planner.optional")}</span>
               </span>
               <input
                 name="name"
@@ -566,7 +568,7 @@ export function MealFormFields({
               onRemoveAdded={editing.onRemoveAdded}
             />
           ) : (
-            <p className="meal-form-no-slots">{t("planner.noSlots")}</p>
+            <p className={styles.mealFormNoSlots}>{t("planner.noSlots")}</p>
           )}
           <AddFormSlot onAdd={editing.onAddSlot} />
         </FormCard>
@@ -586,8 +588,8 @@ export function MealFormFields({
 function UntrackedSwitch({ untracked }: { untracked: boolean }) {
   const id = useId();
   return (
-    <label className="meal-form-switch">
-      <span id={`${id}-name`} className="meal-form-switch-name">
+    <label className={styles.mealFormSwitch}>
+      <span id={`${id}-name`} className={styles.mealFormSwitchName}>
         <StatusIcon status="untracked" />
         {t("planner.untracked")}
       </span>
@@ -625,11 +627,11 @@ function RepeatOn({
 }) {
   const disabled = past || locked;
   return (
-    <fieldset className="form-field meal-form-repeat" disabled={disabled}>
+    <fieldset className={`form-field ${styles.mealFormRepeat}`} disabled={disabled}>
       <legend>{t("planner.repeatOn")}</legend>
       <div className="chips">
         {WEEKDAYS.map((weekday) => (
-          <label key={weekday} className="chip repeat-day-chip">
+          <label key={weekday} className={`chip ${styles.repeatDayChip}`}>
             <input
               type="checkbox"
               name="repeatOn"

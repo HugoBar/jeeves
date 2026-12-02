@@ -6,6 +6,7 @@ import { ConfirmSheet } from "../sheet";
 import { reopenMealAction } from "./actions";
 import type { PlannerMeal } from "./meal-card";
 import { MealCardStatusLine, mealSheetEyebrow } from "./meal-status";
+import styles from "./reopen-sheet.module.css";
 
 // Asks before Reopening a Confirmed or Skipped Meal, saying where it goes and
 // what goes back to Stock: exactly what its Confirmation took, or nothing for
@@ -36,11 +37,11 @@ export function ReopenSheet({ meal, today, onClose }: { meal: PlannerMeal; today
         )}
       </ul>
       {meal.addsBack.length > 0 && (
-        <div className="reopen-adds-back">
-          <p className="reopen-adds-back-label">{t("planner.reopenSheet.addsBackLabel")}</p>
+        <div className={styles.reopenAddsBack}>
+          <p className={styles.reopenAddsBackLabel}>{t("planner.reopenSheet.addsBackLabel")}</p>
           <dl>
             {meal.addsBack.map(({ name, defaultUnit, quantity }) => (
-              <div key={name} className="reopen-adds-back-row">
+              <div key={name} className={styles.reopenAddsBackRow}>
                 <dt>{name}</dt>
                 <dd>{t("planner.reopenSheet.addsBackQuantity", { quantity: formatQuantity(quantity, defaultUnit) })}</dd>
               </div>

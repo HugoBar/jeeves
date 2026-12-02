@@ -62,7 +62,7 @@ describe("the Close this week banner", () => {
 
   // Each day's column: its date, then its Meals.
   const columns = () =>
-    [...banner()!.querySelectorAll(".close-week-days > li")].map((column) => [
+    [...banner()!.querySelectorAll(".closeWeekDays > li")].map((column) => [
       elementText(column.querySelector("strong")),
       ...[...column.querySelectorAll("li")].map(elementText),
     ]);

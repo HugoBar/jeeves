@@ -14,6 +14,9 @@ import type { Pickers, PlannerMeal, SlotPickers } from "../planner/meal-card";
 import { MealCardStatusLine } from "../planner/meal-status";
 import { SlotFoodName, slotAmount } from "../planner/slot-row";
 import { useViewerNow, viewerToday } from "../viewer-clock";
+import styles from "./needs-confirmation.module.css";
+import cardStyles from "../planner/meal-card.module.css";
+import slotStyles from "../planner/slot-row.module.css";
 
 // What the last "Confirm all" did: how many it Confirmed, and those it refused.
 type ConfirmAllResult = { confirmed: number; refused: RefusedMeal[] };
@@ -50,11 +53,11 @@ export function NeedsConfirmation({ meals, ...pickers }: { meals: PlannerMeal[] 
   const shown = refused.length > 0 ? listed.filter((meal) => refused.some(({ mealId }) => mealId === meal.id)) : listed;
 
   return (
-    <section className={resolving ? "needs-confirmation needs-confirmation-locked" : "needs-confirmation"}>
+    <section className={resolving ? `${styles.needsConfirmation} ${styles.needsConfirmationLocked}` : styles.needsConfirmation}>
       {!resolving && <BackLink href="/planner">{t("unconfirmed.back")}</BackLink>}
-      <header className="needs-confirmation-head">
+      <header className={styles.needsConfirmationHead}>
         {resolving && (
-          <p className="needs-confirmation-eyebrow">
+          <p className={styles.needsConfirmationEyebrow}>
             {t("unconfirmed.resolveEyebrow", { range: formatDateRange(week.first, week.last) })}
           </p>
         )}
@@ -80,7 +83,7 @@ export function NeedsConfirmation({ meals, ...pickers }: { meals: PlannerMeal[] 
               }
             />
           )}
-          <ul className="needs-confirmation-meals">
+          <ul className={styles.needsConfirmationMeals}>
             {shown.map((meal) => (
               <li key={meal.id}>
                 <UnconfirmedMealCard
@@ -96,7 +99,7 @@ export function NeedsConfirmation({ meals, ...pickers }: { meals: PlannerMeal[] 
         </>
       )}
       {resolving && (
-        <p className="needs-confirmation-stays">
+        <p className={styles.needsConfirmationStays}>
           <LockIcon />
           {t("unconfirmed.resolveStays")}
         </p>
@@ -118,8 +121,8 @@ function introText(resolving: boolean, count: number, afterConfirmAll: ConfirmAl
 // Nothing left to confirm.
 function AllCaughtUp() {
   return (
-    <div className="caught-up">
-      <span className="caught-up-icon">
+    <div className={styles.caughtUp}>
+      <span className={styles.caughtUpIcon}>
         <CheckIcon />
       </span>
       <strong>{t("unconfirmed.caughtUp")}</strong>
@@ -146,7 +149,7 @@ function ConfirmAll({
   onConfirm: (ids: string[]) => void;
 }) {
   return (
-    <div className="needs-confirmation-all">
+    <div className={styles.needsConfirmationAll}>
       <button
         type="button"
         className="button-primary"
@@ -176,9 +179,9 @@ function ConfirmAllRefused({
     return meal ? (meal.name ?? meal.mealTypeLabel) : "";
   };
   return (
-    <div className="needs-confirmation-result">
+    <div className={styles.needsConfirmationResult}>
       {confirmed > 0 && (
-        <p className="needs-confirmation-done" role="status">
+        <p className={styles.needsConfirmationDone} role="status">
           <CheckIcon />
           {confirmed === 1 ? t("unconfirmed.confirmedCountOne") : t("unconfirmed.confirmedCount", { count: confirmed })}
         </p>
@@ -227,35 +230,35 @@ function UnconfirmedMealCard({
     });
 
   return (
-    <article className="meal-card meal-card-unconfirmed">
-      <div className="meal-card-head">
-        <div className="meal-card-title">
-          <p className="meal-card-eyebrow">
+    <article className={`${cardStyles.mealCard} ${cardStyles.mealCardUnconfirmed} ${cardStyles.onNeedsConfirmation}`}>
+      <div className={cardStyles.mealCardHead}>
+        <div className={cardStyles.mealCardTitle}>
+          <p className={cardStyles.mealCardEyebrow}>
             {t("unconfirmed.mealOn", {
               day: formatMealDate(meal.date),
               name: t("planner.mealEyebrow", { mealType: meal.mealTypeLabel, hour: meal.hour }),
             })}
           </p>
-          <h3 className="meal-card-name">{meal.name ?? meal.mealTypeLabel}</h3>
+          <h3 className={cardStyles.mealCardName}>{meal.name ?? meal.mealTypeLabel}</h3>
         </div>
         {status && <MealCardStatusLine status={status} />}
       </div>
       {meal.slots.length > 0 && (
-        <ul className="slot-list" aria-label={t("planner.slots")}>
+        <ul className={slotStyles.slotList} aria-label={t("planner.slots")}>
           {meal.slots.map((slot) => (
-            <li key={slot.id} className={slot.food.content === "empty" ? "slot-row slot-row-dashed" : "slot-row"}>
-              <div className="slot-row-main slot-row-line">
+            <li key={slot.id} className={slot.food.content === "empty" ? `${slotStyles.slotRow} ${slotStyles.slotRowDashed}` : slotStyles.slotRow}>
+              <div className={`${slotStyles.slotRowMain} ${slotStyles.slotRowLine}`}>
                 <FoodCategoryPill label={slot.slotCategoryLabel} archived={slot.slotCategoryArchived} />
                 <SlotFoodName food={slot.food} />
-                <span className="slot-row-amount">{slotAmount(slot.food)}</span>
+                <span className={slotStyles.slotRowAmount}>{slotAmount(slot.food)}</span>
               </div>
             </li>
           ))}
         </ul>
       )}
-      {resolving && meal.untracked && <p className="needs-confirmation-untracked">{t("unconfirmed.resolveUntracked")}</p>}
+      {resolving && meal.untracked && <p className={styles.needsConfirmationUntracked}>{t("unconfirmed.resolveUntracked")}</p>}
       {refused && <FormBanner>{confirmOrSkipErrorMessage(refused)}</FormBanner>}
-      <div className="meal-card-foot needs-confirmation-actions">
+      <div className={`${cardStyles.mealCardFoot} ${styles.needsConfirmationActions}`}>
         <button type="button" className="button-primary" disabled={pending} onClick={confirm}>
           {t("unconfirmed.confirmAsPlanned")}
         </button>

@@ -4,17 +4,26 @@ import type { ReactNode } from "react";
 import type { MealCardStatus } from "@/core/meals";
 import { formatMealDate, t } from "@/strings";
 import type { PlannerMeal } from "./meal-card";
+import cardStyles from "./meal-card.module.css";
 
 // "✓ Confirmed", "↗ Confirmed · Untracked", "↗ Untracked", "◷ Unconfirmed",
 // "◷ Unconfirmed · Untracked" or "⊘ Skipped": an icon and text, never a pill.
 export function MealCardStatusLine({ status }: { status: MealCardStatus }) {
   return (
-    <p className={`meal-status meal-status-${status}`}>
+    <p className={[cardStyles.mealStatus, cardStyles[STATUS_CLASSES[status] ?? ""]].filter(Boolean).join(" ")}>
       <StatusIcon status={status} />
       {t(`planner.status.${status}`)}
     </p>
   );
 }
+
+// Its color: green once Confirmed, amber while Unconfirmed, grey otherwise.
+const STATUS_CLASSES: Partial<Record<MealCardStatus, string>> = {
+  confirmed: "mealStatusConfirmed",
+  confirmedUntracked: "mealStatusConfirmedUntracked",
+  unconfirmed: "mealStatusUnconfirmed",
+  unconfirmedUntracked: "mealStatusUnconfirmedUntracked",
+};
 
 export function StatusIcon({ status }: { status: MealCardStatus }) {
   return (

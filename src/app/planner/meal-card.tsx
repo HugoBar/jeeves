@@ -17,6 +17,8 @@ import { MealCardStatusLine } from "./meal-status";
 import { ReopenSheet } from "./reopen-sheet";
 import { SlotRow } from "./slot-row";
 import { freshSlotIds, usePlannerSuggestions } from "./suggestions";
+import styles from "./meal-card.module.css";
+import slotStyles from "./slot-row.module.css";
 
 // A Meal with what its card shows. Its Meal Type may be Archived: the Meal
 // keeps it.
@@ -149,13 +151,13 @@ export function MealCard({
   const usable = suggested.filter((slotId) => bySlot.get(slotId)![0]!.fill !== null).length;
   const [usingAll, startUsingAll] = useTransition();
 
-  const tint = unconfirmed ? " meal-card-unconfirmed" : meal.status === "skipped" ? " meal-card-skipped" : "";
+  const tint = unconfirmed ? ` ${styles.mealCardUnconfirmed}` : meal.status === "skipped" ? ` ${styles.mealCardSkipped}` : "";
   return (
-    <article className={`meal-card${tint}`}>
-      <div className="meal-card-head">
-        <div className="meal-card-title">
-          <p className="meal-card-eyebrow">{t("planner.mealEyebrow", { mealType: meal.mealTypeLabel, hour: meal.hour })}</p>
-          <h3 className="meal-card-name">{label}</h3>
+    <article className={`${styles.mealCard} ${styles.inPlannerDay}${tint}`}>
+      <div className={styles.mealCardHead}>
+        <div className={styles.mealCardTitle}>
+          <p className={styles.mealCardEyebrow}>{t("planner.mealEyebrow", { mealType: meal.mealTypeLabel, hour: meal.hour })}</p>
+          <h3 className={styles.mealCardName}>{label}</h3>
           {meal.repeats && <MealRepeatsLine repeats={meal.repeats} />}
           {meal.mealTypeArchived && <span className="tag">{t("planner.mealTypeArchived")}</span>}
         </div>
@@ -164,14 +166,14 @@ export function MealCard({
           <MealMenu meal={meal} label={label} onEdit={onEdit} onAddSlot={() => setAddingSlot(true)} />
         )}
         {canReopen(meal) && (
-          <button type="button" className="meal-card-reopen" onClick={() => setReopening(true)}>
+          <button type="button" className={styles.mealCardReopen} onClick={() => setReopening(true)}>
             {t("planner.reopen")}
           </button>
         )}
         {reopening && <ReopenSheet meal={meal} today={today} onClose={() => setReopening(false)} />}
       </div>
       {meal.slots.length > 0 && (
-        <ol className="slot-list" aria-label={t("planner.slots")}>
+        <ol className={slotStyles.slotList} aria-label={t("planner.slots")}>
           {meal.slots.map((slot) => (
             // Kept across a Slot Category change, so its picker stays open
             // and goes on to the food for the new one.
@@ -190,7 +192,7 @@ export function MealCard({
       {usable > 1 && (
         <button
           type="button"
-          className="meal-card-use-all"
+          className={styles.mealCardUseAll}
           disabled={usingAll}
           onClick={() =>
             startUsingAll(async () => {
@@ -202,8 +204,8 @@ export function MealCard({
         </button>
       )}
       {changeable && (
-        <div className="meal-card-foot">
-          <button type="button" className="meal-card-add" onClick={() => setAddingSlot(true)}>
+        <div className={styles.mealCardFoot}>
+          <button type="button" className={styles.mealCardAdd} onClick={() => setAddingSlot(true)}>
             {t("planner.addSlot")}
           </button>
           {canConfirmOrSkip(meal, today) && (
@@ -267,11 +269,11 @@ function MealMenu({
     then();
   };
   return (
-    <div ref={root} className="meal-menu">
+    <div ref={root} className={styles.mealMenu}>
       <button
         ref={button}
         type="button"
-        className="meal-menu-button"
+        className={styles.mealMenuButton}
         aria-label={t("planner.menu.label")}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -316,16 +318,16 @@ export function MealMenuList({
   onDelete: () => void;
 }) {
   return (
-    <div id={id} role="menu" aria-label={t("planner.menu.label")} className="meal-menu-list">
-      <div className="meal-menu-head">
-        <p className="meal-menu-eyebrow">
+    <div id={id} role="menu" aria-label={t("planner.menu.label")} className={styles.mealMenuList}>
+      <div className={styles.mealMenuHead}>
+        <p className={styles.mealMenuEyebrow}>
           {t("planner.menu.eyebrow", {
             day: formatDayHeading(meal.date),
             mealType: meal.mealTypeLabel,
             hour: meal.hour,
           })}
         </p>
-        <p className="meal-menu-name">{label}</p>
+        <p className={styles.mealMenuName}>{label}</p>
       </div>
       <button type="button" role="menuitem" onClick={onEdit}>
         {t("planner.menu.editMeal")}
@@ -333,7 +335,7 @@ export function MealMenuList({
       <button type="button" role="menuitem" onClick={onAddSlot}>
         {t("planner.menu.addSlot")}
       </button>
-      <button type="button" role="menuitem" className="meal-menu-delete" onClick={onDelete}>
+      <button type="button" role="menuitem" className={styles.mealMenuDelete} onClick={onDelete}>
         {t("planner.menu.deleteMeal")}
       </button>
     </div>
@@ -343,7 +345,7 @@ export function MealMenuList({
 // "↻ Repeats Mon to Fri", under a Meal Series' Meal's name.
 export function MealRepeatsLine({ repeats }: { repeats: readonly Weekday[] }) {
   return (
-    <p className="meal-card-repeats">
+    <p className={styles.mealCardRepeats}>
       <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20 12a8 8 0 1 1-2.34-5.66" />
         <path d="M20 4v4.5h-4.5" />

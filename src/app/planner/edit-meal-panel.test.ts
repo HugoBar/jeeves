@@ -47,7 +47,7 @@ describe("the Meal panel with a slot picked", () => {
 
   it("taps a slot on Edit Meal to pick for it", () => {
     const html = renderView(null);
-    expect(html).toMatch(/<button type="button" class="slot-row-main"[^>]*>.*?Main Dish/);
+    expect(html).toMatch(/<button type="button" class="slotRowMain"[^>]*>.*?Main Dish/);
   });
 
   it("offers ▲ and ▼ on each slot on Edit Meal, with the first's ▲ and the last's ▼ disabled", () => {
@@ -84,20 +84,20 @@ describe("the Meal panel with a slot picked", () => {
     expect(html).not.toContain("side-panel-label");
     expect(markupText(/<p class="side-panel-eyebrow">(.*?)<\/p>/.exec(html)![1]!)).toBe("Weekday Lunch · Tue 3 Nov · 12:30");
     expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Pick for Main Dish");
-    expect(html).toContain("slot-picker-scope");
+    expect(html).toContain("slotPickerScope");
   });
 
   it("stacks nothing on top, and keeps the unsaved form hidden behind", () => {
     const html = renderView({ slotId: "slot-1", screen: { kind: "category", fromPick: true } });
     expect(html).not.toContain("<dialog");
     expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Change Slot Category");
-    expect(html).toMatch(/<div class="meal-panel-content" hidden="">.*<input [^>]*name="hour"/);
+    expect(html).toMatch(/<div class="mealPanelContent" hidden="">.*<input [^>]*name="hour"/);
   });
 
   it("goes back to the Meal once the slot is gone", () => {
     const html = renderView({ slotId: "removed", screen: { kind: "pick" } });
     expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Edit Weekday Lunch");
-    expect(html).not.toMatch(/meal-panel-content" hidden/);
+    expect(html).not.toMatch(/mealPanelContent" hidden/);
   });
 });
 
@@ -135,7 +135,7 @@ describe("Edit Meal's slot changes, kept until Save", () => {
       }),
     );
   const shown = (html: string) =>
-    [...html.matchAll(/<li class="slot-row[^"]*">.*?<\/li>/g)].map((row) => markupText(row[0]).split(" ")[0]);
+    [...html.matchAll(/<li class="slotRow[^"]*">.*?<\/li>/g)].map((row) => markupText(row[0]).split(" ")[0]);
   const hidden = (html: string, name: string) =>
     [...html.matchAll(new RegExp(`<input type="hidden" name="${name}" value="([^"]*)"`, "g"))].map((m) => m[1]);
 
@@ -187,13 +187,13 @@ describe("Edit Meal's slot changes, kept until Save", () => {
   const broth = { key: "new-1", input: { food: "product:broth", amount: "300", slotCategoryId: "veg" } };
 
   it("offers Add slot under the slots", () => {
-    expect(markupText(/<button type="button" class="meal-form-add-slot">(.*?)<\/button>/.exec(renderEdit(NO_SLOT_EDITS))![1]!)).toBe("Add slot");
+    expect(markupText(/<button type="button" class="mealFormAddSlot">(.*?)<\/button>/.exec(renderEdit(NO_SLOT_EDITS))![1]!)).toBe("Add slot");
   });
 
   it("shows a slot added on the form after the others, with its food, and sends it", () => {
     const html = renderEdit({ ...NO_SLOT_EDITS, added: [broth] });
     expect(shown(html)).toEqual(["Main", "Vegetables", "Fruit", "Vegetables"]);
-    expect(markupText([...html.matchAll(/<li class="slot-row[^"]*">.*?<\/li>/g)][3]![0])).toMatch(/Broth/);
+    expect(markupText([...html.matchAll(/<li class="slotRow[^"]*">.*?<\/li>/g)][3]![0])).toMatch(/Broth/);
     expect(hidden(html, "slotOrder")).toEqual(["slot-1", "slot-2", "slot-3", "new-1"]);
     expect(hidden(html, "addedSlotKey")).toEqual(["new-1"]);
     expect(hidden(html, "addedSlotFood")).toEqual(["product:broth"]);
@@ -207,13 +207,13 @@ describe("Edit Meal's slot changes, kept until Save", () => {
     expect(hidden(html, "slotOrder")).toEqual(["new-1", "slot-1", "slot-2", "slot-3"]);
     expect([...html.matchAll(/aria-label="(Remove [^"]*)"/g)].map((m) => m[1])).toEqual(["Remove Vegetables slot"]);
     // Its food is picked again by adding it again: it isn't in the Meal yet.
-    expect(html.match(/<button type="button" class="slot-row-main"/g)).toHaveLength(3);
+    expect(html.match(/<button type="button" class="slotRowMain"/g)).toHaveLength(3);
   });
 
   it("replaces the panel's content with Add a slot, headed Back to the Meal, keeping the form hidden behind", () => {
     const html = renderEdit(NO_SLOT_EDITS, null, { kind: "food" });
     expect(markupText(/<button [^>]*class="side-panel-back"[^>]*>(.*?)<\/button>/.exec(html)![1]!)).toBe("Back to Weekday Lunch");
     expect(markupText(/<h2 [^>]*>(.*?)<\/h2>/.exec(html)![1]!)).toBe("Add a slot");
-    expect(html).toMatch(/<div class="meal-panel-content" hidden="">.*<input [^>]*name="hour"/);
+    expect(html).toMatch(/<div class="mealPanelContent" hidden="">.*<input [^>]*name="hour"/);
   });
 });

@@ -26,15 +26,15 @@ const render = (props: Partial<Props> = {}) =>
 const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: today, ...overrides });
 
 describe("a Meal card", () => {
-  const cards = (html: string) => [...html.matchAll(/<article [^>]*class="([^"]*meal-card[^"]*)"[^>]*>(.*?)<\/article>/g)];
+  const cards = (html: string) => [...html.matchAll(/<article [^>]*class="([^"]*mealCard[^"]*)"[^>]*>(.*?)<\/article>/g)];
   const card = (overrides: Partial<PlannerMeal> = {}) => cards(render({ meals: [meal(overrides)] }))[0]!;
   const part = (markup: string, className: string) =>
     new RegExp(`<[a-z0-9]+ [^>]*class="${className}"[^>]*>(.*?)</`).exec(markup)?.[1];
 
   it("shows its Meal Type and hour above its name", () => {
     const html = card()[2]!;
-    expect(markupText(part(html, "meal-card-eyebrow")!)).toBe("Lunch · 12:30");
-    expect(markupText(part(html, "meal-card-name")!)).toBe("Weekday Lunch");
+    expect(markupText(part(html, "mealCardEyebrow")!)).toBe("Lunch · 12:30");
+    expect(markupText(part(html, "mealCardName")!)).toBe("Weekday Lunch");
   });
 
   // Untracked is set on the Meal form.
@@ -43,13 +43,13 @@ describe("a Meal card", () => {
   });
 
   it("shows its Meal Type as its name when it has none", () => {
-    expect(markupText(part(card({ name: null })[2]!, "meal-card-name")!)).toBe("Lunch");
+    expect(markupText(part(card({ name: null })[2]!, "mealCardName")!)).toBe("Lunch");
   });
 
   it("keeps showing an Archived Meal Type's name", () => {
     const html = card({ name: null, mealTypeArchived: true })[2]!;
-    expect(markupText(part(html, "meal-card-eyebrow")!)).toBe("Lunch · 12:30");
-    expect(markupText(part(html, "meal-card-name")!)).toBe("Lunch");
+    expect(markupText(part(html, "mealCardEyebrow")!)).toBe("Lunch · 12:30");
+    expect(markupText(part(html, "mealCardName")!)).toBe("Lunch");
   });
 
   it("shows a day's Meals by hour, earliest first", () => {
@@ -60,12 +60,12 @@ describe("a Meal card", () => {
         meal({ id: "lunch", hour: "12:30", name: "Lunch" }),
       ],
     });
-    expect(cards(html).map((found) => markupText(part(found[2]!, "meal-card-name")!))).toEqual(["Breakfast", "Lunch", "Dinner"]);
+    expect(cards(html).map((found) => markupText(part(found[2]!, "mealCardName")!))).toEqual(["Breakfast", "Lunch", "Dinner"]);
   });
 
   describe("its status", () => {
     const status = (overrides: Partial<PlannerMeal>) => {
-      const found = /<p class="meal-status ([^"]*)">(.*?)<\/p>/.exec(card(overrides)[2]!);
+      const found = /<p class="mealStatus ?([^"]*)">(.*?)<\/p>/.exec(card(overrides)[2]!);
       return found && { className: found[1], icon: found[2]!.includes("<svg"), text: markupText(found[2]!) };
     };
 
@@ -89,14 +89,14 @@ describe("a Meal card", () => {
   });
 
   it("strikes through and greys a Skipped Meal's name", () => {
-    expect(card({ status: "skipped" })[1]).toContain("meal-card-skipped");
-    expect(card()[1]).not.toContain("meal-card-skipped");
+    expect(card({ status: "skipped" })[1]).toContain("mealCardSkipped");
+    expect(card()[1]).not.toContain("mealCardSkipped");
   });
 
   it("tints an Unconfirmed Meal's card amber", () => {
-    expect(card({ date: "2026-10-27" })[1]).toContain("meal-card-unconfirmed");
-    expect(card({ date: "2026-10-27", untracked: true })[1]).toContain("meal-card-unconfirmed");
-    expect(card()[1]).not.toContain("meal-card-unconfirmed");
+    expect(card({ date: "2026-10-27" })[1]).toContain("mealCardUnconfirmed");
+    expect(card({ date: "2026-10-27", untracked: true })[1]).toContain("mealCardUnconfirmed");
+    expect(card()[1]).not.toContain("mealCardUnconfirmed");
   });
 
   it("doesn't say it came from a Meal Template", () => {
@@ -105,7 +105,7 @@ describe("a Meal card", () => {
 
   describe("its foot", () => {
     const foot = (overrides: Partial<PlannerMeal>) => {
-      const found = /<div class="meal-card-foot">(.*?)<\/div>/.exec(card(overrides)[2]!);
+      const found = /<div class="mealCardFoot">(.*?)<\/div>/.exec(card(overrides)[2]!);
       return found && [...found[1]!.matchAll(/<button [^>]*>(.*?)<\/button>/g)].map((button) => markupText(button[1]!));
     };
 
@@ -159,7 +159,7 @@ describe("a Meal card", () => {
   });
 
   describe("its Reopen button", () => {
-    const reopen = (html: string) => /<button [^>]*class="meal-card-reopen"[^>]*>(.*?)<\/button>/.exec(html)?.[1];
+    const reopen = (html: string) => /<button [^>]*class="mealCardReopen"[^>]*>(.*?)<\/button>/.exec(html)?.[1];
 
     it.each([
       ["a Confirmed Meal", { status: "confirmed" as const }],
@@ -169,7 +169,7 @@ describe("a Meal card", () => {
     ])("shows on %s, in the card's head", (_case, overrides) => {
       const html = card(overrides)[2]!;
       expect(markupText(reopen(html)!)).toBe("Reopen");
-      expect(html).toMatch(/<div class="meal-card-head">.*class="meal-card-reopen"/);
+      expect(html).toMatch(/<div class="mealCardHead">.*class="mealCardReopen"/);
     });
 
     it.each([
@@ -198,15 +198,15 @@ describe("the Meal menu", () => {
 
   it("shows the Meal's day, Meal Type and hour, and its name", () => {
     const html = renderMenu();
-    expect(markupText(/<p class="meal-menu-eyebrow">(.*?)<\/p>/.exec(html)![1]!)).toBe("Thu 29 · Lunch · 12:30");
-    expect(markupText(/<p class="meal-menu-name">(.*?)<\/p>/.exec(html)![1]!)).toBe("Weekday Lunch");
+    expect(markupText(/<p class="mealMenuEyebrow">(.*?)<\/p>/.exec(html)![1]!)).toBe("Thu 29 · Lunch · 12:30");
+    expect(markupText(/<p class="mealMenuName">(.*?)<\/p>/.exec(html)![1]!)).toBe("Weekday Lunch");
   });
 
   it("offers Edit Meal, Add slot and Delete this Meal, with Delete in red", () => {
     const found = items(renderMenu());
     expect(found.map((item) => markupText(item[2]!))).toEqual(["Edit Meal", "Add slot", "Delete this Meal"]);
-    expect(found[2]![1]).toContain("meal-menu-delete");
-    expect(found[0]![1]).not.toContain("meal-menu-delete");
+    expect(found[2]![1]).toContain("mealMenuDelete");
+    expect(found[0]![1]).not.toContain("mealMenuDelete");
   });
 
   it("is a menu", () => {

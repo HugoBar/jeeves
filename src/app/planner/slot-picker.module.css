@@ -1,0 +1,271 @@
+/* The slot picker: a sheet on phone, a dialog on desktop, or the Meal
+   panel's content. */
+.slotPickerSheet {
+  overflow-y: auto;
+}
+
+.slotPickerScope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.slotPickerScopeLabel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.slotPickerScope :global(.button-quiet) {
+  padding: 0;
+  font-size: var(--text-meta);
+}
+
+.slotPickerFood,
+.slotPickerAmount,
+.slotCategoryForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.slotPickerSection {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.slotPickerSection h3 {
+  margin: 0;
+}
+
+.slotPickerList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slotPickerList li + li {
+  border-top: 1px solid var(--color-line-soft);
+}
+
+/* A food to pick: its name over its line, left-aligned across the row. */
+.slotPickerOption {
+  --button-bg: transparent;
+  --button-line: transparent;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 4px;
+  border-radius: 0;
+  text-align: left;
+}
+
+.slotPickerOptionText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.slotPickerOptionName {
+  color: var(--color-ink);
+  font-size: var(--text-item);
+  font-weight: 500;
+}
+
+.slotPickerOptionLine {
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+  font-weight: 400;
+}
+
+.slotPickerLeftovers {
+  --button-bg: var(--color-surface);
+  --button-line: var(--color-border);
+  padding: 10px 14px;
+  border-radius: 14px;
+}
+
+.slotPickerEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.slotPickerEmpty p {
+  margin: 0;
+}
+
+.slotPickerEmptyTitle {
+  font-size: var(--text-item);
+  font-weight: 600;
+}
+
+.slotPickerEmptyBody {
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.slotPickerEmptyLinks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+/* The picked food, with Change at its end. */
+.slotPickerPicked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-inset);
+}
+
+.slotPickerPicked button {
+  flex: none;
+}
+
+/* Portions between round - and + buttons. */
+.slotPickerStepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.slotPickerStepper button {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+
+/* The number shows bare, as the board has it, until it is refused. */
+.slotPickerStepper input:not([type="checkbox"], [aria-invalid="true"]) {
+  border-color: transparent;
+  background: transparent;
+}
+
+.slotPickerStepper input:not([type="checkbox"]) {
+  width: 3em;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* A Product's quantity, its Default Unit beside the field. */
+.slotPickerQuantity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slotPickerQuantity input:not([type="checkbox"]) {
+  width: 8em;
+}
+
+.slotPickerFoot {
+  flex-wrap: wrap;
+}
+
+/* Under why food with no Food Category can't be added: the way to it. */
+.slotPickerOpenFood {
+  display: block;
+  margin-top: 8px;
+  color: inherit;
+  font-weight: 600;
+}
+
+/* Change Slot Category: a row per Role and Kind, the picked one in the
+   week's accent. */
+.slotCategoryChoices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.slotCategoryChoices legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 600;
+}
+
+.slotCategoryChoice {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.slotCategoryChoice:has(:checked) {
+  border-color: var(--week-accent, var(--color-accent));
+  background: var(--week-selected, var(--color-selected));
+}
+
+.slotCategoryChoice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--week-accent, var(--color-accent));
+}
+
+.slotCategoryKind {
+  margin-left: auto;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+  white-space: nowrap;
+}
+
+.slotCategoryForm :global(.field-hint) {
+  margin: 0;
+}
+
+/* The Suggested list: the Suggestion on the soft tint. */
+.slotPickerOptionTag {
+  margin-left: 8px;
+  color: var(--color-icon-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.slotPickerSuggested li:first-child .slotPickerOption {
+  --button-bg: var(--week-soft, var(--color-accent-soft));
+  padding: 10px 12px;
+  border-radius: 14px;
+}
+
+.slotPickerSuggested li:first-child .slotPickerOptionTag {
+  color: var(--week-ink, var(--color-accent-ink));
+}
+
+@media (min-width: 768px) {
+  .slotPickerSheet {
+    max-width: 560px;
+  }
+}

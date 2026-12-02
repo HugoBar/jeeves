@@ -1,0 +1,73 @@
+/* Under an empty slot: its Suggestion with Use, on the week's soft tint, and
+   its alternatives, each one tap from filling it. */
+.slotSuggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+
+.slotSuggestionMain {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 12px;
+  background: var(--week-soft, var(--color-accent-soft));
+}
+
+.slotSuggestionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.slotSuggestionLabel {
+  color: var(--week-ink, var(--color-accent-ink));
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.slotSuggestionName {
+  color: var(--color-ink-soft);
+  font-size: var(--text-item);
+  font-weight: 500;
+}
+
+.slotSuggestionUse {
+  --button-bg: var(--week-accent, var(--color-accent));
+  --button-line: transparent;
+  --button-ink: var(--color-on-accent);
+  flex: none;
+}
+
+.slotSuggestionAlternatives {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.slotSuggestionAlternative {
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--color-ink-soft);
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+@media (min-width: 768px) {
+  .slotSuggestion {
+    padding: 0 8px 8px;
+  }
+
+  .slotSuggestionMain {
+    padding: 6px 6px 6px 8px;
+  }
+}

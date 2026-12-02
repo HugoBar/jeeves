@@ -10,7 +10,7 @@ const render = (repeats: Parameters<typeof MealRepeatsLine>[0]["repeats"]) =>
 describe("a Meal Series' Repeats line", () => {
   it("puts a repeat icon, hidden from screen readers, before the days", () => {
     const html = render([1, 2, 3, 4, 5]);
-    expect(html).toMatch(/^<p class="meal-card-repeats"><svg aria-hidden="true"[^>]*>.*<\/svg>Repeats Mon to Fri<\/p>$/);
+    expect(html).toMatch(/^<p class="mealCardRepeats"><svg aria-hidden="true"[^>]*>.*<\/svg>Repeats Mon to Fri<\/p>$/);
   });
 
   it("reads only the days", () => {

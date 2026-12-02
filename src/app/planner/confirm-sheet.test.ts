@@ -30,10 +30,10 @@ const render = (overrides: Partial<PlannerMeal> = {}, notYet = false) =>
   );
 
 const slotRows = (html: string) =>
-  [...html.matchAll(/<li class="(confirm-slot[^"]*)">(.*?)<\/li>/g)].map((row) => ({ className: row[1], text: markupText(row[2]!) }));
+  [...html.matchAll(/<li class="(confirmSlot[^"]*)">(.*?)<\/li>/g)].map((row) => ({ className: row[1], text: markupText(row[2]!) }));
 
 const outcomes = (html: string) =>
-  [...html.matchAll(/<label class="confirm-outcome">(.*?)<\/label>/g)].map((label) => ({
+  [...html.matchAll(/<label class="confirmOutcome">(.*?)<\/label>/g)].map((label) => ({
     checked: /\schecked=""/.test(label[1]!),
     text: markupText(label[1]!),
   }));
@@ -55,7 +55,7 @@ describe("the Confirm sheet", () => {
 
   it("lists what you ate, each slot with its pill, food, amount and Edit", () => {
     const html = render();
-    expect(markupText(/<p class="confirm-slots-label">(.*?)<\/p>/.exec(html)![1]!)).toBe("What you ate · edit before confirming");
+    expect(markupText(/<p class="confirmSlotsLabel">(.*?)<\/p>/.exec(html)![1]!)).toBe("What you ate · edit before confirming");
     expect(slotRows(html).map((row) => row.text)).toEqual([
       "Main Dish Grilled salmon 2 portions Edit",
       "Vegetables Spinach 250 g Edit",
@@ -66,7 +66,7 @@ describe("the Confirm sheet", () => {
   it("dashes an empty slot and says it deducts nothing", () => {
     const html = render({ slots: [slot("side", "Side Dish", { content: "empty" })] });
     expect(slotRows(html)).toEqual([
-      { className: "confirm-slot confirm-slot-empty", text: "Side Dish Empty Nothing chosen, so it deducts nothing. Edit" },
+      { className: "confirmSlot confirmSlotEmpty", text: "Side Dish Empty Nothing chosen, so it deducts nothing. Edit" },
     ]);
   });
 

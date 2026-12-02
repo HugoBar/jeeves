@@ -2,12 +2,16 @@
 
 import { createContext, useContext } from "react";
 import { isHour } from "@/core/meals";
-import { recipeShortfallsAt, shortfallUrgency, type ProjectedSlot, type StockPlace } from "@/core/projected-stock";
+import { recipeShortfallsAt, shortfallUrgency, type ProjectedSlot, type ShortfallUrgency, type StockPlace } from "@/core/projected-stock";
 import type { SuggestionContext } from "@/db/suggestions";
 import { formatQuantity, t } from "@/strings";
 import { AlertIcon } from "../form-error";
 import type { PlannerMeal, PlannerMealSlot } from "./meal-card";
 import { useViewerNow } from "../viewer-clock";
+import slotStyles from "./slot-row.module.css";
+
+// A Shortfall strip's color: red for a Meal today, amber for a later one.
+export const stripClass = (urgency: ShortfallUrgency) => (urgency === "urgent" ? "slotStripUrgent" : "slotStripUpcoming");
 
 // What the Planner knows of Stock for the Portions step: the plan, Stock and
 // Recipes it loads for Suggestions, and each Meal Type's Meal Priority.
@@ -97,7 +101,7 @@ export function PortionsShortfall({ place, recipeId, portions }: { place: Portio
   const shortfalls = recipeShortfallsAt(stock.context.meals, products, toStockPlace(stock, place), recipe, count);
   if (shortfalls.length === 0) return null;
   return (
-    <div className={`slot-strip slot-strip-${shortfallUrgency(place.date, today)} portions-shortfall`} role="status">
+    <div className={`${slotStyles.slotStrip} ${slotStyles[stripClass(shortfallUrgency(place.date, today))]} ${slotStyles.portionsShortfall}`} role="status">
       {shortfalls.map(({ productId, amount }) => {
         const { name, defaultUnit } = products.get(productId)!;
         return (
@@ -107,7 +111,7 @@ export function PortionsShortfall({ place, recipeId, portions }: { place: Portio
           </p>
         );
       })}
-      <p className="portions-shortfall-note">{t("planner.picker.portionsShortNote")}</p>
+      <p className={slotStyles.portionsShortfallNote}>{t("planner.picker.portionsShortNote")}</p>
     </div>
   );
 }

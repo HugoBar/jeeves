@@ -43,7 +43,7 @@ describe("the Meal form", () => {
 
   it("offers the Meal Types as chips when adding, saying it can't be changed after", () => {
     const html = renderForm();
-    const chips = [...html.matchAll(/<label class="chip meal-type-chip">(.*?)<\/label>/g)].map((m) => markupText(m[1]!));
+    const chips = [...html.matchAll(/<label class="chip mealTypeChip">(.*?)<\/label>/g)].map((m) => markupText(m[1]!));
     expect(chips).toEqual(["Dinner", "Lunch"]);
     expect(html).toMatch(/<input type="radio"[^>]*name="mealTypeId" value="dinner"/);
     expect(markupText(html)).toContain("It can't be changed after the Meal is added.");
@@ -107,7 +107,7 @@ describe("the Meal form", () => {
     ];
     const renderCard = (props: Partial<CardProps> = {}) =>
       renderToStaticMarkup(createElement(NewMealSlotsCard, { pickers: slotPickers, initial: added, onAddSlot: () => {}, ...props }));
-    const slotRows = (html: string) => [...html.matchAll(/<li class="(slot-row[^"]*)"[^>]*>(.*?)<\/li>/g)];
+    const slotRows = (html: string) => [...html.matchAll(/<li class="(slotRow[^"]*)"[^>]*>(.*?)<\/li>/g)];
 
     it("is the Slots card of a New Meal", () => {
       const html = renderForm({ slotsCard: createElement(NewMealSlotsCard, { pickers: slotPickers, onAddSlot: () => {} }) });
@@ -138,7 +138,7 @@ describe("the Meal form", () => {
 
     it("shows a chevron on each added slot, as the Planner's slots have", () => {
       const rows = slotRows(renderCard());
-      expect(rows.every((row) => row[2]!.includes("slot-row-chevron"))).toBe(true);
+      expect(rows.every((row) => row[2]!.includes("slotRowChevron"))).toBe(true);
     });
 
     it("sends the added slots with the form, in the order shown", () => {
@@ -204,7 +204,7 @@ describe("the Meal form", () => {
     });
 
     describe("on a Meal of a Meal Series", () => {
-      const repeatOn = (html: string) => /<fieldset class="form-field meal-form-repeat"[^>]*>.*?<\/fieldset>/s.exec(html)?.[0] ?? "";
+      const repeatOn = (html: string) => /<fieldset class="form-field mealFormRepeat"[^>]*>.*?<\/fieldset>/s.exec(html)?.[0] ?? "";
       const values = { hour: "12:30", name: "Weekday Lunch", untracked: false, repeatOn: ["1", "2", "3", "4", "5"] };
 
       it("shows its days, which can be changed, saying how a change applies", () => {

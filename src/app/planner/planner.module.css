@@ -1,0 +1,550 @@
+/* Planner: each week carries its own colors, set as --week-*. */
+.plannerWeek {
+  --week-accent: var(--color-accent);
+  --week-soft: var(--color-accent-soft);
+  --week-ink: var(--color-accent-ink);
+  --week-selected: var(--color-selected);
+}
+
+.plannerWeekNext {
+  --week-accent: var(--color-next);
+  --week-soft: var(--color-next-soft);
+  --week-ink: var(--color-next-ink);
+  --week-selected: var(--color-next-selected);
+}
+
+/* The Planner heading, the week tabs and the week bar: stacked on phone, one
+   row over the week's accent line on desktop. */
+/* On phone the Planner's title row sits close to the header. */
+:global(.app-main):has(.planner) {
+  padding: 4px var(--space) 24px;
+}
+
+.plannerHead {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.plannerHead h1 {
+  margin: 0;
+}
+
+.plannerTabs {
+  display: flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--color-track);
+}
+
+/* Each tab's dot keeps its own week's accent, whichever tab is selected. */
+.plannerTab {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-ink-muted);
+  --tab-accent: var(--color-accent);
+  flex: 1;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.plannerTabNext {
+  --tab-accent: var(--color-next);
+}
+
+.plannerTab[aria-selected="true"] {
+  --button-bg: var(--color-surface);
+  --button-ink: var(--color-ink);
+  box-shadow: 0 1px 3px var(--color-sheet-shadow);
+  font-weight: 600;
+}
+
+.plannerTabDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tab-accent);
+}
+
+.plannerWeekBar {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--week-accent);
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.plannerWeekLabel {
+  margin: 0 0 10px;
+  color: var(--week-ink);
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Seven equal days. Reaching into the bar's side padding and keeping the gaps
+   narrow makes each 44 px wide on a 375 px phone; narrower phones shrink
+   them rather than scroll sideways. */
+.plannerStrip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0 -8px;
+}
+
+.plannerStrip a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  border-radius: 12px;
+  color: var(--color-ink);
+  font-size: var(--text-meta);
+  font-weight: 500;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.plannerStrip strong {
+  font-size: var(--text-section);
+}
+
+.plannerStrip a:hover {
+  background: var(--color-inset);
+  color: var(--color-ink);
+}
+
+.plannerStrip a[aria-current="date"] {
+  background: var(--week-accent);
+  color: var(--color-on-accent);
+}
+
+.plannerStrip a:focus-visible {
+  outline: 2px solid var(--week-accent);
+  outline-offset: 2px;
+}
+
+.plannerDays {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Clear of the sticky header (44px row, 14px above and below) when the day
+   strip scrolls to a day. */
+.plannerDay {
+  scroll-margin-top: calc(env(safe-area-inset-top) + 72px + var(--space));
+}
+
+/* Phone only: this week's days before today, folded into one row. Desktop
+   shows every day as a column, so it has neither the row nor the fold. */
+@media (max-width: 767px) {
+  .plannerEarlier {
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 12px var(--space);
+    border-radius: 20px;
+    font-weight: 400;
+    text-align: left;
+  }
+
+  .plannerEarlierText {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .plannerEarlier strong {
+    font-weight: 600;
+  }
+
+  .plannerEarlierCounts {
+    color: var(--color-ink-muted);
+    font-size: var(--text-meta);
+  }
+
+  .plannerEarlierUnconfirmed {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--color-warning-ink);
+    font-weight: 500;
+  }
+
+  .plannerEarlierChevron {
+    flex: none;
+    color: var(--color-icon-muted);
+    transition: transform 0.15s;
+  }
+
+  .plannerEarlier[aria-expanded="true"] .plannerEarlierChevron {
+    transform: rotate(180deg);
+  }
+
+  .plannerDayFolded {
+    display: none;
+  }
+}
+
+.plannerDayHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.plannerDayHead h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.plannerToday {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--week-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-meta);
+  font-weight: 600;
+}
+
+.plannerAdd {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--week-ink);
+  padding: 0 4px;
+}
+
+.plannerDay > .plannerEmpty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 12px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+  text-align: center;
+}
+
+.plannerEmpty {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.plannerMeals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.plannerMeals > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+/* On the Planner each Meal is a card of its own. */
+.plannerDay .plannerMeals {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (min-width: 768px) {
+  /* Undoes the phone's padding above. */
+  :global(.app-main):has(.planner) {
+    padding: 24px 24px 48px;
+  }
+
+  .plannerHead {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 3px solid var(--week-accent);
+  }
+
+  .plannerHead h1 {
+    font-size: 30px;
+  }
+
+  .plannerTab {
+    flex: none;
+    min-height: 36px;
+    padding: 0 14px;
+  }
+
+  .plannerWeekBar {
+    padding: 0;
+    border: none;
+    background: none;
+  }
+
+  .plannerWeekLabel {
+    margin: 0;
+    font-size: var(--text-meta);
+  }
+
+  .plannerStrip {
+    display: none;
+  }
+
+  /* Seven columns that always fit the window: what is in them wraps. */
+  .plannerDays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: start;
+    gap: 10px;
+  }
+
+  .plannerDay {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .plannerDay :is(input, select) {
+    min-width: 0;
+  }
+
+  .plannerDay :is(input, select, button, form) {
+    max-width: 100%;
+  }
+
+  .plannerDay .plannerMeals button {
+    padding-inline: 10px;
+  }
+
+  /* Today drops under the date when the column is narrow. */
+  .plannerDayHead h2 {
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+
+  .plannerDayHead h2 > span {
+    white-space: nowrap;
+  }
+
+  /* In a column too narrow for a row, each field takes the full width. */
+  .plannerDay :global(.item-form) > :is(input, select) {
+    flex: 1 1 100%;
+  }
+
+  .plannerDayHead {
+    min-height: 40px;
+    padding: 4px 4px 4px 10px;
+    border-radius: 10px;
+  }
+
+  .plannerDayToday .plannerDayHead {
+    background: var(--week-soft);
+  }
+
+  .plannerDayHead h2 {
+    font-size: var(--text-body);
+  }
+
+  .plannerToday {
+    font-size: var(--text-label);
+  }
+
+  .plannerAdd {
+    width: 28px;
+    min-height: 28px;
+    padding: 0;
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  .plannerDay .plannerMeals {
+    gap: 8px;
+  }
+}
+
+/* Add a Meal: the Meal Templates under their Meal Type's small caps heading,
+   each a tappable row with its name, hour and slot count over its pills,
+   then Start from scratch as a card of its own. */
+.mealStartGroup {
+  margin: 4px 0 -4px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mealStartList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mealStartOption {
+  --button-bg: var(--color-inset);
+  --button-line: transparent;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.mealStartOptionText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mealStartTemplateHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.mealStartTemplateHead > strong {
+  font-weight: 600;
+}
+
+.mealStartTemplateMeta {
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.mealStartPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+:global(.form-cards) > .mealStartScratch {
+  --button-bg: var(--color-surface);
+  --button-line: var(--color-border);
+  padding: 16px;
+  border-radius: 16px;
+}
+
+.mealStartScratch .mealStartOptionText {
+  gap: 2px;
+}
+
+.mealStartScratchIcon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--week-soft);
+  color: var(--week-ink);
+}
+
+/* On phone "Fill empty slots" sits beside the title; from 768px at the end
+   of the title row, beside the week's dates. */
+.plannerTitle {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plannerFill {
+  flex: none;
+  padding: 0 14px;
+  font-size: var(--text-body);
+}
+
+.plannerFill svg {
+  color: var(--week-accent, var(--color-accent));
+}
+
+.plannerFill:disabled svg {
+  color: inherit;
+}
+
+/* What the last fill did, with Undo, above the bottom menu on phone and in
+   the corner on desktop. */
+.fillToast {
+  position: fixed;
+  right: var(--space);
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  left: var(--space);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 16px;
+  background: var(--color-ink);
+  color: var(--color-surface);
+  box-shadow: 0 12px 32px var(--color-dialog-shadow);
+}
+
+.fillToastIcon {
+  flex: none;
+  color: var(--color-toast-green);
+}
+
+.fillToastText {
+  flex: 1;
+  font-size: var(--text-item);
+  font-weight: 500;
+}
+
+.fillToastUndo,
+.fillToastClose {
+  --button-bg: transparent;
+  --button-line: transparent;
+  flex: none;
+  padding: 0 12px;
+}
+
+.fillToastUndo {
+  --button-ink: var(--color-toast-green);
+  font-weight: 700;
+}
+
+.fillToastClose {
+  --button-ink: var(--color-control-off);
+  width: 44px;
+  padding: 0;
+}
+
+.fillToastUndo:hover:not(:disabled),
+.fillToastClose:hover {
+  background: color-mix(in srgb, var(--color-surface) 12%, transparent);
+}
+
+@media (min-width: 768px) {
+  .plannerTitle {
+    display: contents;
+  }
+
+  .plannerFill {
+    order: 10;
+    min-height: 40px;
+    margin-left: auto;
+  }
+
+  .fillToast {
+    right: auto;
+    bottom: 24px;
+    left: 24px;
+    width: 440px;
+  }
+}

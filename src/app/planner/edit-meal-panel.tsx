@@ -34,6 +34,7 @@ import {
 import { placeIn } from "./portions-shortfall";
 import { useAskWhichMeals } from "./series-scope-sheet";
 import { SlotPickerBody, slotPickerHeading, startScreen, type SlotPickerScreen } from "./slot-picker";
+import formStyles from "./meal-form.module.css";
 
 // Edit Meal in the side panel, on a Planned Meal. Its Meal Type is shown but
 // never changes. Closing it without saving discards the changes quietly.
@@ -167,7 +168,7 @@ export function EditMealPanelView({
         />
       )}
       {/* The same element either way, so the form isn't mounted again. */}
-      <div className="meal-panel-content" hidden={addingSlot !== null || pickedSlot !== undefined}>
+      <div className={formStyles.mealPanelContent} hidden={addingSlot !== null || pickedSlot !== undefined}>
         {mealFormAndDelete}
       </div>
     </SidePanel>
@@ -287,7 +288,7 @@ function EditMealForm({
 function DeleteMealCard({ meal, label, onDeleted }: { meal: PlannerMeal; label: string; onDeleted: () => void }) {
   const [deleting, setDeleting] = useState(false);
   return (
-    <section className="card meal-panel-delete">
+    <section className={`card ${formStyles.mealPanelDelete}`}>
       <h3>{t("planner.panel.delete")}</h3>
       <p>{t("planner.panel.deleteBody")}</p>
       <button type="button" className="button-danger" onClick={() => setDeleting(true)}>

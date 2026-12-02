@@ -43,7 +43,7 @@ describe("the week tabs", () => {
 });
 
 describe("the week bar", () => {
-  const label = (html: string) => /<p class="planner-week-label">(.*?)<\/p>/.exec(html)![1];
+  const label = (html: string) => /<p class="plannerWeekLabel">(.*?)<\/p>/.exec(html)![1];
 
   it("names this week and its dates", () => {
     expect(label(render())).toBe("This week · 26 Oct–1 Nov");
@@ -55,7 +55,7 @@ describe("the week bar", () => {
 });
 
 describe("the day strip on phone", () => {
-  const strip = (html: string) => /<nav [^>]*class="planner-strip"[^>]*>(.*?)<\/nav>/.exec(html)![1]!;
+  const strip = (html: string) => /<nav [^>]*class="plannerStrip"[^>]*>(.*?)<\/nav>/.exec(html)![1]!;
   const days = (html: string) => [...strip(html).matchAll(/<a ([^>]*)>(.*?)<\/a>/g)];
 
   it("shows each weekday of the week shown and its date", () => {
@@ -108,7 +108,7 @@ describe("each day", () => {
   it("says Today on today only", () => {
     const html = render();
     expect(day(html, "2026-10-29")[0]).toMatch(/aria-current="date"/);
-    expect(heading(html, "2026-10-29")).toContain('<span class="planner-today">Today</span>');
+    expect(heading(html, "2026-10-29")).toContain('<span class="plannerToday">Today</span>');
     expect(day(html, "2026-10-30")[0]).not.toMatch(/aria-current/);
     expect(heading(html, "2026-10-30")).not.toContain("Today");
   });
@@ -121,12 +121,12 @@ describe("each day", () => {
   });
 
   it("says No Meals yet when it has none", () => {
-    expect(day(render(), "2026-10-29")[1]).toContain('<p class="planner-empty">No Meals yet</p>');
+    expect(day(render(), "2026-10-29")[1]).toContain('<p class="plannerEmpty">No Meals yet</p>');
   });
 });
 
 describe("the Earlier this week row on phone", () => {
-  const row = (html: string) => /<button [^>]*class="planner-earlier[^"]*"[^>]*>(.*?)<\/button>/.exec(html);
+  const row = (html: string) => /<button [^>]*class="plannerEarlier[^"]*"[^>]*>(.*?)<\/button>/.exec(html);
 
   it("names the days before today", () => {
     expect(markupText(/<strong>(.*?)<\/strong>/.exec(row(render())![1]!)![1]!)).toBe("Earlier this week · Mon 26 to Wed 28");
@@ -138,7 +138,7 @@ describe("the Earlier this week row on phone", () => {
   });
 
   const counts = (html: string) => markupText(row(html)![1]!.replace(/<strong>.*?<\/strong>/, ""));
-  const unconfirmed = (html: string) => /<span class="planner-earlier-unconfirmed">(.*?)<\/span>/.exec(row(html)![1]!);
+  const unconfirmed = (html: string) => /<span class="plannerEarlierUnconfirmed">(.*?)<\/span>/.exec(row(html)![1]!);
 
   it("counts the Meals on those days, and only those", () => {
     const meals = [
@@ -166,9 +166,9 @@ describe("the Earlier this week row on phone", () => {
   it("starts folded, folding away those days on phone only", () => {
     const html = render();
     expect(row(html)![0]).toContain('aria-expanded="false"');
-    expect(row(html)![0]).toContain('class="planner-earlier phone-only"');
+    expect(row(html)![0]).toContain('class="plannerEarlier phone-only"');
     const folded = [...html.matchAll(/<section id="planner-day-([^"]*)" class="([^"]*)"/g)]
-      .filter((found) => found[2]!.split(" ").includes("planner-day-folded"))
+      .filter((found) => found[2]!.split(" ").includes("plannerDayFolded"))
       .map((found) => found[1]);
     expect(folded).toEqual(["2026-10-26", "2026-10-27", "2026-10-28"]);
   });
@@ -206,8 +206,8 @@ describe("the Meal panel", () => {
   });
 
   it("takes the week's accent", () => {
-    expect(renderAdd("2026-10-30", "this")).not.toMatch(/side-panel[^"]*meal-panel-next/);
-    expect(renderEdit("next")).toMatch(/class="side-panel[^"]*meal-panel-next/);
+    expect(renderAdd("2026-10-30", "this")).not.toMatch(/side-panel[^"]*mealPanelNext/);
+    expect(renderEdit("next")).toMatch(/class="side-panel[^"]*mealPanelNext/);
   });
 
   it("can be closed by its close button or by Cancel", () => {
@@ -219,8 +219,8 @@ describe("the Meal panel", () => {
 
   it("ends Edit Meal with a Delete card, and New Meal without one", () => {
     const edit = renderEdit("this");
-    expect(markupText(/<section class="card meal-panel-delete">(.*?)<\/section>/.exec(edit)![1]!)).toMatch(/^Delete .*Delete this Meal$/);
-    expect(renderAdd("2026-10-30", "this")).not.toContain("meal-panel-delete");
+    expect(markupText(/<section class="card mealPanelDelete">(.*?)<\/section>/.exec(edit)![1]!)).toMatch(/^Delete .*Delete this Meal$/);
+    expect(renderAdd("2026-10-30", "this")).not.toContain("mealPanelDelete");
   });
 
   it("names its main button for what it does", () => {
@@ -285,7 +285,7 @@ describe("Add a Meal", () => {
 
   describe("its first screen", () => {
     const groups = (html: string) =>
-      [...html.matchAll(/<h4 class="meal-start-group">(.*?)<\/h4>\s*<ul[^>]*>(.*?)<\/ul>/gs)].map((group) => [
+      [...html.matchAll(/<h4 class="mealStartGroup">(.*?)<\/h4>\s*<ul[^>]*>(.*?)<\/ul>/gs)].map((group) => [
         markupText(group[1]!),
         [...group[2]!.matchAll(/<li>(.*?)<\/li>/gs)].map((row) => markupText(row[1]!)),
       ]);
@@ -354,7 +354,7 @@ describe("Add a Meal", () => {
 
     it("has the template's slots, all empty and in order, saying so", () => {
       const html = fromFamilyLunch();
-      const rows = [...html.matchAll(/<li class="slot-row[^"]*"[^>]*>(.*?)<\/li>/gs)].map((row) => markupText(row[1]!));
+      const rows = [...html.matchAll(/<li class="slotRow[^"]*"[^>]*>(.*?)<\/li>/gs)].map((row) => markupText(row[1]!));
       expect(rows).toEqual(["Main Dish Not chosen yet", "Side Dish Not chosen yet"]);
       expect(sent(html, "slotFood")).toEqual(["", ""]);
       expect(sent(html, "slotCategoryId")).toEqual(["main", "side"]);
@@ -389,7 +389,7 @@ describe("Add a Meal", () => {
     const html = renderView("scratch", { addingSlot: { screen: { kind: "food" }, deliver: () => {} } });
     expect(title(html)).toBe("Add a slot");
     expect(html).toMatch(/<button [^>]*>.*?Back to New Meal<\/button>/s);
-    expect(html).toMatch(/meal-panel-content" hidden/);
+    expect(html).toMatch(/mealPanelContent" hidden/);
     expect(html).toContain('name="hour"');
   });
 });

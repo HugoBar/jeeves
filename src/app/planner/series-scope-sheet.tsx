@@ -5,6 +5,7 @@ import type { SeriesScope, Weekday } from "@/core/meal-series";
 import { formatMealDate, formatRepeats, pluralName, t } from "@/strings";
 import { LockIcon } from "../form-error";
 import { Sheet } from "../sheet";
+import styles from "./series-scope-sheet.module.css";
 
 const SCOPES: readonly SeriesScope[] = ["this", "following"];
 
@@ -32,6 +33,7 @@ export function SeriesScopeSheet({
   const date = formatMealDate(meal.date);
   return (
     <Sheet
+      className={styles.seriesScopeSheet}
       eyebrow={
         <>
           <RepeatIcon />
@@ -42,10 +44,10 @@ export function SeriesScopeSheet({
       busy={pending}
       onClose={onClose}
     >
-      <fieldset className={`series-scopes series-scopes-${kind}`} disabled={pending}>
+      <fieldset className={kind === "delete" ? `${styles.seriesScopes} ${styles.seriesScopesDelete}` : styles.seriesScopes} disabled={pending}>
         <legend className="visually-hidden">{t(`planner.${kind}Repeat.options`)}</legend>
         {SCOPES.map((option) => (
-          <label key={option} className="series-scope">
+          <label key={option} className={styles.seriesScope}>
             <input
               type="radio"
               name={radioGroup}
@@ -53,14 +55,14 @@ export function SeriesScopeSheet({
               checked={scope === option}
               onChange={() => setScope(option)}
             />
-            <span className="series-scope-text">
-              <span className="series-scope-name">{t(`planner.repeatScope.${option}`)}</span>
-              <span className="series-scope-hint">{t(`planner.${kind}Repeat.${option}Hint`, { date, name: label })}</span>
+            <span className={styles.seriesScopeText}>
+              <span className={styles.seriesScopeName}>{t(`planner.repeatScope.${option}`)}</span>
+              <span className={styles.seriesScopeHint}>{t(`planner.${kind}Repeat.${option}Hint`, { date, name: label })}</span>
             </span>
           </label>
         ))}
       </fieldset>
-      <p className="series-scope-note">
+      <p className={styles.seriesScopeNote}>
         <LockIcon />
         {t("planner.repeatScope.unchanged")}
       </p>

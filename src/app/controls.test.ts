@@ -61,10 +61,10 @@ describe("on phone", () => {
       const values = /padding: ([^;]+);/.exec(declarations)?.[1]?.split(" ") ?? [];
       return px(values[1] ?? values[0]);
     };
-    const page = sidePadding(rule("\\.app-main:has\\(\\.planner\\)"));
-    const bar = rule("\\.planner-week-bar");
+    const page = sidePadding(rule(":global\\(\\.app-main\\):has\\(\\.planner\\)"));
+    const bar = rule("\\.plannerWeekBar");
     const barBorder = px(/border: (\d+px)/.exec(bar)?.[1]);
-    const strip = rule("\\.planner-strip");
+    const strip = rule("\\.plannerStrip");
     const reachIntoBar = -px(/margin: 0 (-?\d+px);/.exec(strip)?.[1] ?? "0px");
     const gap = px(/gap: (\d+px);/.exec(strip)?.[1]);
 
