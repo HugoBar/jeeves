@@ -8,6 +8,7 @@ import { formatPacks, formatQuantityError, formatRestockSubmit, formatRestockTic
 import { useFieldErrors } from "../form-error";
 import { Sheet } from "../sheet";
 import { restockTickedItemsAction } from "./actions";
+import styles from "./restock-ticked.module.css";
 
 // "Restock ticked items", under the list, and the sheet it opens. `ticked`
 // are the ticked items, at least one. The sheet keeps the items it opened
@@ -16,7 +17,7 @@ export function RestockTicked({ ticked }: { ticked: ShoppingListItem[] }) {
   const [opened, setOpened] = useState<ShoppingListItem[] | null>(null);
   return (
     <>
-      <button type="button" className="button-primary shopping-restock" onClick={() => setOpened(ticked)}>
+      <button type="button" className={`button-primary ${styles.shoppingRestock}`} onClick={() => setOpened(ticked)}>
         {formatRestockTicked(ticked.length)}
       </button>
       {opened && <RestockTickedSheet items={opened} onClose={() => setOpened(null)} />}
@@ -54,16 +55,16 @@ function RestockTickedSheet({ items, onClose }: { items: ShoppingListItem[]; onC
   const title = formatRestockTicked(items.length);
   return (
     <Sheet eyebrow={t("shopping.title")} title={title} busy={pending} onClose={onClose}>
-      <form className="restock-form" onSubmit={submit}>
+      <form className={styles.restockForm} onSubmit={submit}>
         <p className="sheet-body">{t("shopping.restockBody")}</p>
         {items.map((item) => {
           const { name, defaultUnit } = item.product;
           const packs = packNote(item);
           return (
-            <div key={item.id} className="restock-item">
+            <div key={item.id} className={styles.restockItem}>
               <label>
-                <span className="restock-item-name">{name}</span>
-                <span className="restock-item-amount">
+                <span className={styles.restockItemName}>{name}</span>
+                <span className={styles.restockItemAmount}>
                   <input
                     inputMode="decimal"
                     autoComplete="off"
@@ -86,8 +87,8 @@ function RestockTickedSheet({ items, onClose }: { items: ShoppingListItem[]; onC
                     }}
                     {...invalid(item.id)}
                   />
-                  <span className="restock-item-unit">{t(`unit.${defaultUnit}`)}</span>
-                  {packs && <span className="restock-item-packs">{packs}</span>}
+                  <span className={styles.restockItemUnit}>{t(`unit.${defaultUnit}`)}</span>
+                  {packs && <span className={styles.restockItemPacks}>{packs}</span>}
                 </span>
               </label>
               {messages(item.id)}

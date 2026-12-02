@@ -44,6 +44,7 @@ import {
 import { AddByHand, type HandAddProduct } from "./add-by-hand";
 import { ChooseDates, datesLabel } from "./choose-dates";
 import { RestockTicked } from "./restock-ticked";
+import styles from "./shopping-list.module.css";
 
 // "Today" is the date in the viewer's time zone (spec "Platform"), which
 // decides the Planner's current week and which Meals are Unconfirmed.
@@ -112,17 +113,17 @@ export function ShoppingListView({
   const ticked = shown.filter((item) => item.ticked);
   return (
     <section className="page-wide">
-      <h1 className="shopping-title">{t("shopping.title")}</h1>
+      <h1 className={styles.shoppingTitle}>{t("shopping.title")}</h1>
       {uncertainty && uncertainty.unconfirmed > 0 && <UncertainBanner unconfirmed={uncertainty.unconfirmed} />}
-      <div className="shopping-columns">
+      <div className={styles.shoppingColumns}>
         <FromShortfalls
           today={today}
           shortfalls={shortfalls}
           unknownNeeds={unknownNeeds}
           shortfallProducts={shortfallProducts}
         />
-        <div className="card shopping-items">
-          {items.length > 0 && <h2 className="shopping-count">{formatShoppingCount(items.length)}</h2>}
+        <div className={`card ${styles.shoppingItems}`}>
+          {items.length > 0 && <h2 className={styles.shoppingCount}>{formatShoppingCount(items.length)}</h2>}
           <AddByHand
             products={products}
             items={items}
@@ -132,12 +133,12 @@ export function ShoppingListView({
           />
           {items.length > 0 && <TickAll ticked={ticked.length} total={shown.length} onTick={setAllTicked} />}
           {items.length === 0 ? (
-            <div className="shopping-empty">
+            <div className={styles.shoppingEmpty}>
               <strong>{t("shopping.empty")}</strong>
               <p>{t("shopping.emptyHint")}</p>
             </div>
           ) : (
-            <ul className="list shopping-list">
+            <ul className={`list ${styles.shoppingList}`}>
               {shown.map((item) => {
                 const isFresh = fresh?.id === item.id;
                 // A new key replays the highlight when the same item changes again.
@@ -164,7 +165,7 @@ export function ShoppingListView({
 // and Generate again catches the list up once they are.
 function UncertainBanner({ unconfirmed }: { unconfirmed: number }) {
   return (
-    <div className="banner shopping-uncertain">
+    <div className={`banner ${styles.shoppingUncertain}`}>
       <WarningIcon />
       <p>
         <strong>{t("shopping.uncertainTitle")}</strong>{" "}
@@ -190,11 +191,11 @@ function TickAll({ ticked, total, onTick }: { ticked: number; total: number; onT
     if (box.current) box.current.indeterminate = some;
   }, [some]);
   return (
-    <label className="shopping-tick-all">
+    <label className={styles.shoppingTickAll}>
       <input
         ref={box}
         type="checkbox"
-        className="shopping-item-tick"
+        className={styles.shoppingItemTick}
         checked={ticked === total}
         onChange={() => {
           const next = ticked < total;
@@ -232,16 +233,16 @@ function ShoppingItemRow({ item, fresh, uncertain }: { item: ShoppingListItem; f
   const remove = () => removeShoppingListItemAction(item.id);
   const classes = [
     "list-row",
-    "shopping-item",
-    ticked && "shopping-item-ticked",
-    editing && "shopping-item-editing",
-    fresh && "shopping-item-fresh",
+    styles.shoppingItem,
+    ticked && styles.shoppingItemTicked,
+    editing && styles.shoppingItemEditing,
+    fresh && styles.shoppingItemFresh,
   ];
   return (
     <li className={classes.filter(Boolean).join(" ")}>
       <input
         type="checkbox"
-        className="shopping-item-tick"
+        className={styles.shoppingItemTick}
         aria-label={t("shopping.tick", { name })}
         checked={ticked}
         onChange={(event) => {
@@ -254,11 +255,11 @@ function ShoppingItemRow({ item, fresh, uncertain }: { item: ShoppingListItem; f
         }}
       />
       <div className="list-row-text">
-        <span className="shopping-item-head">
-          <Link href={productHref(item.product.id, "shopping-list")} className="list-row-title shopping-item-name">
+        <span className={styles.shoppingItemHead}>
+          <Link href={productHref(item.product.id, "shopping-list")} className={`list-row-title ${styles.shoppingItemName}`}>
             {name}
           </Link>
-          {uncertain && <span className="shopping-uncertain-pill">{t("shopping.uncertain")}</span>}
+          {uncertain && <span className={styles.shoppingUncertainPill}>{t("shopping.uncertain")}</span>}
         </span>
         {ticked ? (
           <ShoppingAmount item={item} />
@@ -267,7 +268,7 @@ function ShoppingItemRow({ item, fresh, uncertain }: { item: ShoppingListItem; f
         ) : (
           <button
             type="button"
-            className="shopping-amount-button"
+            className={styles.shoppingAmountButton}
             aria-label={t("shopping.changeAmount", { name })}
             onClick={() => setEditing(true)}
           >
@@ -278,13 +279,13 @@ function ShoppingItemRow({ item, fresh, uncertain }: { item: ShoppingListItem; f
       </div>
       {editing && !ticked ? (
         // Leaving the number sets what was typed before it closes.
-        <button type="button" className="button-primary shopping-item-done" onClick={closeEditor}>
+        <button type="button" className={`button-primary ${styles.shoppingItemDone}`} onClick={closeEditor}>
           {t("shopping.amountDone")}
         </button>
       ) : (
         <button
           type="button"
-          className="shopping-item-remove"
+          className={styles.shoppingItemRemove}
           aria-label={t("shopping.remove", { name })}
           disabled={removing}
           onClick={() => (ticked ? setAsking(true) : startRemoving(remove))}
@@ -318,7 +319,7 @@ function ShoppingAmount({ item }: { item: ShoppingListItem }) {
   const amount = formatQuantity(quantity, product.defaultUnit);
   const { packSize } = product;
   return (
-    <span className="shopping-amount">
+    <span className={styles.shoppingAmount}>
       {packSize ? (
         <>
           <strong>{formatPacks(packsCovering(quantity, packSize.amount), packSize.name)}</strong>{" "}
@@ -406,14 +407,14 @@ function AmountEditor({
   const shown = draft ?? asText(quantity);
   return (
     <div
-      className="amount-editor"
+      className={styles.amountEditor}
       onKeyDown={(event) => {
         if (event.key === "Escape") onClose();
       }}
     >
-      <form className="amount-stepper" onSubmit={submit}>
+      <form className={styles.amountStepper} onSubmit={submit}>
         <button type="button" aria-label={t("shopping.less", { name })} disabled={!less} onClick={less ?? undefined}>
-          <span className="amount-step">
+          <span className={styles.amountStep}>
             <StepIcon step="less" />
           </span>
         </button>
@@ -430,15 +431,15 @@ function AmountEditor({
           {...invalid("amount")}
         />
         <button type="button" aria-label={t("shopping.more", { name })} disabled={!more} onClick={more ?? undefined}>
-          <span className="amount-step">
+          <span className={styles.amountStep}>
             <StepIcon step="more" />
           </span>
         </button>
-        <span className="amount-stepper-unit">
+        <span className={styles.amountStepperUnit}>
           {packSize ? formatPackName(shown.trim() === "1" ? 1 : 2, packSize.name) : t(`unit.${defaultUnit}`)}
         </span>
         {packSize && quantity !== null && (
-          <span className="shopping-amount">
+          <span className={styles.shoppingAmount}>
             {t("shopping.amountBesidePacks", { quantity: formatQuantity(quantity, defaultUnit) })}
           </span>
         )}
@@ -483,9 +484,9 @@ function FromShortfalls({
     .map(({ id, name, defaultUnit }) => `${name} ${formatQuantity(earlier.get(id)!, defaultUnit)}`)
     .join(", ");
   return (
-    <div className="card shopping-generate">
+    <div className={`card ${styles.shoppingGenerate}`}>
       <h2>{t("shopping.fromShortfalls")}</h2>
-      <button type="button" className="shopping-dates" disabled={!today} onClick={() => setChoosing(true)}>
+      <button type="button" className={styles.shoppingDates} disabled={!today} onClick={() => setChoosing(true)}>
         {datesLabel(current, today)}
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
           <path d="M9 6l6 6-6 6" />
@@ -518,7 +519,7 @@ function FromShortfalls({
       </button>
       {tooLarge && <FormError>{t("shopping.generateTooLarge", { products: formatList(tooLarge) })}</FormError>}
       <p>{t("shopping.generateKeeps")}</p>
-      {named && <p className="shopping-earlier">{t("shopping.earlierShort", { products: named })}</p>}
+      {named && <p className={styles.shoppingEarlier}>{t("shopping.earlierShort", { products: named })}</p>}
     </div>
   );
 }

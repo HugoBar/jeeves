@@ -55,8 +55,8 @@ describe("ticking a Shopping List item", () => {
   it("strikes a ticked item's name through, and not an unticked one's", () => {
     show([beef, spinach]);
 
-    expect(row("Ground beef")?.classList).toContain("shopping-item-ticked");
-    expect(row("Spinach")?.classList).not.toContain("shopping-item-ticked");
+    expect(row("Ground beef")?.classList).toContain("shoppingItemTicked");
+    expect(row("Spinach")?.classList).not.toContain("shoppingItemTicked");
   });
 
   it("ticks an item as bought", async () => {
@@ -83,7 +83,7 @@ describe("ticking a Shopping List item", () => {
 });
 
 describe("ticking every item", () => {
-  const tickAll = () => page.container.querySelector<HTMLInputElement>(".shopping-tick-all input");
+  const tickAll = () => page.container.querySelector<HTMLInputElement>(".shoppingTickAll input");
 
   it("isn't there with nothing on the list", () => {
     show([]);
@@ -94,8 +94,8 @@ describe("ticking every item", () => {
   it("sits under the field for adding by hand, named Tick all", () => {
     show([spinach]);
 
-    expect(elementText(page.container.querySelector(".shopping-tick-all"))).toBe("Tick all");
-    expect(page.container.querySelector(".hand-add + .shopping-tick-all")).not.toBeNull();
+    expect(elementText(page.container.querySelector(".shoppingTickAll"))).toBe("Tick all");
+    expect(page.container.querySelector(".handAdd + .shoppingTickAll")).not.toBeNull();
   });
 
   it("is empty with nothing ticked, and ticks every item", async () => {

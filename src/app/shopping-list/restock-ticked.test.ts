@@ -94,9 +94,9 @@ describe("Restock ticked items", () => {
 
     expect(field("Ground beef")?.value).toBe("500");
     expect(field("Whole milk")?.value).toBe("2000");
-    const milkRow = field("Whole milk")?.closest(".restock-item");
-    expect(elementText(milkRow?.querySelector(".restock-item-unit"))).toBe("ml");
-    expect(elementText(milkRow?.querySelector(".restock-item-packs"))).toBe("2 cartons");
+    const milkRow = field("Whole milk")?.closest(".restockItem");
+    expect(elementText(milkRow?.querySelector(".restockItemUnit"))).toBe("ml");
+    expect(elementText(milkRow?.querySelector(".restockItemPacks"))).toBe("2 cartons");
   });
 
   it("starts at the amount without a Pack Size, and empty without an amount", async () => {
@@ -129,7 +129,7 @@ describe("Restock ticked items", () => {
 
     await press(button("Restock 2 items", dialog()));
 
-    expect(elementText(field("Cod")?.closest(".restock-item"))).toContain("Enter an amount above 0.");
+    expect(elementText(field("Cod")?.closest(".restockItem"))).toContain("Enter an amount above 0.");
     expect(field("Cod")?.getAttribute("aria-invalid")).toBe("true");
     expect(field("Ground beef")?.hasAttribute("aria-invalid")).toBe(false);
   });

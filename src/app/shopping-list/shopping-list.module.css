@@ -1,0 +1,381 @@
+/* The Shopping List: From Shortfalls above the list on phone, right of it
+   from 768px. */
+.shoppingTitle {
+  margin: 0 0 14px;
+}
+
+.shoppingColumns {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.shoppingGenerate {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.shoppingGenerate p {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+/* What earlier Meals are short of: it changes with the dates, so it reads
+   darker and bolder than the fixed line above it. */
+.shoppingGenerate .shoppingEarlier {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+/* The dates Generate works over, which opens Choose dates. */
+.shoppingDates {
+  --button-bg: var(--color-inset);
+  --button-line: var(--color-line-field);
+  justify-content: space-between;
+  min-height: 48px;
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+.shoppingDates svg {
+  flex: none;
+  color: var(--color-ink-muted);
+}
+
+.shoppingGenerate :global(.button-primary) {
+  min-height: 48px;
+}
+
+.shoppingItems {
+  display: flex;
+  flex-direction: column;
+}
+
+.shoppingEmpty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 28px 0;
+  text-align: center;
+}
+
+.shoppingEmpty strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.shoppingEmpty p {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+/* "5 items", over the list. */
+.shoppingCount {
+  margin: 0 0 4px;
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+/* The list's rows sit straight in the card. */
+.shoppingList {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.shoppingItem {
+  min-height: 68px;
+  padding: 10px 0;
+}
+
+.shoppingItemName {
+  color: inherit;
+  text-decoration: none;
+}
+
+.shoppingItemName:hover {
+  text-decoration: underline;
+}
+
+/* Stock uncertain: the banner under the title, and the pill beside a
+   flagged item's name. */
+.shoppingUncertain {
+  margin-bottom: 14px;
+}
+
+.shoppingUncertain p {
+  line-height: 1.6;
+}
+
+.shoppingUncertain strong {
+  font-weight: 700;
+}
+
+.shoppingUncertain a {
+  color: inherit;
+  font-weight: 700;
+}
+
+.shoppingItemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.shoppingUncertainPill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--color-warning);
+  color: var(--color-warning-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* "2 bags" stands out from "(1,000 g)". */
+.shoppingAmount {
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.shoppingAmount strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+/* An unticked item's amount, tapped to set it: it reads as the amount, with
+   a dotted underline to show it can be changed. */
+.shoppingAmountButton {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-ink-muted);
+  min-height: 44px;
+  padding: 0;
+  font-size: var(--text-meta);
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+/* Setting the amount: the row opens, tinted and outlined, as the board has
+   it. − and + are round, with the number underlined between them, then its
+   unit and the amount it comes to. Done takes the place of ✕. */
+.shoppingList > .shoppingItemEditing {
+  margin: 4px -8px;
+  padding: 8px;
+  border-top-color: transparent;
+  border-radius: 14px;
+  background: var(--color-open-row);
+  box-shadow: inset 0 0 0 1px var(--color-open-row-border);
+}
+
+.shoppingList > .shoppingItemEditing + li {
+  border-top-color: transparent;
+}
+
+.shoppingItemEditing .shoppingItemTick {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+.shoppingItemDone {
+  flex: none;
+  align-self: flex-end;
+  padding: 0 12px;
+  font-size: var(--text-meta);
+}
+
+.amountEditor {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.amountStepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
+
+/* A 44 px target round a 28 px circle. */
+.amountStepper button {
+  --button-bg: transparent;
+  --button-line: transparent;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0 -8px;
+  padding: 0;
+}
+
+.amountStepper button:hover:not(:disabled) {
+  background: transparent;
+}
+
+.amountStep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.amountStepper button:hover:not(:disabled) .amountStep {
+  background: var(--color-inset);
+}
+
+.amountStepper button:disabled .amountStep {
+  border-color: var(--color-line-disabled);
+  color: var(--color-control-off);
+}
+
+.amountStepper input:not([type="checkbox"]) {
+  width: 36px;
+  height: 32px;
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1.5px solid var(--color-link);
+  border-radius: 0;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.amountStepper input:not([type="checkbox"]):focus-visible {
+  outline: 0;
+  border-bottom-width: 2px;
+}
+
+.amountStepper input[aria-invalid="true"] {
+  border-bottom-color: var(--color-danger);
+}
+
+.amountStepperUnit {
+  margin-left: 4px;
+  color: var(--color-ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.amountStepper .shoppingAmount {
+  margin-left: 4px;
+}
+
+@media (min-width: 768px) {
+  .shoppingItemDone {
+    min-height: 32px;
+  }
+
+  .amountStepper button {
+    width: 32px;
+    height: 32px;
+    margin: 0 -4px;
+  }
+
+  .amountStep {
+    width: 24px;
+    height: 24px;
+  }
+
+  .amountStepper input:not([type="checkbox"]) {
+    height: 28px;
+  }
+}
+
+.shoppingItemRemove {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-ink-muted);
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+
+/* The tick: bought. A ticked item's name is struck through. */
+.shoppingItemTick {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.shoppingItemTicked .shoppingItemName {
+  text-decoration: line-through;
+}
+
+/* "Tick all", under the field for adding by hand. Its box and text line up
+   with the items' boxes and names. Inside the card, to win over the label
+   rule for checkboxes. */
+.shoppingItems .shoppingTickAll {
+  gap: 12px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--color-line-soft);
+  color: var(--color-ink-soft);
+  font-size: var(--text-meta);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* An item just added or changed by hand: an accent outline that fades. */
+.shoppingItemFresh {
+  border-radius: 12px;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shoppingItemFresh {
+    animation: freshFade 2.4s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shoppingItemFresh {
+    outline-color: var(--color-open-row-border);
+  }
+}
+
+@keyframes freshFade {
+  from {
+    outline-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+}
+
+@media (min-width: 768px) {
+  .shoppingTitle {
+    margin-bottom: var(--space);
+    font-size: 30px;
+  }
+
+  /* Row 2 takes whatever height the list needs beyond From Shortfalls, so
+     Restock ticked items sits right under it. */
+  .shoppingColumns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 20px;
+  }
+
+  .shoppingGenerate {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .shoppingItems {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+}

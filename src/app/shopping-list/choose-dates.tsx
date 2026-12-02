@@ -13,6 +13,7 @@ import {
 import { formatDateRange, formatMealDate, t } from "@/strings";
 import { FormError } from "../form-error";
 import { Sheet } from "../sheet";
+import styles from "./choose-dates.module.css";
 
 // What the dates button shows: "Next week · 16–22 Nov", or the dates alone
 // for dates of your own. Before the viewer's date is known, only the preset.
@@ -48,10 +49,10 @@ export function ChooseDates({
 
   return (
     <Sheet eyebrow={t("shopping.fromShortfalls")} title={t("shopping.chooseDates")} onClose={onClose}>
-      <fieldset className="dates-presets">
+      <fieldset className={styles.datesPresets}>
         <legend className="visually-hidden">{t("shopping.chooseDates")}</legend>
         {GENERATE_PRESETS.map((preset) => (
-          <label key={preset} className="dates-preset">
+          <label key={preset} className={styles.datesPreset}>
             <input
               type="radio"
               name="preset"
@@ -59,12 +60,12 @@ export function ChooseDates({
               checked={draft.preset === preset}
               onChange={() => setDraft({ preset })}
             />
-            <span className="dates-preset-name">{t(`shopping.${preset}`)}</span>
-            <span className="dates-preset-dates">{formatDateRange(presets[preset].from, presets[preset].to)}</span>
+            <span className={styles.datesPresetName}>{t(`shopping.${preset}`)}</span>
+            <span className={styles.datesPresetDates}>{formatDateRange(presets[preset].from, presets[preset].to)}</span>
           </label>
         ))}
       </fieldset>
-      <div className="dates-fields">
+      <div className={styles.datesFields}>
         <DayField name="from" label={t("shopping.datesFrom")} days={days} value={range.from} invalid={!valid} onChange={(from) => edit({ from })} />
         <DayField name="to" label={t("shopping.datesTo")} days={days} value={range.to} invalid={!valid} onChange={(to) => edit({ to })} />
       </div>
@@ -99,7 +100,7 @@ function DayField({
   onChange: (day: string) => void;
 }) {
   return (
-    <label className="dates-field">
+    <label className={styles.datesField}>
       {label}
       <select name={name} value={value} aria-invalid={invalid || undefined} onChange={(event) => onChange(event.target.value)}>
         {days.map((day) => (
