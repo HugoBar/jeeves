@@ -1,0 +1,315 @@
+/* A Meal on its day: "LUNCH · 12:30" over its name, its status, its slots,
+   then + Slot and Confirm at its foot. */
+.mealCard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+}
+
+.mealCardUnconfirmed {
+  border-color: var(--color-warning-line);
+  background: var(--color-warning-card);
+}
+
+.mealCardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.mealCardTitle {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+
+.mealCardEyebrow {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mealCardName {
+  margin: 0;
+  font-size: var(--text-section);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* A Meal Series' Meal: "↻ Repeats Mon to Fri", under its name. */
+.mealCardRepeats {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.mealCardRepeats svg {
+  flex: none;
+}
+
+.mealCardSkipped .mealCardName {
+  color: var(--color-ink-muted);
+  text-decoration: line-through;
+}
+
+/* A Meal's status: an icon and text, never a pill. */
+.mealStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+
+.mealStatus svg {
+  flex: none;
+}
+
+.mealStatusConfirmed,
+.mealStatusConfirmedUntracked {
+  color: var(--color-confirmed);
+}
+
+.mealStatusUnconfirmed,
+.mealStatusUnconfirmedUntracked {
+  color: var(--color-warning-ink);
+}
+
+/* Reopen, small, on a Confirmed or Skipped Meal: beside its status on
+   phone, at the row's right end when it wraps. */
+.mealCardReopen {
+  margin-left: auto;
+  padding: 0 14px;
+  font-size: var(--text-meta);
+  font-weight: 500;
+}
+
+/* + Slot, then Confirm taking the rest of the row. On Needs confirmation:
+   Confirm as planned, Edit and Skip. */
+.mealCardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.mealCardAdd {
+  flex: 0 1 35%;
+  white-space: nowrap;
+}
+
+.mealCardFoot > .mealCardConfirm {
+  flex: 1 1 auto;
+}
+
+/* On desktop a slot is added from the Meal menu, so + Slot goes, and a foot
+   left with nothing in it goes too. */
+@media (min-width: 768px) {
+  .mealCardAdd,
+  .mealCardFoot:not(:has(> :not(.mealCardAdd))) {
+    display: none;
+  }
+}
+
+.mealCardConfirm:global(.button-warning) {
+  font-size: var(--text-body);
+}
+
+@media (min-width: 768px) {
+  /* Holds ⋯ at its top right. */
+  .mealCard {
+    position: relative;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  /* In a column, the status and Reopen go under the name. */
+  .mealCardHead {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .mealCardTitle {
+    flex: none;
+    width: 100%;
+  }
+
+  .mealCardReopen {
+    margin: 6px 0 0;
+    min-height: 30px;
+    font-size: var(--text-label);
+  }
+
+  .mealCardName {
+    font-size: var(--text-body);
+  }
+
+  .mealStatus {
+    font-size: var(--text-label);
+  }
+
+  /* In a day's narrow column, + Slot and Confirm each take a row. */
+  .inPlannerDay .mealCardFoot > * {
+    flex: 1 1 100%;
+  }
+}
+
+/* On Needs confirmation: a card's day beside its status, then its name under
+   both at full width, so a long status like "Unconfirmed · Untracked" never
+   squeezes the name. */
+.onNeedsConfirmation .mealCardHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2px 10px;
+}
+
+.onNeedsConfirmation .mealCardTitle {
+  display: contents;
+}
+
+.onNeedsConfirmation .mealCardEyebrow {
+  grid-area: 1 / 1;
+}
+
+.onNeedsConfirmation .mealCardName {
+  grid-area: 2 / 1 / 3 / -1;
+}
+
+.onNeedsConfirmation .mealStatus {
+  grid-area: 1 / 2;
+}
+
+@media (min-width: 768px) {
+  /* Those cards keep their phone layout. */
+  .mealCard.onNeedsConfirmation {
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+
+  .onNeedsConfirmation .mealStatus {
+    font-size: var(--text-meta);
+  }
+}
+
+/* ⋯ at the top right of a Planned Meal's card. On phone its menu rises from
+   the foot of the screen; from 768px it drops under the button. */
+.mealMenu {
+  position: relative;
+  align-self: flex-start;
+  margin-left: auto;
+}
+
+.mealMenuButton {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-ink-muted);
+  width: 44px;
+  margin: -10px -12px -10px 0;
+  padding: 0;
+}
+
+.mealMenuList {
+  position: fixed;
+  right: var(--space);
+  bottom: max(var(--space), env(safe-area-inset-bottom));
+  left: var(--space);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: 0 24px 64px var(--color-dialog-shadow);
+}
+
+.mealMenuHead {
+  margin: 0 8px 6px;
+  padding: 8px 4px 10px;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.mealMenuEyebrow {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mealMenuName {
+  margin: 2px 0 0;
+  font-size: var(--text-section);
+  font-weight: 700;
+}
+
+.mealMenuList [role="menuitem"] {
+  --button-line: transparent;
+  justify-content: flex-start;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: var(--text-item);
+  font-weight: 500;
+  text-align: left;
+}
+
+.mealMenuList [role="menuitem"]:focus-visible {
+  outline-offset: -2px;
+}
+
+.mealMenuDelete {
+  --button-ink: var(--color-danger);
+}
+
+@media (min-width: 768px) {
+  .mealMenuButton {
+    width: 32px;
+    min-height: 32px;
+    margin: -6px -6px -6px 0;
+  }
+
+  /* The column's card head stacks, so ⋯ sits over the name's right edge. */
+  .mealCardHead > .mealMenu {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+
+  .mealCardHead:has(> .mealMenu) .mealCardTitle {
+    padding-right: 28px;
+  }
+
+  .mealMenuList {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    bottom: auto;
+    left: auto;
+    width: 240px;
+  }
+}
+
+/* "Use all 3 Suggestions", outlined in the week's accent. */
+.mealCardUseAll {
+  --button-line: var(--week-accent, var(--color-accent));
+  --button-ink: var(--week-ink, var(--color-accent-ink));
+  width: 100%;
+}

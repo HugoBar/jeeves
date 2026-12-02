@@ -38,23 +38,23 @@ const meal = (overrides: Partial<PlannerMeal> = {}) =>
 const open = (shown = meal()) =>
   page.render(createElement(ConfirmMealSheet, { meal: shown, today, notYet: false, pickers, onClose: () => {} }));
 
-const sheet = () => page.container.querySelector<HTMLDialogElement>("dialog.confirm-sheet")!;
+const sheet = () => page.container.querySelector<HTMLDialogElement>("dialog.confirmSheet")!;
 const pick = (name: string) =>
   act(() => {
-    const label = [...sheet().querySelectorAll("label.confirm-outcome")].find((found) =>
+    const label = [...sheet().querySelectorAll("label.confirmOutcome")].find((found) =>
       found.textContent!.startsWith(name),
     );
     label!.querySelector("input")!.click();
   });
-const box = () => sheet().querySelector(".confirm-takes");
-const boxLabel = () => box()!.querySelector(".confirm-takes-label")!.textContent;
+const box = () => sheet().querySelector(".confirmTakes");
+const boxLabel = () => box()!.querySelector(".confirmTakesLabel")!.textContent;
 const rows = () =>
-  [...box()!.querySelectorAll(".confirm-take")].map((row) => ({
-    short: row.classList.contains("confirm-take-short"),
+  [...box()!.querySelectorAll(".confirmTake")].map((row) => ({
+    short: row.classList.contains("confirmTakeShort"),
     name: row.querySelector(".confirm-take-name")!.textContent,
-    amount: row.querySelector(".confirm-take-amount")!.textContent,
+    amount: row.querySelector(".confirmTakeAmount")!.textContent,
   }));
-const note = () => box()!.querySelector(".confirm-takes-note")?.textContent;
+const note = () => box()!.querySelector(".confirmTakesNote")?.textContent;
 
 describe("the Confirm sheet's Takes from Stock box", () => {
   it("lists each Product and what Eaten as planned takes, as \"− 300 g\" and \"1,800 g\"", () => {
@@ -70,17 +70,17 @@ describe("the Confirm sheet's Takes from Stock box", () => {
 
   it("says when a Product would go below 0, under its row", () => {
     open();
-    const spinachRow = box()!.querySelector(".confirm-take-short")!;
-    expect(spinachRow.querySelector(".confirm-take-warning")!.textContent).toBe(
+    const spinachRow = box()!.querySelector(".confirmTakeShort")!;
+    expect(spinachRow.querySelector(".confirmTakeWarning")!.textContent).toBe(
       'Needs 250 g but only 150 g is in Stock. Spinach goes to 0 and is flagged "Stock was probably wrong".',
     );
-    expect(box()!.querySelectorAll(".confirm-take-warning")).toHaveLength(1);
+    expect(box()!.querySelectorAll(".confirmTakeWarning")).toHaveLength(1);
   });
 
   it("says nothing leaves Stock with \"Eaten, but not from the Pantry\"", () => {
     open();
     pick("Eaten, but not from the Pantry");
-    expect(box()!.querySelector(".confirm-take-list")).toBeNull();
+    expect(box()!.querySelector(".confirmTakeList")).toBeNull();
     expect(note()).toBe("Nothing leaves Stock. Suggestions still count it as eaten for variety.");
   });
 

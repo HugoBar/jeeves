@@ -7,8 +7,10 @@ import { formatPortions, formatQuantity, t } from "@/strings";
 import { FoodCategoryPill } from "../food-category-pill";
 import { AlertIcon } from "../form-error";
 import type { PlannerMeal, PlannerMealSlot, PlannerSlotFood, SlotPickers, SlotWarnings } from "./meal-card";
+import { stripClass } from "./portions-shortfall";
 import { ChevronIcon, SlotPickerSheet, startScreen, type SlotPickerScreen } from "./slot-picker";
 import { SlotSuggestionBox, usePlannerSuggestions } from "./suggestions";
+import styles from "./slot-row.module.css";
 
 // Strips at the foot of a slot: "Short 100 g Spinach", red when the Meal is
 // a day away or less, amber otherwise, and a grey "Can't project Olive oil:
@@ -17,7 +19,7 @@ function SlotWarningStrips({ warnings, mealDate, today }: { warnings: SlotWarnin
   return (
     <>
       {warnings.shortfalls.length > 0 && (
-        <div className={`slot-strip slot-strip-${shortfallUrgency(mealDate, today)}`} role="status">
+        <div className={`${styles.slotStrip} ${styles[stripClass(shortfallUrgency(mealDate, today))]}`} role="status">
           {warnings.shortfalls.map(({ name, amount, defaultUnit }) => (
             <p key={name}>
               <AlertIcon />
@@ -27,7 +29,7 @@ function SlotWarningStrips({ warnings, mealDate, today }: { warnings: SlotWarnin
         </div>
       )}
       {warnings.unprojectable.length > 0 && (
-        <div className="slot-strip slot-strip-neutral" role="status">
+        <div className={`${styles.slotStrip} ${styles.slotStripNeutral}`} role="status">
           {warnings.unprojectable.map((name) => (
             <p key={name}>
               <AlertIcon />
@@ -77,24 +79,24 @@ export function SlotRow({
     <SlotSummary slot={slot} showAmount={!asksForCategory} chevron={tappable} tagsArchived={!asksForFood} />
   );
   const dashed = slot.food.content === "empty" || archived || asksForFood;
-  const className = `slot-row${dashed ? " slot-row-dashed" : ""}${fresh ? " slot-row-fresh" : ""}`;
+  const className = `${styles.slotRow}${dashed ? ` ${styles.slotRowDashed}` : ""}${fresh ? ` ${styles.slotRowFresh}` : ""}`;
   return (
     <li className={className}>
       {tappable ? (
-        <button type="button" className="slot-row-main" aria-expanded={open} onClick={toggle}>
+        <button type="button" className={styles.slotRowMain} aria-expanded={open} onClick={toggle}>
           {summary}
         </button>
       ) : (
-        <div className="slot-row-main">{summary}</div>
+        <div className={styles.slotRowMain}>{summary}</div>
       )}
       {asksForFood && (
-        <div className="slot-row-archived">
-          <p className="slot-row-archived-note">{archivedFoodNote(slot.food)}</p>
+        <div className={styles.slotRowArchived}>
+          <p className={styles.slotRowArchivedNote}>{archivedFoodNote(slot.food)}</p>
         </div>
       )}
       {asksForCategory && (
-        <div className="slot-row-archived">
-          <p className="slot-row-archived-note">{t("planner.slotArchived")}</p>
+        <div className={styles.slotRowArchived}>
+          <p className={styles.slotRowArchivedNote}>{t("planner.slotArchived")}</p>
           <button type="button" aria-expanded={open} onClick={toggle}>
             {t("planner.pickAnotherCategory")}
           </button>
@@ -136,11 +138,11 @@ export function SlotSummary({
 }) {
   return (
     <>
-      <span className="slot-row-top">
+      <span className={styles.slotRowTop}>
         <FoodCategoryPill label={slot.slotCategoryLabel} archived={slot.slotCategoryArchived} />
         {showAmount && (
-          <span className="slot-row-end">
-            <span className="slot-row-amount">{slotAmount(slot.food)}</span>
+          <span className={styles.slotRowEnd}>
+            <span className={styles.slotRowAmount}>{slotAmount(slot.food)}</span>
             {chevron && <ChevronIcon />}
           </span>
         )}
@@ -181,13 +183,13 @@ export function SlotFoodName({ food, tagsArchived = true }: { food: PlannerSlotF
     case "empty":
       return null;
     case "leftovers":
-      return <span className="slot-row-food">{t("planner.leftovers")}</span>;
+      return <span className={styles.slotRowFood}>{t("planner.leftovers")}</span>;
     case "recipe":
     case "product":
       return (
-        <span className="slot-row-food">
+        <span className={styles.slotRowFood}>
           {food.label}
-          {food.archived && tagsArchived && <span className="planner-tag">{t("planner.foodArchived")}</span>}
+          {food.archived && tagsArchived && <span className={styles.plannerTag}>{t("planner.foodArchived")}</span>}
         </span>
       );
   }

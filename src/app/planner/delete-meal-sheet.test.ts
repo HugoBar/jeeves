@@ -11,7 +11,7 @@ const render = (overrides: Partial<PlannerMeal> = {}) =>
   );
 
 const options = (html: string) =>
-  [...html.matchAll(/<label class="series-scope">(.*?)<\/label>/g)].map((option) => ({
+  [...html.matchAll(/<label class="seriesScope">(.*?)<\/label>/g)].map((option) => ({
     text: markupText(option[1]!),
     checked: /<input[^>]*checked=""/.test(option[1]!),
   }));

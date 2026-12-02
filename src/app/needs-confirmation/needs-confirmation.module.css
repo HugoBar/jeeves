@@ -1,0 +1,161 @@
+/* Needs confirmation: ‹ Planner, the heading, Confirm all, then each
+   Unconfirmed Meal as a card with its day, in the Planner's colors. */
+.needsConfirmation {
+  --week-accent: var(--color-accent);
+  --week-soft: var(--color-accent-soft);
+  --week-ink: var(--color-accent-ink);
+  --week-selected: var(--color-selected);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.needsConfirmation > a:global(.back-link) {
+  align-self: flex-start;
+  margin-bottom: 0;
+}
+
+.needsConfirmationHead h1 {
+  margin: 0;
+}
+
+/* Close last week: which week, in amber, above the heading. */
+.needsConfirmationEyebrow {
+  margin: 0 0 4px;
+  color: var(--color-warning-ink);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Close last week: an Untracked Meal's note on its card. */
+.needsConfirmationUntracked {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-meta);
+}
+
+/* Close last week: that the screen stays, at its foot. */
+.needsConfirmationStays {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.needsConfirmationStays > svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* Close last week can't be left, so no menu or badge offers a way out. */
+:global(body):has(.needsConfirmationLocked) :is(:global(.top-menu), :global(.bottom-menu), :global(a.app-badge)) {
+  display: none;
+}
+
+.needsConfirmationHead > h1 + p {
+  margin: 4px 0 0;
+  color: var(--color-ink-soft);
+}
+
+.needsConfirmationAll {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.needsConfirmationAll button {
+  min-height: 48px;
+  font-size: var(--text-item);
+}
+
+.needsConfirmationAll p {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-label);
+  text-align: center;
+}
+
+.needsConfirmationMeals {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Confirm as planned takes more room than Edit and Skip, each on one line. */
+.needsConfirmationActions > * {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 8px;
+  font-size: var(--text-meta);
+  white-space: nowrap;
+}
+
+.needsConfirmationActions > :global(.button-primary) {
+  flex-grow: 2.2;
+}
+
+/* After Confirm all: how many it Confirmed, then why each other was not. */
+.needsConfirmationResult {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.needsConfirmationDone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+  font-size: var(--text-meta);
+  font-weight: 600;
+}
+
+/* Nothing left: a tick, what that means, and the way back. */
+.caughtUp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 32px var(--space);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.caughtUpIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-ink);
+}
+
+.caughtUp strong {
+  font-size: var(--text-item);
+  font-weight: 700;
+}
+
+.caughtUp p {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.caughtUp :global(.button) {
+  margin-top: 4px;
+}

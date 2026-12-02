@@ -1,0 +1,90 @@
+/* Deleting or changing a Meal of a Meal Series: "Only this one" or "This
+   and all following", under the series' name and days. Red when deleting;
+   the week's accent when changing. */
+/* The series' name and days over the title, after its repeat icon. */
+.seriesScopeSheet :global(.sheet-eyebrow):has(svg) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.seriesScopes {
+  --scope-accent: var(--week-accent, var(--color-accent));
+  --scope-picked: var(--week-selected, var(--color-selected));
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.seriesScope {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  cursor: pointer;
+}
+
+.seriesScopesDelete {
+  --scope-accent: var(--color-danger);
+  --scope-picked: var(--color-danger-card);
+}
+
+.seriesScope:has(input:checked) {
+  border-color: var(--scope-accent);
+  background: var(--scope-picked);
+}
+
+.seriesScope:has(input:focus-visible) {
+  outline: 2px solid var(--scope-accent);
+  outline-offset: 2px;
+}
+
+.seriesScope input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--scope-accent);
+}
+
+.seriesScopeText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.seriesScopeName {
+  color: var(--color-ink);
+  font-size: var(--text-item);
+  font-weight: 600;
+}
+
+.seriesScopeHint {
+  color: var(--color-ink-soft);
+  font-size: var(--text-meta);
+}
+
+.seriesScopeNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.seriesScopeNote svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+}

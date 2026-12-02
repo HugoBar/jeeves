@@ -10,6 +10,7 @@ import { viewerToday } from "../viewer-clock";
 import { confirmMealsAsPlannedAction, type RefusedMeal } from "./actions";
 import { confirmOrSkipErrorMessage } from "./confirm-sheet";
 import type { PlannerMeal } from "./meal-card";
+import styles from "./close-week-banner.module.css";
 
 // From Saturday, this week's Unconfirmed Meals, so the week can be closed
 // before the next starts (#1): all at once as planned, or one by one on
@@ -37,8 +38,8 @@ export function CloseWeekBanner({ meals, today }: { meals: PlannerMeal[]; today:
   return (
     // A landmark, not a live region: it holds buttons, and its refusals are
     // alerts of their own.
-    <aside className="banner close-week" aria-labelledby={titleId}>
-      <div className="close-week-head">
+    <aside className={`banner ${styles.closeWeek}`} aria-labelledby={titleId}>
+      <div className={styles.closeWeekHead}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3 2" />
@@ -52,7 +53,7 @@ export function CloseWeekBanner({ meals, today }: { meals: PlannerMeal[]; today:
           </p>
         </div>
       </div>
-      <ul className="close-week-days">
+      <ul className={styles.closeWeekDays}>
         {byDay(listed).map(({ date, meals: dayMeals }) => (
           <li key={date}>
             <strong>{formatDayHeading(date)}</strong>
@@ -76,7 +77,7 @@ export function CloseWeekBanner({ meals, today }: { meals: PlannerMeal[]; today:
           })}
         </FormBanner>
       ))}
-      <div className="close-week-actions">
+      <div className={styles.closeWeekActions}>
         <button type="button" className="button-primary" disabled={pending} onClick={confirmAll}>
           {t("unconfirmed.closeWeekConfirmAll")}
         </button>

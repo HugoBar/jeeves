@@ -13,6 +13,7 @@ import type { SuggestionContext } from "@/db/suggestions";
 import { t } from "@/strings";
 import { fillMealSlotAction, type FillOutcome } from "./actions";
 import type { PlannerMeal, PlannerMealSlot, PlannerSlotFood, SlotFoods } from "./meal-card";
+import styles from "./suggestions.module.css";
 
 // A Suggestion as the planner shows it: the Recipe or Product by the name the
 // user sees, and what Use puts in the slot. `fill` is null for a Product
@@ -168,15 +169,15 @@ export function SlotSuggestionBox({
   const [first, ...alternatives] = suggestions;
   if (!first) return null;
   return (
-    <div className="slot-suggestion">
-      <div className="slot-suggestion-main">
-        <span className="slot-suggestion-text">
-          <span className="slot-suggestion-label">{t("planner.suggestion")}</span>
-          <span className="slot-suggestion-name">{first.label}</span>
+    <div className={styles.slotSuggestion}>
+      <div className={styles.slotSuggestionMain}>
+        <span className={styles.slotSuggestionText}>
+          <span className={styles.slotSuggestionLabel}>{t("planner.suggestion")}</span>
+          <span className={styles.slotSuggestionName}>{first.label}</span>
         </span>
         <button
           type="button"
-          className="slot-suggestion-use"
+          className={styles.slotSuggestionUse}
           aria-label={t("planner.suggestion.useLabel", { food: first.label, category: slot.slotCategoryLabel })}
           disabled={pending}
           onClick={() => use(first)}
@@ -185,13 +186,13 @@ export function SlotSuggestionBox({
         </button>
       </div>
       {alternatives.length > 0 && (
-        <div className="slot-suggestion-alternatives">
+        <div className={styles.slotSuggestionAlternatives}>
           <span>{t("planner.suggestion.or")}</span>
           {alternatives.map((alternative) => (
             <button
               key={slotFoodValue(alternative.content, alternative.id)}
               type="button"
-              className="slot-suggestion-alternative"
+              className={styles.slotSuggestionAlternative}
               aria-label={t("planner.suggestion.altLabel", { food: alternative.label })}
               disabled={pending}
               onClick={() => use(alternative)}

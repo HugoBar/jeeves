@@ -1,0 +1,220 @@
+/* The Confirm sheet: what was eaten, each slot with Edit, then what
+   happened, picked as one of three outcome cards. */
+.confirmSheet {
+  overflow-y: auto;
+}
+
+.confirmSlots {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirmSlotsLabel {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.confirmSlotList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.confirmSlot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--color-inset);
+}
+
+.confirmSlotEmpty {
+  border: 1px dashed var(--color-line-strong);
+  background: transparent;
+}
+
+.confirmSlotFood {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.confirmSlotNone {
+  color: var(--color-ink-muted);
+  font-size: var(--text-item);
+}
+
+/* "Product archived - pick another" under the food. */
+.confirmSlotNote,
+.confirmSlotHint {
+  color: var(--color-ink-soft);
+  font-size: var(--text-meta);
+}
+
+.confirmSlotAmount {
+  flex: none;
+  color: var(--color-ink-muted);
+  font-size: var(--text-body);
+  white-space: nowrap;
+}
+
+.confirmSlotEdit {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-link);
+  flex: none;
+  padding: 0 12px;
+}
+
+.confirmSlotEdit:hover:not(:disabled) {
+  --button-ink: var(--color-link-hover);
+  background: transparent;
+}
+
+.confirmOutcomes {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.confirmOutcome {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.confirmOutcome:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-selected);
+}
+
+.confirmOutcome:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.confirmOutcome input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--color-accent);
+}
+
+.confirmOutcomeText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.confirmOutcomeName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-ink);
+  font-size: var(--text-item);
+  font-weight: 600;
+}
+
+.confirmOutcomeName svg {
+  color: var(--color-accent-ink);
+}
+
+.confirmOutcomeHint {
+  color: var(--color-ink-soft);
+  font-size: var(--text-meta);
+}
+
+/* "Takes from Stock": each Product and "− 300 g", amber with why when Stock
+   is short, or why nothing leaves Stock. */
+.confirmTakes {
+  flex: none;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--color-inset);
+}
+
+.confirmTakesLabel {
+  margin: 0 0 4px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.confirmTakeList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.confirmTake {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.confirmTakeAmount {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.confirmTakeShort .confirmTakeAmount,
+.confirmTakeWarning {
+  color: var(--color-warning-ink);
+}
+
+.confirmTakeWarning {
+  display: flex;
+  flex-basis: 100%;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--text-meta);
+}
+
+.confirmTakeWarning svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.1em;
+}
+
+.confirmTakesNote {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+@media (min-width: 768px) {
+  .confirmSheet {
+    max-width: 560px;
+  }
+}

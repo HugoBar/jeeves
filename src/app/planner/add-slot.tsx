@@ -17,6 +17,7 @@ import { addMealSlotAction, type NewMealSlotFormState } from "./actions";
 import type { PlannerMeal, SlotCategoryOption, SlotPickers } from "./meal-card";
 import { placeIn, type PortionsPlace } from "./portions-shortfall";
 import { AmountForm, FoodList, PickedFood, toFoodOptions, type FoodOption } from "./slot-picker";
+import pickerStyles from "./slot-picker.module.css";
 
 // What Add a slot shows: the food to pick from, the Slot Category of the
 // picked food (`food` as slotFoodValue gives it), or how much of it goes in
@@ -134,7 +135,7 @@ export function AddSlotSheetView({
       eyebrow={eyebrow}
       title={addSlotTitle(screen)}
       screen={screen.kind}
-      className="slot-picker-sheet"
+      className={pickerStyles.slotPickerSheet}
       onClose={onClose}
     >
       <AddSlotBody
@@ -202,7 +203,7 @@ export function AddSlotBody({
   }
   const foods = toFoodOptions(pickers.slotFoods.recipes, pickers.slotFoods.products);
   return (
-    <div className="slot-picker-food">
+    <div className={pickerStyles.slotPickerFood}>
       <p className="field-hint">{t("planner.addSlot.foodFirst")}</p>
       <FoodList
         heading={t("planner.addSlot.all")}
@@ -277,7 +278,7 @@ function AddSlotAmount({
 // it says so, with a link to the Recipe or Product to give it one.
 function NoFoodCategory({ food, onChangeFood }: { food: FoodOption; onChangeFood: () => void }) {
   return (
-    <div className="slot-category-form">
+    <div className={pickerStyles.slotCategoryForm}>
       <PickedFood
         food={food}
         line={t("planner.addSlot.noCategoryLine", { line: food.line })}
@@ -286,7 +287,7 @@ function NoFoodCategory({ food, onChangeFood }: { food: FoodOption; onChangeFood
       />
       <FormBanner>
         {t("planner.error.uncategorisedFood")}
-        <Link className="slot-picker-open-food" href={`/${food.content === "recipe" ? "recipes" : "products"}/${food.id}`}>
+        <Link className={pickerStyles.slotPickerOpenFood} href={`/${food.content === "recipe" ? "recipes" : "products"}/${food.id}`}>
           {t("planner.addSlot.openFood", { food: food.label })}
         </Link>
       </FormBanner>
@@ -326,14 +327,14 @@ function PickSlotCategory({
   });
 
   return (
-    <div className="slot-category-form">
+    <div className={pickerStyles.slotCategoryForm}>
       <PickedFood food={food} line={line} disabled={false} onChangeFood={onChangeFood} />
-      <fieldset className="slot-category-choices">
+      <fieldset className={pickerStyles.slotCategoryChoices}>
         <legend>{t("planner.addSlot.whichCategory", { food: food.label, categories: listWithArticles(labels) })}</legend>
         {choices.map((category, index) => {
           const kindLabel = t(`categories.${category.kind}`);
           return (
-            <label key={category.id} className="slot-category-choice">
+            <label key={category.id} className={pickerStyles.slotCategoryChoice}>
               <input
                 type="radio"
                 name="slotCategoryId"
@@ -342,7 +343,7 @@ function PickSlotCategory({
                 onChange={() => setPicked(category.id)}
               />
               <FoodCategoryPill label={category.label} />
-              <span className="slot-category-kind">
+              <span className={pickerStyles.slotCategoryKind}>
                 {index === 0 ? t("planner.addSlot.pickedForYou", { kind: kindLabel }) : kindLabel}
               </span>
             </label>

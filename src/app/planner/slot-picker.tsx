@@ -20,6 +20,8 @@ import {
 import type { PlannerMeal, PlannerMealSlot, SlotCategoryOption, SlotFoods, SlotPickers } from "./meal-card";
 import { placeIn, PortionsShortfall, type PortionsPlace } from "./portions-shortfall";
 import { usePlannerSuggestions } from "./suggestions";
+import styles from "./slot-picker.module.css";
+import slotStyles from "./slot-row.module.css";
 
 // What the slot picker shows: the food to pick from, how much of the picked
 // Recipe or Product, or Change Slot Category. Change Slot Category opened
@@ -93,7 +95,7 @@ export function SlotPickerSheetView({
   onClose: () => void;
 }) {
   return (
-    <Sheet {...slotPickerHeading(meal, slot, screen)} className="slot-picker-sheet" onClose={onClose}>
+    <Sheet {...slotPickerHeading(meal, slot, screen)} className={styles.slotPickerSheet} onClose={onClose}>
       <SlotPickerBody meal={meal} slot={slot} pickers={pickers} screen={screen} onScreen={onScreen} onDone={onClose} />
     </Sheet>
   );
@@ -253,12 +255,12 @@ function PickFood({
       type="submit"
       name="food"
       value="leftovers"
-      className="slot-picker-option slot-picker-leftovers"
+      className={`${styles.slotPickerOption} ${styles.slotPickerLeftovers}`}
       disabled={pending}
     >
-      <span className="slot-picker-option-text">
-        <span className="slot-picker-option-name">{t("planner.leftovers")}</span>
-        <span className="slot-picker-option-line">{t("planner.picker.leftoversHint")}</span>
+      <span className={styles.slotPickerOptionText}>
+        <span className={styles.slotPickerOptionName}>{t("planner.leftovers")}</span>
+        <span className={styles.slotPickerOptionLine}>{t("planner.picker.leftoversHint")}</span>
       </span>
       <ChevronIcon />
     </button>
@@ -266,15 +268,15 @@ function PickFood({
 
   return (
     <>
-      <div className="slot-picker-scope">
-        <span className="slot-picker-scope-label">
+      <div className={styles.slotPickerScope}>
+        <span className={styles.slotPickerScopeLabel}>
           {t("planner.picker.slot")} <FoodCategoryPill label={category} /> {t("planner.picker.onlyCarrying")}
         </span>
         <button type="button" className="button-quiet" onClick={() => onScreen({ kind: "category", fromPick: true })}>
           {t("planner.picker.changeCategory")}
         </button>
       </div>
-      <form action={action} className="slot-picker-food">
+      <form action={action} className={styles.slotPickerFood}>
         <FormSlotCategory slot={slot} keptUntilSave={keptUntilSave} />
         {foods.length > 0 ? (
           <>
@@ -297,12 +299,12 @@ function PickFood({
           </>
         ) : (
           <>
-            <div className="slot-picker-empty">
-              <p className="slot-picker-empty-title">{t("planner.picker.nothingTitle", { category })}</p>
-              <p className="slot-picker-empty-body">
+            <div className={styles.slotPickerEmpty}>
+              <p className={styles.slotPickerEmptyTitle}>{t("planner.picker.nothingTitle", { category })}</p>
+              <p className={styles.slotPickerEmptyBody}>
                 {t("planner.picker.nothingBody", { category, kind: t(`categories.${kind}`) })}
               </p>
-              <p className="slot-picker-empty-links">
+              <p className={styles.slotPickerEmptyLinks}>
                 <Link className="button" href="/recipes/new">
                   {t("planner.picker.newRecipe")}
                 </Link>
@@ -337,18 +339,18 @@ export function FoodList({
   onPick: (food: FoodOption) => void;
 }) {
   return (
-    <section className={tag ? "slot-picker-section slot-picker-suggested" : "slot-picker-section"}>
+    <section className={tag ? `${styles.slotPickerSection} ${styles.slotPickerSuggested}` : styles.slotPickerSection}>
       <h3 className="eyebrow">{heading}</h3>
-      <ul className="slot-picker-list">
+      <ul className={styles.slotPickerList}>
         {foods.map((food, index) => (
           <li key={food.value}>
-            <button type="button" className="slot-picker-option" disabled={disabled} onClick={() => onPick(food)}>
-              <span className="slot-picker-option-text">
-                <span className="slot-picker-option-name">
+            <button type="button" className={styles.slotPickerOption} disabled={disabled} onClick={() => onPick(food)}>
+              <span className={styles.slotPickerOptionText}>
+                <span className={styles.slotPickerOptionName}>
                   {food.label}
-                  {tag && <span className="slot-picker-option-tag">{tag(index)}</span>}
+                  {tag && <span className={styles.slotPickerOptionTag}>{tag(index)}</span>}
                 </span>
-                <span className="slot-picker-option-line">{food.line}</span>
+                <span className={styles.slotPickerOptionLine}>{food.line}</span>
               </span>
             </button>
           </li>
@@ -372,10 +374,10 @@ export function PickedFood({
   onChangeFood: () => void;
 }) {
   return (
-    <div className="slot-picker-picked">
-      <span className="slot-picker-option-text">
-        <span className="slot-picker-option-name">{food.label}</span>
-        <span className="slot-picker-option-line">{line}</span>
+    <div className={styles.slotPickerPicked}>
+      <span className={styles.slotPickerOptionText}>
+        <span className={styles.slotPickerOptionName}>{food.label}</span>
+        <span className={styles.slotPickerOptionLine}>{line}</span>
       </span>
       <button type="button" onClick={onChangeFood} disabled={disabled}>
         {t("planner.picker.change")}
@@ -480,9 +482,9 @@ export function AmountForm({
   );
 
   return (
-    <form action={action} className="slot-picker-amount" {...watch}>
-      <p className="slot-picker-scope">
-        <span className="slot-picker-scope-label">
+    <form action={action} className={styles.slotPickerAmount} {...watch}>
+      <p className={styles.slotPickerScope}>
+        <span className={styles.slotPickerScopeLabel}>
           {t("planner.picker.slot")} <FoodCategoryPill label={categoryLabel} />
         </span>
       </p>
@@ -493,7 +495,7 @@ export function AmountForm({
         {food.content === "recipe" ? (
           <>
             <label htmlFor={fieldId}>{t("planner.portions")}</label>
-            <span className="slot-picker-stepper">
+            <span className={styles.slotPickerStepper}>
               <button type="button" aria-label={t("planner.picker.portionsLess")} disabled={pending} onClick={() => step(-1)}>
                 <StepIcon step="less" />
               </button>
@@ -509,7 +511,7 @@ export function AmountForm({
         ) : (
           <>
             <label htmlFor={fieldId}>{t("planner.picker.quantity")}</label>
-            <span className="slot-picker-quantity">
+            <span className={styles.slotPickerQuantity}>
               {field}
               <span className="field-unit">{t(`unit.${food.defaultUnit}`)}</span>
             </span>
@@ -577,14 +579,14 @@ function ChangeSlotCategory({
     : saveAction;
 
   return (
-    <form action={action} className="slot-category-form">
-      <fieldset className="slot-category-choices">
+    <form action={action} className={styles.slotCategoryForm}>
+      <fieldset className={styles.slotCategoryChoices}>
         <legend>{t("planner.picker.categoryQuestion")}</legend>
         {slotCategories.map((category) => {
           const now = category.id === slot.slotCategoryId;
           const kind = t(`categories.${category.kind}`);
           return (
-            <label key={category.id} className="slot-category-choice">
+            <label key={category.id} className={styles.slotCategoryChoice}>
               <input
                 type="radio"
                 name="slotCategoryId"
@@ -593,7 +595,7 @@ function ChangeSlotCategory({
                 {...invalid("slotCategory")}
               />
               <FoodCategoryPill label={category.label} />
-              <span className="slot-category-kind">{now ? t("planner.picker.now", { kind }) : kind}</span>
+              <span className={styles.slotCategoryKind}>{now ? t("planner.picker.now", { kind }) : kind}</span>
             </label>
           );
         })}
@@ -626,7 +628,7 @@ function SlotPickerFoot({
 }) {
   const [pending, startTransition] = useTransition();
   return (
-    <div className="sheet-actions slot-picker-foot">
+    <div className={`sheet-actions ${styles.slotPickerFoot}`}>
       {slot.food.content !== "empty" && (
         <button
           type="button"
@@ -656,7 +658,7 @@ function SlotPickerFoot({
 // The › at the end of a row that opens something.
 export function ChevronIcon() {
   return (
-    <svg className="slot-row-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <svg className={slotStyles.slotRowChevron} aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M9 6l6 6-6 6" />
     </svg>
   );

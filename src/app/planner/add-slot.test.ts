@@ -48,7 +48,7 @@ const buttons = (html: string) =>
 
 describe("Add a slot's food", () => {
   const options = (html: string) =>
-    [...html.matchAll(/<button [^>]*class="slot-picker-option[^"]*"[^>]*>(.*?)<\/button>/g)].map((option) => markupText(option[1]!));
+    [...html.matchAll(/<button [^>]*class="slotPickerOption[^"]*"[^>]*>(.*?)<\/button>/g)].map((option) => markupText(option[1]!));
 
   it("is headed with the Meal, its day and hour, and Add a slot", () => {
     const html = render();
@@ -101,7 +101,7 @@ describe("picking the food for a new slot", () => {
 describe("Add a slot's category, for food with several", () => {
   const several = { kind: "category" as const, food: "recipe:rice-bowl" };
   const choices = (html: string) =>
-    [...html.matchAll(/<label class="slot-category-choice[^"]*">(.*?)<\/label>/g)].map((choice) => ({
+    [...html.matchAll(/<label class="slotCategoryChoice[^"]*">(.*?)<\/label>/g)].map((choice) => ({
       text: markupText(choice[1]!),
       checked: /checked=""/.test(choice[1]!),
     }));
@@ -109,7 +109,7 @@ describe("Add a slot's category, for food with several", () => {
   it("shows the picked food with its Roles, and Change", () => {
     const html = render({ screen: several });
     expect(title(html)).toBe("Add a slot");
-    expect(markupText(/<div class="slot-picker-picked">(.*?)<\/div>/.exec(html)![1]!)).toBe(
+    expect(markupText(/<div class="slotPickerPicked">(.*?)<\/div>/.exec(html)![1]!)).toBe(
       "Rice bowl Recipe · makes 2 · Roles: Main Dish, Side Dish Change",
     );
   });
@@ -148,7 +148,7 @@ describe("Add a slot, for food with no Food Category", () => {
   const none = { kind: "category" as const, food: "product:oil" };
 
   it("shows the picked food as having none, with Change", () => {
-    expect(markupText(/<div class="slot-picker-picked">(.*?)<\/div>/.exec(render({ screen: none }))![1]!)).toBe(
+    expect(markupText(/<div class="slotPickerPicked">(.*?)<\/div>/.exec(render({ screen: none }))![1]!)).toBe(
       "Olive oil Product · ml · no Food Category Change",
     );
   });
@@ -191,7 +191,7 @@ describe("how much goes in a new slot", () => {
   it("asks a Recipe's Portions for the category the slot takes", () => {
     const html = render({ screen: amount });
     expect(title(html)).toBe("How many Portions?");
-    expect(/<p class="slot-picker-scope">(.*?)<\/p>/.exec(html)![1]).toContain('<span class="pill">Side Dish</span>');
+    expect(/<p class="slotPickerScope">(.*?)<\/p>/.exec(html)![1]).toContain('<span class="pill">Side Dish</span>');
     expect(/<input [^>]*name="amount"[^>]*>/.exec(html)![0]).toContain('value="2"');
   });
 

@@ -41,10 +41,10 @@ beforeEach(() => {
   onClose = vi.fn<() => void>();
 });
 
-const sheet = () => page.container.querySelector<HTMLDialogElement>("dialog.confirm-sheet")!;
+const sheet = () => page.container.querySelector<HTMLDialogElement>("dialog.confirmSheet")!;
 const pick = (name: string) =>
   act(() => {
-    const label = [...sheet().querySelectorAll("label.confirm-outcome")].find((found) =>
+    const label = [...sheet().querySelectorAll("label.confirmOutcome")].find((found) =>
       found.textContent!.startsWith(name),
     );
     label!.querySelector("input")!.click();
@@ -54,9 +54,9 @@ const mainButton = () => actionButtons().at(-1)!;
 const press = async (button: HTMLButtonElement) => {
   await act(async () => button.click());
 };
-const slotList = () => sheet().querySelector(".confirm-slot-list");
+const slotList = () => sheet().querySelector(".confirmSlotList");
 const banners = () => [...sheet().querySelectorAll(".banner")].map((banner) => banner.textContent);
-const takesBox = () => sheet().querySelector(".confirm-takes");
+const takesBox = () => sheet().querySelector(".confirmTakes");
 
 describe("picking what happened on the Confirm sheet", () => {
   it("names the button for the outcome picked", () => {
@@ -196,7 +196,7 @@ describe("a Meal with an Archived Recipe or Product", () => {
 
   it("asks to pick another on its slot and turns off both Confirm outcomes, saying why", () => {
     open(false, blocked());
-    expect(sheet().querySelector(".confirm-slot-note")!.textContent).toBe("Product archived - pick another");
+    expect(sheet().querySelector(".confirmSlotNote")!.textContent).toBe("Product archived - pick another");
     expect(banners()).toEqual(["Change the archived Product with Edit to confirm this Meal, or skip it."]);
     expect(mainButton().disabled).toBe(true);
     pick("Eaten, but not from the Pantry");
@@ -222,7 +222,7 @@ describe("a Meal with an Archived Recipe or Product", () => {
 
   it("Confirms as it is on a Meal whose day has passed", () => {
     open(false, blocked({ date: "2026-10-28" }));
-    expect(sheet().querySelector(".confirm-slot-note")).toBeNull();
+    expect(sheet().querySelector(".confirmSlotNote")).toBeNull();
     expect(mainButton().disabled).toBe(false);
   });
 

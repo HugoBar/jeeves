@@ -13,6 +13,8 @@ import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
 import { mealSheetEyebrow, StatusIcon } from "./meal-status";
 import { SlotPickerSheet } from "./slot-picker";
 import { archivedFoodNote, isArchivedFood, SlotFoodName, slotAmount } from "./slot-row";
+import styles from "./confirm-sheet.module.css";
+import cardStyles from "./meal-card.module.css";
 
 export type ConfirmOrSkipError = ConfirmMealError | SkipMealError;
 
@@ -36,7 +38,7 @@ export function ConfirmOrSkipMeal({
     <>
       <button
         type="button"
-        className={`${unconfirmed ? "button-warning" : "button-primary"} meal-card-confirm`}
+        className={`${unconfirmed ? "button-warning" : "button-primary"} ${cardStyles.mealCardConfirm}`}
         onClick={() => {
           const now = viewerMoment();
           setOpen({ notYet: confirmOrSkipAsksFirst(meal, { date: localDate(now), hour: localHour(now) }) });
@@ -107,14 +109,14 @@ export function ConfirmMealSheet({
       <Sheet
         eyebrow={mealSheetEyebrow(meal, today)}
         title={t("planner.confirmSheet.title", { name: meal.name ?? meal.mealTypeLabel })}
-        className="confirm-sheet"
+        className={styles.confirmSheet}
         busy={pending}
         onClose={onClose}
       >
         {!skipping && meal.slots.length > 0 && (
-          <div className="confirm-slots">
-            <p className="confirm-slots-label">{t("planner.confirmSheet.slotsLabel")}</p>
-            <ul className="confirm-slot-list">
+          <div className={styles.confirmSlots}>
+            <p className={styles.confirmSlotsLabel}>{t("planner.confirmSheet.slotsLabel")}</p>
+            <ul className={styles.confirmSlotList}>
               {meal.slots.map((slot) => (
                 <ConfirmSlotRow
                   key={slot.id}
@@ -127,10 +129,10 @@ export function ConfirmMealSheet({
             </ul>
           </div>
         )}
-        <fieldset className="confirm-outcomes" disabled={pending}>
+        <fieldset className={styles.confirmOutcomes} disabled={pending}>
           <legend className="visually-hidden">{t("planner.confirmSheet.outcomes")}</legend>
           {CONFIRM_OUTCOMES.map(({ outcome: option, icon }) => (
-            <label key={option} className="confirm-outcome">
+            <label key={option} className={styles.confirmOutcome}>
               <input
                 type="radio"
                 name={outcomeName}
@@ -141,12 +143,12 @@ export function ConfirmMealSheet({
                   setRefused(null);
                 }}
               />
-              <span className="confirm-outcome-text">
-                <span className="confirm-outcome-name">
+              <span className={styles.confirmOutcomeText}>
+                <span className={styles.confirmOutcomeName}>
                   <StatusIcon status={icon} />
                   {t(`planner.confirmSheet.${option}`)}
                 </span>
-                <span className="confirm-outcome-hint">{t(`planner.confirmSheet.${option}Hint`)}</span>
+                <span className={styles.confirmOutcomeHint}>{t(`planner.confirmSheet.${option}Hint`)}</span>
               </span>
             </label>
           ))}
@@ -228,25 +230,25 @@ function ConfirmSlotRow({
   const empty = slot.food.content === "empty";
   const showsAmount = slot.food.content === "recipe" || slot.food.content === "product";
   return (
-    <li className={empty ? "confirm-slot confirm-slot-empty" : "confirm-slot"}>
+    <li className={empty ? `${styles.confirmSlot} ${styles.confirmSlotEmpty}` : styles.confirmSlot}>
       <FoodCategoryPill label={slot.slotCategoryLabel} archived={slot.slotCategoryArchived} />
-      <span className="confirm-slot-food">
+      <span className={styles.confirmSlotFood}>
         {empty ? (
           <>
-            <span className="confirm-slot-none">{t("planner.confirmSheet.empty")}</span>
-            <span className="confirm-slot-hint">{t("planner.confirmSheet.emptyHint")}</span>
+            <span className={styles.confirmSlotNone}>{t("planner.confirmSheet.empty")}</span>
+            <span className={styles.confirmSlotHint}>{t("planner.confirmSheet.emptyHint")}</span>
           </>
         ) : (
           <>
             <SlotFoodName food={slot.food} tagsArchived={!asksForFood} />
-            {asksForFood && <span className="confirm-slot-note">{archivedFoodNote(slot.food)}</span>}
+            {asksForFood && <span className={styles.confirmSlotNote}>{archivedFoodNote(slot.food)}</span>}
           </>
         )}
       </span>
-      {showsAmount && <span className="confirm-slot-amount">{slotAmount(slot.food)}</span>}
+      {showsAmount && <span className={styles.confirmSlotAmount}>{slotAmount(slot.food)}</span>}
       <button
         type="button"
-        className="confirm-slot-edit"
+        className={styles.confirmSlotEdit}
         aria-label={t("planner.confirmSheet.editSlot", { category: slot.slotCategoryLabel })}
         disabled={disabled}
         onClick={onEdit}
@@ -265,20 +267,20 @@ function ConfirmSlotRow({
 function TakesFromStock({ meal, outcome }: { meal: PlannerMeal; outcome: ConfirmOutcome }) {
   const listed = outcome === "asPlanned" && !meal.untracked && meal.takes.ok ? meal.takes.products : [];
   return (
-    <div className="confirm-takes">
-      <p className="confirm-takes-label">{t("planner.confirmSheet.takesLabel")}</p>
+    <div className={styles.confirmTakes}>
+      <p className={styles.confirmTakesLabel}>{t("planner.confirmSheet.takesLabel")}</p>
       {listed.length > 0 ? (
-        <ul className="confirm-take-list">
+        <ul className={styles.confirmTakeList}>
           {listed.map(({ name, defaultUnit, needs, takes }) => {
             const short = takes < needs;
             return (
-              <li key={name} className={short ? "confirm-take confirm-take-short" : "confirm-take"}>
+              <li key={name} className={short ? `${styles.confirmTake} ${styles.confirmTakeShort}` : styles.confirmTake}>
                 <span className="confirm-take-name">{name}</span>
-                <span className="confirm-take-amount">
+                <span className={styles.confirmTakeAmount}>
                   {t("planner.confirmSheet.takesQuantity", { quantity: formatQuantity(takes, defaultUnit) })}
                 </span>
                 {short && (
-                  <p className="confirm-take-warning">
+                  <p className={styles.confirmTakeWarning}>
                     <AlertIcon />
                     {t("planner.confirmSheet.takesShort", {
                       needs: formatQuantity(needs, defaultUnit),
@@ -293,7 +295,7 @@ function TakesFromStock({ meal, outcome }: { meal: PlannerMeal; outcome: Confirm
           })}
         </ul>
       ) : (
-        <p className="confirm-takes-note">{nothingTaken(meal, outcome)}</p>
+        <p className={styles.confirmTakesNote}>{nothingTaken(meal, outcome)}</p>
       )}
     </div>
   );

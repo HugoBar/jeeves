@@ -47,6 +47,8 @@ import { UnconfirmedIcon } from "./meal-status";
 import { ChevronIcon } from "./slot-picker";
 import { PlannerStockProvider } from "./portions-shortfall";
 import { recordFills, SuggestionsProvider, suggestionsBySlot, type FilledMeal } from "./suggestions";
+import styles from "./planner.module.css";
+import formStyles from "./meal-form.module.css";
 
 // "Today" is the date in the viewer's time zone (spec "Platform"). The server
 // cannot know that zone, so it renders only the heading and the browser fills
@@ -62,7 +64,7 @@ export function Planner({
   const stock = useMemo(() => ({ context: suggestions, priorities }), [suggestions, priorities]);
   if (!now)
     return (
-      <div className="planner-head">
+      <div className={styles.plannerHead}>
         <h1>{t("planner.title")}</h1>
       </div>
     );
@@ -135,9 +137,9 @@ export function PlannerView({
     });
   return (
     <SuggestionsProvider value={{ bySlot, filled, onFilled }}>
-      <div className={week === "next" ? "planner-week planner-week-next" : "planner-week"}>
-        <div className="planner-head">
-          <div className="planner-title">
+      <div className={week === "next" ? `${styles.plannerWeek} ${styles.plannerWeekNext}` : styles.plannerWeek}>
+        <div className={styles.plannerHead}>
+          <div className={styles.plannerTitle}>
             <h1>{t("planner.title")}</h1>
             <FillButton slotIds={fillable} today={today} onFilled={(next) => onFilled(next, true)} />
           </div>
@@ -205,7 +207,7 @@ function FillButton({
   return (
     <button
       type="button"
-      className="planner-fill"
+      className={styles.plannerFill}
       disabled={pending || slotIds.length === 0}
       onClick={() =>
         startTransition(async () => {
@@ -244,15 +246,15 @@ function FillToast({
     return () => clearTimeout(timer);
   }, [onClose]);
   return (
-    <div className="fill-toast" role="status">
-      <svg aria-hidden="true" className="fill-toast-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <div className={styles.fillToast} role="status">
+      <svg aria-hidden="true" className={styles.fillToastIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20 6L9 17l-5-5" />
       </svg>
-      <span className="fill-toast-text">{formatFillOutcome(outcome.filled.length, outcome.noQuantity)}</span>
+      <span className={styles.fillToastText}>{formatFillOutcome(outcome.filled.length, outcome.noQuantity)}</span>
       {undoable && outcome.filled.length > 0 && (
         <button
           type="button"
-          className="fill-toast-undo"
+          className={styles.fillToastUndo}
           disabled={pending}
           onClick={() =>
             startTransition(async () => {
@@ -265,7 +267,7 @@ function FillToast({
           {t("planner.fill.undo")}
         </button>
       )}
-      <button type="button" className="fill-toast-close" aria-label={t("planner.fill.dismiss")} onClick={onClose}>
+      <button type="button" className={styles.fillToastClose} aria-label={t("planner.fill.dismiss")} onClick={onClose}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
@@ -295,9 +297,9 @@ function WeekBar({
 }) {
   const dates = formatDateRange(days[0]!, days[6]!);
   return (
-    <div className="planner-week-bar">
-      <p className="planner-week-label">{t(week === "next" ? "planner.nextWeek" : "planner.thisWeek", { dates })}</p>
-      <nav aria-label={t("planner.days")} className="planner-strip">
+    <div className={styles.plannerWeekBar}>
+      <p className={styles.plannerWeekLabel}>{t(week === "next" ? "planner.nextWeek" : "planner.thisWeek", { dates })}</p>
+      <nav aria-label={t("planner.days")} className={styles.plannerStrip}>
         {days.map((date) => {
           const { weekday, day } = dayHeadingParts(date);
           return (
@@ -329,7 +331,7 @@ function WeekTabs({ week, onWeekChange }: { week: Week; onWeekChange: (week: Wee
     <div
       role="tablist"
       aria-label={t("planner.weeks")}
-      className="planner-tabs"
+      className={styles.plannerTabs}
       onKeyDown={(event) => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         const other = week === "this" ? "next" : "this";
@@ -346,10 +348,10 @@ function WeekTabs({ week, onWeekChange }: { week: Week; onWeekChange: (week: Wee
           aria-selected={tab === week}
           aria-controls="planner-days"
           tabIndex={tab === week ? 0 : -1}
-          className={`planner-tab planner-tab-${tab}`}
+          className={tab === "next" ? `${styles.plannerTab} ${styles.plannerTabNext}` : styles.plannerTab}
           onClick={() => onWeekChange(tab)}
         >
-          <span className="planner-tab-dot" aria-hidden="true" />
+          <span className={styles.plannerTabDot} aria-hidden="true" />
           {t(tab === "next" ? "planner.nextWeekTab" : "planner.thisWeekTab")}
         </button>
       ))}
@@ -384,7 +386,7 @@ function PlannerWeek({
   onEdit: (mealId: string) => void;
 }) {
   return (
-    <div role="tabpanel" id="planner-days" aria-labelledby={`planner-tab-${week}`} className="planner-days">
+    <div role="tabpanel" id="planner-days" aria-labelledby={`planner-tab-${week}`} className={styles.plannerDays}>
       {earlier.length > 0 && (
         <EarlierRow
           days={earlier}
@@ -434,19 +436,19 @@ function EarlierRow({
   return (
     <button
       type="button"
-      className="planner-earlier phone-only"
+      className={`${styles.plannerEarlier} phone-only`}
       aria-expanded={open}
       aria-controls={days.map(dayId).join(" ")}
       onClick={onToggle}
     >
-      <span className="planner-earlier-text">
+      <span className={styles.plannerEarlierText}>
         <strong>{t("planner.earlier", { days: range })}</strong>
-        <span className="planner-earlier-counts">
+        <span className={styles.plannerEarlierCounts}>
           {formatMealCount(meals.length)}
           {unconfirmed > 0 && (
             <>
               {t("planner.earlierUnconfirmedPrefix")}
-              <span className="planner-earlier-unconfirmed">
+              <span className={styles.plannerEarlierUnconfirmed}>
                 <UnconfirmedIcon />
                 {t("planner.unconfirmedCount", { count: unconfirmed })}
               </span>
@@ -454,7 +456,7 @@ function EarlierRow({
           )}
         </span>
       </span>
-      <svg className="planner-earlier-chevron" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg className={styles.plannerEarlierChevron} aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M6 9l6 6 6-6" />
       </svg>
     </button>
@@ -485,18 +487,18 @@ function PlannerDay({
   return (
     <section
       id={dayId(date)}
-      className={`planner-day${isToday ? " planner-day-today" : ""}${folded ? " planner-day-folded" : ""}`}
+      className={`${styles.plannerDay}${isToday ? ` ${styles.plannerDayToday}` : ""}${folded ? ` ${styles.plannerDayFolded}` : ""}`}
       aria-current={isToday ? "date" : undefined}
     >
-      <div className="planner-day-head">
+      <div className={styles.plannerDayHead}>
         <h2>
           <span className="phone-only">{longHeading}</span>
           <span className="desktop-only">{formatDayHeading(date)}</span>
-          {isToday && <span className="planner-today">{t("planner.today")}</span>}
+          {isToday && <span className={styles.plannerToday}>{t("planner.today")}</span>}
         </h2>
         <button
           type="button"
-          className="planner-add"
+          className={styles.plannerAdd}
           aria-label={t("planner.addMealOn", { day: longHeading })}
           aria-expanded={adding}
           onClick={onAdd}
@@ -508,9 +510,9 @@ function PlannerDay({
         </button>
       </div>
       {meals.length === 0 ? (
-        <p className="planner-empty">{t("planner.empty")}</p>
+        <p className={styles.plannerEmpty}>{t("planner.empty")}</p>
       ) : (
-        <ul className="planner-meals">
+        <ul className={styles.plannerMeals}>
           {meals.map((meal) => (
             <li key={meal.id}>
               <MealCard meal={meal} today={today} pickers={pickers} onEdit={() => onEdit(meal.id)} />
@@ -619,7 +621,7 @@ export function AddMealPanelView({
       ) : (
         // The same element either way, so New Meal isn't mounted again and
         // keeps what was typed while a slot is added.
-        <div className="meal-panel-content" hidden={addingSlot !== null}>
+        <div className={formStyles.mealPanelContent} hidden={addingSlot !== null}>
           <AddMealForm
             date={date}
             pickers={pickers}
@@ -650,20 +652,20 @@ function AddMealStart({
       <FormCard title={t("planner.fromTemplate")} hint={t("planner.fromTemplateHint")} className="meal-start">
         {[...groups.values()].map((group) => (
           <Fragment key={group[0]!.mealType.id}>
-            <h4 className="meal-start-group">{group[0]!.mealType.label}</h4>
-            <ul className="meal-start-list">
+            <h4 className={styles.mealStartGroup}>{group[0]!.mealType.label}</h4>
+            <ul className={styles.mealStartList}>
               {group.map((template) => (
                 <li key={template.id}>
-                  <button type="button" className="meal-start-option" onClick={() => onTemplate(template)}>
-                    <span className="meal-start-option-text">
-                      <span className="meal-start-template-head">
+                  <button type="button" className={styles.mealStartOption} onClick={() => onTemplate(template)}>
+                    <span className={styles.mealStartOptionText}>
+                      <span className={styles.mealStartTemplateHead}>
                         <strong>{template.label}</strong>
-                        <span className="meal-start-template-meta">
+                        <span className={styles.mealStartTemplateMeta}>
                           {t("planner.templateLine", { hour: template.hour, slots: formatSlotCount(template.slots.length) })}
                         </span>
                       </span>
                       {template.slots.length > 0 && (
-                        <span className="meal-start-pills">
+                        <span className={styles.mealStartPills}>
                           {template.slots.map((slot, index) => (
                             <FoodCategoryPill key={index} label={slot.label} archived={slot.archived} />
                           ))}
@@ -678,13 +680,13 @@ function AddMealStart({
           </Fragment>
         ))}
       </FormCard>
-      <button type="button" className="card meal-start-option meal-start-scratch" onClick={onFromScratch}>
-        <span className="meal-start-scratch-icon">
+      <button type="button" className={`card ${styles.mealStartOption} ${styles.mealStartScratch}`} onClick={onFromScratch}>
+        <span className={styles.mealStartScratchIcon}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M12 5v14M5 12h14" />
           </svg>
         </span>
-        <span className="meal-start-option-text">
+        <span className={styles.mealStartOptionText}>
           <strong>{t("planner.fromScratch")}</strong>
           <span className="field-hint">{t("planner.fromScratchHint")}</span>
         </span>

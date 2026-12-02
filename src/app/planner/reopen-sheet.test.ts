@@ -21,7 +21,7 @@ describe("the Reopen sheet", () => {
     );
   const effects = (html: string) => [...html.matchAll(/<li class="([^"]*)">(.*?)<\/li>/g)].map((li) => [li[1], markupText(li[2]!)]);
   const addsBack = (html: string) =>
-    [...html.matchAll(/<div class="reopen-adds-back-row"><dt>(.*?)<\/dt><dd>(.*?)<\/dd><\/div>/g)].map((row) => [
+    [...html.matchAll(/<div class="reopenAddsBackRow"><dt>(.*?)<\/dt><dd>(.*?)<\/dd><\/div>/g)].map((row) => [
       markupText(row[1]!),
       markupText(row[2]!),
     ]);
@@ -45,7 +45,7 @@ describe("the Reopen sheet", () => {
     [{ untracked: true }, "Confirmed · Untracked"],
     [{ status: "skipped" as const }, "Skipped"],
   ])("shows %o's current status as %s", (overrides, expected) => {
-    const status = /<p class="meal-status ([^"]*)">(.*?)<\/p>/.exec(sheet(overrides))!;
+    const status = /<p class="mealStatus ?([^"]*)">(.*?)<\/p>/.exec(sheet(overrides))!;
     expect(markupText(status[2]!)).toBe(expected);
     expect(status[2]).toContain("<svg");
   });
@@ -76,7 +76,7 @@ describe("the Reopen sheet", () => {
       "sheet-effect-add",
       "Exactly what confirming took is added back, as Stock Movements linked to this Meal.",
     ]);
-    expect(markupText(/<p class="reopen-adds-back-label">(.*?)<\/p>/.exec(html)![1]!)).toBe("Adds back to Stock");
+    expect(markupText(/<p class="reopenAddsBackLabel">(.*?)<\/p>/.exec(html)![1]!)).toBe("Adds back to Stock");
     expect(addsBack(html)).toEqual([
       ["Milk", "+ 200 ml"],
       ["Oat flakes", "+ 1,800 g"],
@@ -90,7 +90,7 @@ describe("the Reopen sheet", () => {
   ])("says nothing is added back for %o, with no box", (overrides, expected) => {
     const html = sheet(overrides);
     expect(effects(html)[1]).toEqual(["sheet-effect-kept", expected]);
-    expect(html).not.toContain("reopen-adds-back");
+    expect(html).not.toContain("reopenAddsBack");
   });
 
   it("has Cancel and Reopen at its foot", () => {

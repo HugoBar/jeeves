@@ -7,6 +7,7 @@ import { DueRepeats } from "../due-repeats";
 import { loadSuggestionContext } from "@/db/suggestions";
 import { Planner } from "./planner";
 import { loadPickers, toPlannerMeals } from "./planner-data";
+import styles from "./planner.module.css";
 
 export default async function PlannerPage() {
   // Read from the database on every request, never at build time.
@@ -27,7 +28,7 @@ export default async function PlannerPage() {
   const plannerMeals = await toPlannerMeals(db, meals, to);
 
   return (
-    <section className="page-wide planner">
+    <section className={`page-wide ${styles.planner}`}>
       <DueRepeats />
       <Planner meals={plannerMeals} suggestions={suggestions} priorities={priorities} {...pickers} />
     </section>

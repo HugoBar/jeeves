@@ -53,7 +53,7 @@ beforeEach(() => {
   skip.mockReset().mockResolvedValue(null);
 });
 
-const cards = () => [...page.container.querySelectorAll<HTMLElement>("article.meal-card")];
+const cards = () => [...page.container.querySelectorAll<HTMLElement>("article.mealCard")];
 const buttonIn = (scope: Element, name: string) =>
   [...scope.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === name)!;
 const press = async (button: HTMLButtonElement) => {
@@ -67,12 +67,12 @@ describe("the Needs confirmation page", () => {
     expect(textsOf("h1")).toEqual(["Needs confirmation"]);
     expect(buttonIn(page.container, "Confirm all 2 as planned")).toBeDefined();
     expect(page.container.textContent).toContain("Takes their food from Stock, as planned.");
-    expect(textsOf(".meal-card-eyebrow")).toEqual(["Tue 27 Oct · Dinner · 19:30", "Wed 28 Oct · Dinner · 19:30"]);
-    expect(textsOf(".meal-card-name")).toEqual(["Fried rice", "Paella"]);
+    expect(textsOf(".mealCardEyebrow")).toEqual(["Tue 27 Oct · Dinner · 19:30", "Wed 28 Oct · Dinner · 19:30"]);
+    expect(textsOf(".mealCardName")).toEqual(["Fried rice", "Paella"]);
     for (const card of cards()) {
       expect(card.textContent).toContain("Unconfirmed");
-      expect(card.querySelector(".slot-row-amount")!.textContent).toBe("4 portions");
-      expect([...card.querySelectorAll(".meal-card-foot button")].map((button) => button.textContent)).toEqual([
+      expect(card.querySelector(".slotRowAmount")!.textContent).toBe("4 portions");
+      expect([...card.querySelectorAll(".mealCardFoot button")].map((button) => button.textContent)).toEqual([
         "Confirm as planned",
         "Edit",
         "Skip",
@@ -91,18 +91,18 @@ describe("the Needs confirmation page", () => {
   it("opens the Confirm sheet from Edit, to change the slots first", async () => {
     render([friedRice]);
     await press(buttonIn(cards()[0]!, "Edit")!);
-    const sheet = page.container.querySelector("dialog.confirm-sheet")!;
-    expect(sheet.querySelector(".confirm-slot-list")!.textContent).toContain("Fried rice");
+    const sheet = page.container.querySelector("dialog.confirmSheet")!;
+    expect(sheet.querySelector(".confirmSlotList")!.textContent).toContain("Fried rice");
   });
 
   it("says all is caught up once nothing is left", () => {
     render([meal("done", "2026-10-27", "Fried rice", { status: "confirmed" })]);
     expect(textsOf("h1")).toEqual(["Needs confirmation"]);
-    expect(textsOf(".caught-up strong")).toEqual(["All caught up"]);
+    expect(textsOf(".caughtUp strong")).toEqual(["All caught up"]);
     expect(page.container.textContent).toContain(
       "Every past Meal is Confirmed or Skipped. The badge is gone until tomorrow at 03:00.",
     );
-    expect(page.container.querySelector<HTMLAnchorElement>(".caught-up a")!.textContent).toBe("Back to the Planner");
+    expect(page.container.querySelector<HTMLAnchorElement>(".caughtUp a")!.textContent).toBe("Back to the Planner");
     expect(cards()).toEqual([]);
   });
 
@@ -115,11 +115,11 @@ describe("the Needs confirmation page", () => {
     // The server would drop the two Confirmed ones; the page keeps the result either way.
     render([riceBowl]);
     expect(page.container.textContent).toContain("This Meal was not Confirmed. The others were.");
-    expect(textsOf(".needs-confirmation-done")).toEqual(["2 Meals Confirmed"]);
+    expect(textsOf(".needsConfirmationDone")).toEqual(["2 Meals Confirmed"]);
     expect(textsOf(".banner-error")).toEqual([
       "Rice bowl was not Confirmed: This Meal can no longer be Confirmed. Reload the planner and try again.",
     ]);
-    expect(textsOf(".meal-card-name")).toEqual(["Rice bowl"]);
+    expect(textsOf(".mealCardName")).toEqual(["Rice bowl"]);
     expect(buttonIn(page.container, "Confirm all 1 as planned")).toBeUndefined();
   });
 });
@@ -132,9 +132,9 @@ describe("the Close last week screen", () => {
 
   it("names last week and how many Meals it still has", () => {
     render([sunday, tuesday]);
-    expect(textsOf(".needs-confirmation-eyebrow")).toEqual(["Last week · 19–25 Oct"]);
+    expect(textsOf(".needsConfirmationEyebrow")).toEqual(["Last week · 19–25 Oct"]);
     expect(textsOf("h1")).toEqual(["Close last week"]);
-    expect(textsOf(".needs-confirmation-head > h1 + p")).toEqual([
+    expect(textsOf(".needsConfirmationHead > h1 + p")).toEqual([
       "Last week still has 2 Unconfirmed Meals. Confirm or skip them to carry on.",
     ]);
     expect(page.container.querySelector("a.back-link")).toBeNull();
@@ -143,12 +143,12 @@ describe("the Close last week screen", () => {
   it("says Untracked Meals stay Untracked, on Confirm all and on their card", () => {
     render([sunday, tuesday]);
     expect(buttonIn(page.container, "Confirm all 2 as planned")).toBeDefined();
-    expect(textsOf(".needs-confirmation-all p")).toEqual(["Untracked Meals stay Untracked: nothing leaves Stock for them."]);
+    expect(textsOf(".needsConfirmationAll p")).toEqual(["Untracked Meals stay Untracked: nothing leaves Stock for them."]);
     const [tacos, ana] = cards();
     expect(ana!.textContent).toContain("Unconfirmed · Untracked");
-    expect(textsOf(".needs-confirmation-untracked")).toEqual(["Untracked: confirming takes nothing from Stock."]);
-    expect(tacos!.querySelector(".needs-confirmation-untracked")).toBeNull();
-    expect([...ana!.querySelectorAll(".meal-card-foot button")].map((button) => button.textContent)).toEqual([
+    expect(textsOf(".needsConfirmationUntracked")).toEqual(["Untracked: confirming takes nothing from Stock."]);
+    expect(tacos!.querySelector(".needsConfirmationUntracked")).toBeNull();
+    expect([...ana!.querySelectorAll(".mealCardFoot button")].map((button) => button.textContent)).toEqual([
       "Confirm as planned",
       "Edit",
       "Skip",
@@ -157,7 +157,7 @@ describe("the Close last week screen", () => {
 
   it("says it stays until last week is closed", () => {
     render([tuesday]);
-    expect(textsOf(".needs-confirmation-stays")).toEqual(["This screen stays until last week is closed."]);
+    expect(textsOf(".needsConfirmationStays")).toEqual(["This screen stays until last week is closed."]);
   });
 
   it("goes to the Planner once last week is closed", () => {
@@ -169,9 +169,9 @@ describe("the Close last week screen", () => {
 
   it("keeps the Needs confirmation page's own wording", () => {
     render([meal("wednesday", "2026-10-28", "Paella", { untracked: true })]);
-    expect(textsOf(".needs-confirmation-all p")).toEqual(["Takes their food from Stock, as planned."]);
-    expect(page.container.querySelector(".needs-confirmation-untracked")).toBeNull();
-    expect(page.container.querySelector(".needs-confirmation-stays")).toBeNull();
-    expect(page.container.querySelector(".needs-confirmation-eyebrow")).toBeNull();
+    expect(textsOf(".needsConfirmationAll p")).toEqual(["Takes their food from Stock, as planned."]);
+    expect(page.container.querySelector(".needsConfirmationUntracked")).toBeNull();
+    expect(page.container.querySelector(".needsConfirmationStays")).toBeNull();
+    expect(page.container.querySelector(".needsConfirmationEyebrow")).toBeNull();
   });
 });

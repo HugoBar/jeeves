@@ -1,0 +1,280 @@
+/* A Meal's slots, each on its own inset panel. */
+.slotList {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Its pill, amount and chevron over its food; strips sit at its foot, edge
+   to edge. An empty slot, or one with an Archived Slot Category, is dashed. */
+.slotList > .slotRow {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: var(--color-inset);
+}
+
+.slotList > .slotRowDashed {
+  border: 1px dashed var(--color-line-strong);
+  background: transparent;
+}
+
+/* A slot just filled by "Fill empty slots", until its Meal is edited. */
+.slotList > .slotRowFresh {
+  border: 1px solid var(--color-open-row-border);
+  background: var(--color-open-row);
+}
+
+.slotRowMain {
+  --button-bg: transparent;
+  --button-line: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.slotRowMain:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A slot on one line: its pill and food, its Portions or quantity at the end. */
+.slotRowMain.slotRowLine {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.slotRowLine > :global(.pill) {
+  white-space: nowrap;
+}
+
+/* In a narrow column the amount and chevron drop under the pill together. */
+.slotRowTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.slotRowTop > :global(.pill) {
+  white-space: nowrap;
+}
+
+.slotRowEnd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.slotRowAmount {
+  color: var(--color-ink-muted);
+  font-size: var(--text-body);
+}
+
+.slotRowLine > .slotRowAmount {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.slotRowChevron {
+  flex: none;
+  color: var(--color-icon-muted);
+}
+
+.slotRowFood {
+  color: var(--color-ink);
+  font-size: var(--text-item);
+  font-weight: 500;
+}
+
+/* A tag on Archived food in a slot. */
+.plannerTag {
+  margin-left: calc(var(--space) / 2);
+  padding: 0 calc(var(--space) / 4);
+  border-radius: 4px;
+  background: var(--week-accent);
+  color: var(--color-on-accent);
+  font-size: var(--text-label);
+  font-weight: 600;
+}
+
+/* "Category archived - pick another" and its button. */
+.slotRowArchived {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 14px 12px;
+}
+
+.slotRowArchivedNote {
+  margin: 0;
+  color: var(--color-ink-soft);
+  font-size: var(--text-item);
+}
+
+/* A slot's Shortfalls, or a Product it can't project. Never blocks anything. */
+.slotStrip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+  font-size: var(--text-meta);
+  font-weight: 600;
+}
+
+.slotStrip p {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+}
+
+.slotStrip svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 0.1em;
+}
+
+.slotStripUrgent {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.slotStripUpcoming {
+  background: var(--color-warning);
+  color: var(--color-warning-ink);
+}
+
+.slotStripNeutral {
+  background: var(--color-track);
+  color: var(--color-ink-soft);
+  font-weight: 500;
+}
+
+/* On "How many Portions?": what the Portions would leave short, under the
+   hint. A box of its own, with the note lighter than the lines. */
+.portionsShortfall {
+  margin-top: 8px;
+  border-radius: 8px;
+}
+
+.slotStrip .portionsShortfallNote {
+  font-weight: 500;
+}
+
+@media (min-width: 768px) {
+  .slotList {
+    gap: 8px;
+  }
+
+  .slotList > .slotRow {
+    border-radius: 10px;
+  }
+
+  .slotRowMain {
+    gap: 4px;
+    min-height: 0;
+    padding: 8px 9px;
+  }
+
+  .slotRowTop {
+    gap: 6px;
+  }
+
+  .slotRowAmount,
+  .slotRowFood,
+  .slotRowArchivedNote {
+    font-size: var(--text-meta);
+  }
+
+  .slotRowArchived {
+    padding: 0 9px 8px;
+  }
+
+  .slotStrip {
+    padding: 5px 9px;
+    font-size: var(--text-label);
+  }
+}
+
+/* A slot on the Meal form: ▲ ▼ to move it at its top right, then × to remove
+   it on New Meal, and why it was refused under it. */
+/* Not wrapping: in a column, the error's full-width basis would wrap it into
+   a second column. */
+.slotList > .mealFormSlot {
+  position: relative;
+  flex-wrap: nowrap;
+}
+
+.mealFormSlot > .slotRowMain {
+  position: relative;
+  padding-right: 52px;
+}
+
+/* The pill's line leaves room for ▲ ▼, and × on New Meal. */
+.mealFormSlot .slotRowTop {
+  padding-right: 36px;
+}
+
+.mealFormSlotRemovable .slotRowTop {
+  padding-right: 80px;
+}
+
+/* The chevron sits at the right of the food's line, under ▲ ▼, and × on New Meal. */
+.mealFormSlot .slotRowMain > .slotRowChevron {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+}
+
+.mealFormSlotTools {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+}
+
+.mealFormSlotTools > button {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-ink-soft);
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.mealFormSlotTools > button:disabled {
+  --button-bg: transparent;
+  --button-ink: var(--color-line-disabled);
+}
+
+.mealFormSlotTools > .mealFormSlotRemove {
+  --button-ink: var(--color-icon-muted);
+}
+
+.mealFormSlot > :global(.form-error) {
+  flex: none;
+  margin: 0;
+  padding: 0 14px 12px;
+}
