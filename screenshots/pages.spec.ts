@@ -158,3 +158,54 @@ test("recipe food categories", async ({ page }) => {
   await page.getByRole("button", { name: "Add category", exact: true }).click();
   await snap(page, "edit-recipe-categories");
 });
+
+// Choose dates, from the From Shortfalls card. Nothing is used until Use dates.
+test("shopping list choose dates", async ({ page }) => {
+  await page.goto("/shopping-list");
+  const card = page.locator(".card").filter({ has: page.getByRole("heading", { name: "From Shortfalls" }) });
+  await card.getByRole("button", { name: /^Planned week/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await snap(page, "shopping-list-choose-dates");
+});
+
+// Add a Product by hand: open with nothing typed, then with a name no
+// Product matches. Nothing is added until a Product's button is pressed.
+test("shopping list add by hand", async ({ page }) => {
+  await page.goto("/shopping-list");
+  const field = page.getByRole("searchbox", { name: "Add a Product by hand" });
+  await field.click();
+  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+  await snap(page, "shopping-list-add-by-hand");
+  await field.fill("zzzz");
+  await snap(page, "shopping-list-add-by-hand-none");
+});
+
+// The first unticked item's amount, open for setting. Nothing is set until
+// −, + or a typed number.
+test("shopping list amount editor", async ({ page }) => {
+  await page.goto("/shopping-list");
+  const amount = page.getByRole("button", { name: /^Change the amount of / }).first();
+  test.skip((await amount.count()) === 0, "No unticked item");
+  await amount.click();
+  await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
+  await snap(page, "shopping-list-amount-editor");
+});
+
+// Restock ticked items, and ✕ on a ticked item, which asks first.
+test("shopping list ticked sheets", async ({ page }) => {
+  await page.goto("/shopping-list");
+  const restock = page.getByRole("button", { name: /^Restock \d+ ticked item/ });
+  test.skip((await restock.count()) === 0, "No ticked item");
+  await restock.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await snap(page, "shopping-list-restock");
+  await page.goto("/shopping-list");
+  await page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("checkbox", { checked: true }) })
+    .getByRole("button", { name: /^Remove / })
+    .first()
+    .click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await snap(page, "shopping-list-remove-ticked");
+});
