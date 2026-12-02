@@ -207,10 +207,6 @@ a.button:focus-visible {
   font-size: var(--text-meta);
 }
 
-.button-icon svg {
-  color: var(--color-accent);
-}
-
 .button-quiet {
   --button-bg: transparent;
   --button-line: transparent;
@@ -234,12 +230,6 @@ a.button:focus-visible {
   --button-ink: var(--color-accent-ink);
   padding: 0 14px;
   font-size: var(--text-meta);
-}
-
-/* Pressed while the form it opened is open. */
-.button-soft[aria-pressed="true"] {
-  --button-bg: var(--color-accent-pressed);
-  --button-line: var(--color-open-row-border);
 }
 
 .button-list-add {
@@ -1014,22 +1004,13 @@ html:has(.sheet[open]) {
   color: var(--color-danger);
 }
 
-.item-row,
+/* A labelled field and the buttons beside it line up along the bottom. */
 .item-form {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: calc(var(--space) / 2);
   padding: calc(var(--space) / 2) 0;
-}
-
-.item-row > span:first-child {
-  flex: 1;
-}
-
-/* A labelled field and the buttons beside it line up along the bottom. */
-.item-form {
-  align-items: flex-end;
 }
 
 .item-form > input {
