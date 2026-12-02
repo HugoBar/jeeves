@@ -1,3 +1,8 @@
+/* Only listens for its fields' changes, so it adds no box of its own. */
+.fieldWatch {
+  display: contents;
+}
+
 /* A Meal panel takes its week's colors, as --week-*. */
 .mealPanel {
   --week-accent: var(--color-accent);
