@@ -17,6 +17,7 @@ import type { ShoppingListItem } from "@/db/shopping-list";
 import { formatAddPackSize, formatMealDate, formatPacks, formatQuantity, t } from "@/strings";
 import { SearchBox } from "../search-box";
 import { addProductByHandAction } from "./actions";
+import styles from "./add-by-hand.module.css";
 
 // A non-Archived Product, as the add field shows it.
 export interface HandAddProduct {
@@ -71,8 +72,8 @@ export function AddByHand({
   const shown = searching || showAll ? matching : matching.slice(0, SHOWN_BEFORE_TYPING);
   const byId = new Map(products.map((product) => [product.id, product]));
   return (
-    <div className="hand-add">
-      <div className="hand-add-field">
+    <div className={styles.handAdd}>
+      <div className={styles.handAddField}>
         <SearchBox
           label={t("shopping.addByHand")}
           value={typed}
@@ -81,19 +82,19 @@ export function AddByHand({
           active={open}
         />
         {open && (
-          <button type="button" className="hand-add-cancel" onClick={close}>
+          <button type="button" className={styles.handAddCancel} onClick={close}>
             {t("sheet.cancel")}
           </button>
         )}
       </div>
       {open && (
-        <div className="hand-add-panel">
+        <div className={styles.handAddPanel}>
           {low.length > 0 && (
-            <div className="hand-add-low">
-              <p className="hand-add-heading">
+            <div className={styles.handAddLow}>
+              <p className={styles.handAddHeading}>
                 <strong>{t("shopping.runningLow")}</strong> <span>{t("shopping.runningLowNote")}</span>
               </p>
-              <ul className="hand-add-options">
+              <ul className={styles.handAddOptions}>
                 {low.map(({ productId, reason }) => {
                   const product = byId.get(productId)!;
                   return (
@@ -109,9 +110,9 @@ export function AddByHand({
             </div>
           )}
           {shown.length > 0 && (
-            <div className="hand-add-others">
-              {low.length > 0 && <p className="hand-add-heading">{t("shopping.allOtherProducts")}</p>}
-              <ul className="hand-add-options">
+            <div className={styles.handAddOthers}>
+              {low.length > 0 && <p className={styles.handAddHeading}>{t("shopping.allOtherProducts")}</p>}
+              <ul className={styles.handAddOptions}>
                 {shown.map((product) => (
                   <HandAddOption
                     key={product.id}
@@ -123,7 +124,7 @@ export function AddByHand({
                 ))}
                 {shown.length < matching.length && (
                   <li>
-                    <button type="button" className="hand-add-show-all" onClick={() => setShowAll(true)}>
+                    <button type="button" className={styles.handAddShowAll} onClick={() => setShowAll(true)}>
                       {t("shopping.addShowAll", { count: matching.length })}
                     </button>
                   </li>
@@ -131,8 +132,8 @@ export function AddByHand({
               </ul>
             </div>
           )}
-          {shown.length === 0 && low.length === 0 && <p className="hand-add-none">{t("shopping.addNoMatch")}</p>}
-          <p className="hand-add-note">
+          {shown.length === 0 && low.length === 0 && <p className={styles.handAddNone}>{t("shopping.addNoMatch")}</p>}
+          <p className={styles.handAddNote}>
             {t("shopping.addNoPackNote")} <Link href="/products/new">{t("shopping.addInStock")}</Link>
           </p>
         </div>
@@ -165,12 +166,12 @@ function HandAddOption({
       if (itemId) onAdded(itemId);
     });
   return (
-    <li className="hand-add-option">
-      <span className="hand-add-name">{name}</span>
-      <span className="hand-add-status">{status}</span>
+    <li className={styles.handAddOption}>
+      <span className={styles.handAddName}>{name}</span>
+      <span className={styles.handAddStatus}>{status}</span>
       <button
         type="button"
-        className="button-soft button-add hand-add-button"
+        className={`button-soft button-add ${styles.handAddButton}`}
         aria-label={pack ? t("shopping.addPackOf", { packs: pack, name }) : t("shopping.addName", { name })}
         disabled={adding || full}
         onClick={add}

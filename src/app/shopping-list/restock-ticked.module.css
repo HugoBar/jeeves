@@ -1,0 +1,70 @@
+/* "Restock 2 ticked items", under the list on phone. */
+.shoppingRestock {
+  min-height: 52px;
+  font-size: var(--text-item);
+}
+
+/* Restock ticked items: each item's amount bought on a tinted card, its
+   unit beside the field and its packs at the end. */
+.restockForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.restockForm :global(.sheet-body) {
+  margin-bottom: 4px;
+}
+
+.restockItem {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--color-inset);
+}
+
+.restockItem label {
+  gap: 8px;
+}
+
+.restockItemName {
+  color: var(--color-ink);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.restockItemAmount {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.restockItemAmount input {
+  width: 8em;
+  min-height: 44px;
+  font-size: var(--text-item);
+  font-weight: 500;
+}
+
+.restockItemUnit {
+  color: var(--color-ink);
+  font-size: var(--text-item);
+  font-weight: 400;
+}
+
+.restockItemPacks {
+  margin-left: auto;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+  font-weight: 400;
+}
+
+/* From 768px, right of the list, under From Shortfalls. */
+@media (min-width: 768px) {
+  .shoppingRestock {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}

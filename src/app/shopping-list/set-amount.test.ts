@@ -44,7 +44,7 @@ const press = (element: Element | null | undefined) =>
   });
 const labelled = (label: string) => page.container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
 const row = (name: string) =>
-  [...page.container.querySelectorAll("li")].find((found) => elementText(found.querySelector(".shopping-item-name")) === name);
+  [...page.container.querySelectorAll("li")].find((found) => elementText(found.querySelector(".shoppingItemName")) === name);
 const done = (name: string) =>
   press([...row(name)!.querySelectorAll("button")].find((found) => elementText(found) === "Done"));
 const type = (input: HTMLElement | null, value: string) =>
@@ -74,7 +74,7 @@ describe("setting an item's amount", () => {
     await press(amount);
 
     expect(labelled("Change the amount of Spinach")).toBeNull();
-    const stepper = row("Spinach")?.querySelector(".amount-stepper");
+    const stepper = row("Spinach")?.querySelector(".amountStepper");
     const order = [...stepper!.children].map((child) => child.getAttribute("aria-label") ?? elementText(child));
     expect(order).toEqual(["Less Spinach", "Amount of Spinach", "More Spinach", "bag", "(100 g needed)"]);
     expect((labelled("Amount of Spinach") as HTMLInputElement).value).toBe("1");
@@ -85,18 +85,18 @@ describe("setting an item's amount", () => {
     await press(labelled("Change the amount of Spinach"));
 
     expect(labelled("Remove Spinach")).toBeNull();
-    expect(row("Spinach")?.classList.contains("shopping-item-editing")).toBe(true);
+    expect(row("Spinach")?.classList.contains("shoppingItemEditing")).toBe(true);
     await done("Spinach");
 
     expect(labelled("Remove Spinach")).not.toBeNull();
-    expect(row("Spinach")?.classList.contains("shopping-item-editing")).toBe(false);
+    expect(row("Spinach")?.classList.contains("shoppingItemEditing")).toBe(false);
   });
 
   it("shows only the unit after + without a Pack Size", async () => {
     show([salmon]);
     await press(labelled("Change the amount of Salmon fillet"));
 
-    expect(elementText(row("Salmon fillet")?.querySelector(".amount-stepper"))).toBe("g");
+    expect(elementText(row("Salmon fillet")?.querySelector(".amountStepper"))).toBe("g");
   });
 
   it("steps a whole pack at a time, never below 1 pack", async () => {
@@ -147,7 +147,7 @@ describe("setting an item's amount", () => {
     const field = labelled("Amount of Spinach");
 
     await type(field, "3");
-    expect(elementText(row("Spinach")?.querySelector(".amount-stepper-unit"))).toBe("bags");
+    expect(elementText(row("Spinach")?.querySelector(".amountStepperUnit"))).toBe("bags");
     await act(async () => field!.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
 
     expect(setAmount).toHaveBeenCalledWith("item-Spinach", "3");
@@ -198,7 +198,7 @@ describe("setting an item's amount", () => {
     expect(labelled("Amount of Salmon fillet")).not.toBeNull();
 
     await done("Salmon fillet");
-    expect(row("Salmon fillet")?.classList.contains("shopping-item-fresh")).toBe(false);
+    expect(row("Salmon fillet")?.classList.contains("shoppingItemFresh")).toBe(false);
   });
 
   it("closes with Escape", async () => {

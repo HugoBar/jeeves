@@ -23,8 +23,8 @@ const shortfallProducts = [
   { id: "flour", name: "Flour", defaultUnit: "g" as const },
 ];
 
-const card = () => page.container.querySelector(".shopping-generate");
-const note = () => elementText(card()?.querySelector(".shopping-earlier"));
+const card = () => page.container.querySelector(".shoppingGenerate");
+const note = () => elementText(card()?.querySelector(".shoppingEarlier"));
 const press = (element: Element | null | undefined) =>
   act(async () => {
     (element as HTMLElement).click();
@@ -65,7 +65,7 @@ describe("what earlier Meals are short of, on the Generate card", () => {
       { productId: "garlic", date: "2026-11-14", amount: 3 },
     ]);
 
-    expect(card()?.querySelector(".shopping-earlier")).toBeNull();
+    expect(card()?.querySelector(".shoppingEarlier")).toBeNull();
   });
 
   it("names no Product Generate leaves out for the dates", () => {
@@ -77,7 +77,7 @@ describe("what earlier Meals are short of, on the Generate card", () => {
       [{ productId: "flour", date: "2026-11-13" }],
     );
 
-    expect(card()?.querySelector(".shopping-earlier")).toBeNull();
+    expect(card()?.querySelector(".shoppingEarlier")).toBeNull();
   });
 
   it("follows the chosen dates as they change, before Generate is pressed", async () => {
@@ -85,7 +85,7 @@ describe("what earlier Meals are short of, on the Generate card", () => {
       { productId: "garlic", date: "2026-11-12", amount: 6 },
       { productId: "garlic", date: "2026-11-21", amount: 3 },
     ]);
-    expect(card()?.querySelector(".shopping-earlier")).toBeNull();
+    expect(card()?.querySelector(".shoppingEarlier")).toBeNull();
 
     await press(button("Planned week"));
     await press(page.container.querySelector('input[value="next"]'));

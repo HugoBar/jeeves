@@ -1,0 +1,161 @@
+/* Adding a Product by hand, at the top of the list: the field, Cancel
+   while open, and under them the Products to add. */
+.handAdd {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 0 14px;
+  border-bottom: 1px solid var(--color-line-soft);
+}
+
+.handAddField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.handAddField :global(.search-box) {
+  flex: 1;
+}
+
+.handAddCancel {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-ink-soft);
+  flex: none;
+  padding: 0 12px;
+}
+
+.handAddPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.handAddOptions {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line-soft);
+  border-radius: 16px;
+  background: var(--color-inset);
+  list-style: none;
+}
+
+.handAddOptions > li + li {
+  border-top: 1px solid var(--color-line-soft);
+}
+
+/* On phone the name sits over what adding does, the button right of both;
+   from 768px all three share one line. */
+.handAddOption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 10px 10px 10px 16px;
+}
+
+.handAddName {
+  grid-column: 1;
+  grid-row: 1;
+  font-weight: 500;
+}
+
+.handAddStatus {
+  grid-column: 1;
+  grid-row: 2;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.handAddButton {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* Running low, first while nothing is typed, and the other Products under
+   it, each under a small heading. On phone Running low's line sits under its
+   name; from 768px beside it. */
+.handAddLow,
+.handAddOthers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.handAddHeading {
+  margin: 0;
+  padding: 0 6px;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+.handAddHeading strong,
+.handAddOthers .handAddHeading {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.handAddLow .handAddHeading strong {
+  display: block;
+  color: var(--color-warning-ink);
+}
+
+.handAddLow .handAddOptions {
+  border-color: var(--color-warning-line);
+  background: var(--color-warning-soft);
+}
+
+.handAddLow .handAddOptions > li + li {
+  border-top-color: var(--color-warning-line);
+}
+
+.handAddLow .handAddStatus {
+  color: var(--color-warning-ink);
+  font-weight: 500;
+}
+
+.handAddLow .handAddButton {
+  --button-bg: var(--color-surface);
+}
+
+.handAddShowAll {
+  --button-bg: transparent;
+  --button-line: transparent;
+  --button-ink: var(--color-link);
+  width: 100%;
+  border-radius: 0;
+}
+
+.handAddNone,
+.handAddNote {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-meta);
+}
+
+@media (min-width: 768px) {
+  .handAddOption {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+    min-height: 60px;
+    padding-left: 20px;
+  }
+
+  .handAddStatus {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .handAddButton {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .handAddLow .handAddHeading strong {
+    display: inline;
+    margin-right: 10px;
+  }
+}

@@ -50,7 +50,7 @@ const item = (name: string, quantity: number | null, ticked: boolean): ShoppingL
 const field = () => page.container.querySelector<HTMLInputElement>('input[aria-label="Add a Product by hand"]')!;
 // Each option's name, what adding does, and its button, apart.
 const options = () =>
-  [...page.container.querySelectorAll(".hand-add-option")].map((option) => [...option.children].map(elementText).join(" "));
+  [...page.container.querySelectorAll(".handAddOption")].map((option) => [...option.children].map(elementText).join(" "));
 const button = (label: string) => [...page.container.querySelectorAll("button")].find((each) => elementText(each) === label);
 const press = (element: Element | null | undefined) =>
   act(async () => {
@@ -166,7 +166,7 @@ describe("adding a Product by hand", () => {
     await type("coffee");
     await press(page.container.querySelector('button[aria-label="Add 1 bag of Coffee beans"]'));
 
-    const fresh = textsOf(".shopping-item-fresh");
+    const fresh = textsOf(".shoppingItemFresh");
     expect(fresh).toHaveLength(1);
     expect(fresh[0]).toContain("Coffee beans");
   });
@@ -193,15 +193,15 @@ describe("Running low in the add field", () => {
     { productId: "product-Olive oil", date: "2026-11-12", amount: 100 },
     { productId: "product-Eggs", date: "2026-11-10", amount: 4 },
   ];
-  const group = () => page.container.querySelector(".hand-add-low");
-  const lowRows = () => [...page.container.querySelectorAll(".hand-add-low .hand-add-option")].map((row) => [...row.children].map(elementText).join(" "));
-  const otherRows = () => [...page.container.querySelectorAll(".hand-add-others .hand-add-option")].map((row) => elementText(row.firstElementChild));
+  const group = () => page.container.querySelector(".handAddLow");
+  const lowRows = () => [...page.container.querySelectorAll(".handAddLow .handAddOption")].map((row) => [...row.children].map(elementText).join(" "));
+  const otherRows = () => [...page.container.querySelectorAll(".handAddOthers .handAddOption")].map((row) => elementText(row.firstElementChild));
 
   it("comes first with nothing typed, most urgent first, each saying why", async () => {
     render([], { shown: stocked, shortfalls });
     await open();
 
-    expect(elementText(group()?.querySelector(".hand-add-heading"))).toBe(
+    expect(elementText(group()?.querySelector(".handAddHeading"))).toBe(
       "Running low Out of Stock, or short for a planned Meal and not on the list yet.",
     );
     expect(lowRows()).toEqual([
@@ -223,7 +223,7 @@ describe("Running low in the add field", () => {
     render([], { shown: stocked, shortfalls });
     await open();
 
-    expect(elementText(page.container.querySelector(".hand-add-others .hand-add-heading"))).toBe("All other Products · A to Z");
+    expect(elementText(page.container.querySelector(".handAddOthers .handAddHeading"))).toBe("All other Products · A to Z");
     expect(otherRows()).toEqual(["Apple", "Bread"]);
   });
 
@@ -242,7 +242,7 @@ describe("Running low in the add field", () => {
     await open();
 
     expect(group()).toBeNull();
-    expect(page.container.querySelector(".hand-add-heading")).toBeNull();
+    expect(page.container.querySelector(".handAddHeading")).toBeNull();
   });
 
   it("hides once something is typed, leaving the matching Products", async () => {

@@ -1,0 +1,71 @@
+/* Choose dates: the presets as radio cards, then From and To side by side. */
+.datesPresets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.datesPreset {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.datesPreset:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-selected);
+}
+
+.datesPreset:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.datesPreset input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.datesPresetName {
+  flex: 1;
+  color: var(--color-ink);
+  font-size: var(--text-item);
+  font-weight: 600;
+}
+
+.datesPresetDates {
+  color: var(--color-ink-soft);
+  font-size: var(--text-meta);
+}
+
+.datesFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.datesField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.datesField select {
+  min-height: 48px;
+  font-weight: 400;
+}
