@@ -612,20 +612,6 @@ a.app-badge {
   }
 }
 
-.more-title {
-  margin: 0 0 14px;
-}
-
-@media (min-width: 768px) {
-  .more-phone-only {
-    display: none;
-  }
-
-  .list > .more-phone-only + li {
-    border-top: 0;
-  }
-}
-
 /* Lists: a card of rows. A row that goes somewhere is one link or button, so
    all of it is tappable; .list-row-open is a row open for editing. */
 .list {
@@ -1068,26 +1054,6 @@ html:has(.sheet[open]) {
 
 .form-warning {
   color: var(--color-warning-ink);
-}
-
-.slot-rows {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: calc(var(--space) / 2);
-}
-
-.slot-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--space) / 2);
-  padding: calc(var(--space) / 4) 0;
-}
-
-/* A template's slots sit on their own line within its form. */
-.slot-rows {
-  flex-basis: 100%;
 }
 
 .form-actions {

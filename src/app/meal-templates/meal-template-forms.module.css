@@ -1,0 +1,16 @@
+/* A Meal Template's slots, one row each, on their own line within its form. */
+.slotRows {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(var(--space) / 2);
+}
+
+.slotRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space) / 2);
+  padding: calc(var(--space) / 4) 0;
+}

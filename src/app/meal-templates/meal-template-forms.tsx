@@ -18,6 +18,7 @@ import {
   removeMealTemplateAction,
   type MealTemplateFormState,
 } from "./actions";
+import styles from "./meal-template-forms.module.css";
 
 
 // A Meal Type as the picker offers it, by the label the user sees. An
@@ -218,13 +219,13 @@ function SlotRows({ state, slotCategories }: { state: MealTemplateFormState; slo
   );
 
   return (
-    <fieldset className="slot-rows" {...watch}>
+    <fieldset className={styles.slotRows} {...watch}>
       <legend>{t("mealTemplates.slots")}</legend>
       {slots.map((slot, index) => {
         const picked = slotCategories.find((category) => category.id === slot.categoryId);
         const offered = slotCategories.filter((category) => !category.archived || category.id === slot.categoryId);
         return (
-          <div key={slot.key} className="slot-row">
+          <div key={slot.key} className={styles.slotRow}>
             <span>{t("mealTemplates.slotNumber", { row: index + 1 })}</span>
             <select
               name="slotCategoryId"

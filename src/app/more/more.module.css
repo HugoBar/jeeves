@@ -1,0 +1,15 @@
+/* The More page: its title, and the rows only phone needs, as desktop has
+   them in the top menu. */
+.moreTitle {
+  margin: 0 0 14px;
+}
+
+@media (min-width: 768px) {
+  .morePhoneOnly {
+    display: none;
+  }
+
+  :global(.list) > .morePhoneOnly + li {
+    border-top: 0;
+  }
+}
