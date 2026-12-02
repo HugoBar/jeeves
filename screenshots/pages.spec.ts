@@ -209,3 +209,29 @@ test("shopping list ticked sheets", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeVisible();
   await snap(page, "shopping-list-remove-ticked");
 });
+
+// The first row open for editing on Food Categories, Meal Types and Meal
+// Templates. Nothing is saved until Save.
+for (const [name, path] of [
+  ["food-categories-open", "/categories"],
+  ["meal-types-open", "/meal-types"],
+  ["meal-templates-open", "/meal-templates"],
+] as const) {
+  test(name, async ({ page }) => {
+    await page.goto(path);
+    const row = page.locator("button.list-row").first();
+    test.skip((await row.count()) === 0, "No row to open");
+    await row.click();
+    await expect(page.locator(".list-row-open")).toBeVisible();
+    await snap(page, name);
+  });
+}
+
+// Add Slot on the new Meal Template form, which adds an empty slot row.
+// Nothing is saved until Add.
+test("meal templates new slot", async ({ page }) => {
+  await page.goto("/meal-templates");
+  await page.getByRole("button", { name: "Add Slot", exact: true }).first().click();
+  await expect(page.getByRole("combobox", { name: "Slot Category", exact: true }).first()).toBeVisible();
+  await snap(page, "meal-templates-new-slot");
+});
