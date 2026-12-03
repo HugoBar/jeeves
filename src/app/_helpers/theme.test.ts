@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { allCss as css } from "./css-test-helpers";
 import { theme } from "./theme";
 
-const appDir = fileURLToPath(new URL(".", import.meta.url));
+const appDir = fileURLToPath(new URL("..", import.meta.url));
 const srcDir = join(appDir, "..");
 
 const rootBlock = /:root\s*{([^}]*)}/.exec(css)?.[1] ?? "";
@@ -102,7 +102,7 @@ describe("color tokens", () => {
   it("keeps every color literal in the token block or theme.ts", () => {
     const literal = /#[0-9a-fA-F]{3,8}\b|\b(rgb|hsl)a?\(/;
     const offenders = sourceFiles(srcDir).filter((path) => {
-      if (path === join(appDir, "theme.ts")) return false;
+      if (path === join(appDir, "_helpers", "theme.ts")) return false;
       const source = readFileSync(path, "utf8");
       return literal.test(path === join(appDir, "globals.css") ? source.replace(rootBlock, "") : source);
     });

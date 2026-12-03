@@ -2,7 +2,7 @@ import { createElement, createRef, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { StockActionForm, StockActionSheet, StockActions } from "./stock-action-sheet";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText } from "@/app/_helpers/ui-test-helpers";
 
 type FormProps = ComponentProps<typeof StockActionForm>;
 

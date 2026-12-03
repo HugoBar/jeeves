@@ -2,7 +2,7 @@ import { getDb } from "@/db";
 import { listPickableProducts } from "@/db/recipes";
 import { t } from "@/strings";
 import { loadCategoryOptions } from "../../categories/category-options";
-import { BackLink } from "../../list-row";
+import { BackLink } from "../../_components/list-row/list-row";
 import { createRecipeAction } from "../actions";
 import { RecipeForm } from "../recipe-form";
 import styles from "../recipe-form.module.css";

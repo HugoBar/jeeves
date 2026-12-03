@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { createDueRepeatsAction } from "./planner/actions";
-import { useViewerNow } from "./viewer-clock";
+import { createDueRepeatsAction } from "../../planner/actions";
+import { useViewerNow } from "../../_helpers/viewer-clock";
 
 // On a screen that shows or uses Meals, creates the Meal Series repeats due
 // on the viewer's date, which only the browser knows (spec "Meal Series",

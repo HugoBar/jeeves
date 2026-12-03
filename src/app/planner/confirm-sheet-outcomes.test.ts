@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmMealAction, skipMealAction } from "./actions";
 import { ConfirmMealSheet } from "./confirm-sheet";
 import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
-import { mountRoot, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
+import { mountRoot, sampleMeal, sampleSlot } from "@/app/_helpers/ui-test-helpers";
 
 const page = mountRoot();
 

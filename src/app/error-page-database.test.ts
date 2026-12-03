@@ -2,14 +2,14 @@
 import { act, createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/strings";
-import { isDatabaseReachable } from "./database-status";
+import { isDatabaseReachable } from "./_helpers/database-status";
 import ErrorPage from "./error";
-import { mountRoot } from "@/app/ui-test-helpers";
+import { mountRoot } from "@/app/_helpers/ui-test-helpers";
 
 const page = mountRoot();
 
 // The server's answer to "is the database there?", chosen per test.
-vi.mock("./database-status", () => ({ isDatabaseReachable: vi.fn() }));
+vi.mock("./_helpers/database-status", () => ({ isDatabaseReachable: vi.fn() }));
 const reachable = vi.mocked(isDatabaseReachable);
 
 // Outside Next.js there is no router for Link, and only its address matters here.

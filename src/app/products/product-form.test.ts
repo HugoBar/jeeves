@@ -2,7 +2,7 @@ import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ProductFormFields } from "./product-form";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText } from "@/app/_helpers/ui-test-helpers";
 
 type Props = ComponentProps<typeof ProductFormFields>;
 

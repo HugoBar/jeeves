@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ConfirmMealSheet } from "./confirm-sheet";
 import type { PlannerMeal, PlannerMealSlot, SlotPickers } from "./meal-card";
-import { markupText, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal, sampleSlot } from "@/app/_helpers/ui-test-helpers";
 
 // Thursday 29 Oct 2026.
 const today = "2026-10-29";

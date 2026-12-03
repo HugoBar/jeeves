@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { t } from "@/strings";
-import { FormError } from "./form-error";
+import { FormError } from "../form-error/form-error";
 
 // A bottom sheet on phone and a centered dialog on desktop. Mount it to open
 // it and unmount it to close it. A native modal dialog, so Escape closes it

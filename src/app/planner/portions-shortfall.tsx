@@ -5,9 +5,9 @@ import { isHour } from "@/core/meals";
 import { recipeShortfallsAt, shortfallUrgency, type ProjectedSlot, type ShortfallUrgency, type StockPlace } from "@/core/projected-stock";
 import type { SuggestionContext } from "@/db/suggestions";
 import { formatQuantity, t } from "@/strings";
-import { AlertIcon } from "../form-error";
+import { AlertIcon } from "../_components/form-error/form-error";
 import type { PlannerMeal, PlannerMealSlot } from "./meal-card";
-import { useViewerNow } from "../viewer-clock";
+import { useViewerNow } from "../_helpers/viewer-clock";
 import slotStyles from "./slot-row.module.css";
 
 // A Shortfall strip's color: red for a Meal today, amber for a later one.

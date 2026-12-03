@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { t } from "@/strings";
-import { activeMenuHref, bottomMenu, topMenu } from "./menu-items";
+import { activeMenuHref, bottomMenu, topMenu } from "../../_helpers/menu-items";
 
 export function TopMenu() {
   const active = activeMenuHref(topMenu, usePathname());

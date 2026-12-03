@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { unconfirmedBefore } from "@/core/planner";
 import { getDb } from "@/db";
 import { listPlannedMealsBefore } from "@/db/meals";
-import { DueRepeats } from "../due-repeats";
+import { DueRepeats } from "../_components/due-repeats/due-repeats";
 import { loadPickers, toPlannerMeals } from "../planner/planner-data";
 import { NeedsConfirmation } from "./needs-confirmation";
 

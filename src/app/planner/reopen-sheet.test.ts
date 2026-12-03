@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlannerMeal } from "./meal-card";
 import { ReopenSheet } from "./reopen-sheet";
-import { markupText, sampleMeal } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal } from "@/app/_helpers/ui-test-helpers";
 
 // Thursday 29 Oct 2026: this week runs 26 Oct–1 Nov, next week 2–8 Nov.
 const today = "2026-10-29";

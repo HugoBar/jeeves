@@ -1,7 +1,7 @@
 import type { RemoveOutcome } from "@/db/archive";
 import { t } from "@/strings";
-import { ArchiveOrDeleteButton } from "./remove-button";
-import type { SheetEffect } from "./sheet";
+import { ArchiveOrDeleteButton } from "../remove-button/remove-button";
+import type { SheetEffect } from "../sheet/sheet";
 
 // A page's Remove card: it says whether Remove will delete or Archive, and its
 // button opens the matching sheet. `inUse` is the in-use sentence, with

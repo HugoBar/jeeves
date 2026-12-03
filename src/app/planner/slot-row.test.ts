@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlannerMeal, PlannerMealSlot, SlotWarnings } from "./meal-card";
 import { PlannerView } from "./planner";
-import { markupText, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal, sampleSlot } from "@/app/_helpers/ui-test-helpers";
 
 type Props = ComponentProps<typeof PlannerView>;
 

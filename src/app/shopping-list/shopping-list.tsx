@@ -28,12 +28,12 @@ import {
   formatShoppingCount,
   t,
 } from "@/strings";
-import { FormError, useFieldErrors, WarningIcon } from "../form-error";
+import { FormError, useFieldErrors, WarningIcon } from "../_components/form-error/form-error";
 import { productHref } from "../products/origin";
-import { ConfirmSheet } from "../sheet";
-import { StepIcon } from "../stepper";
-import { NEEDS_CONFIRMATION_PATH } from "../unconfirmed-alerts";
-import { useViewerNow } from "../viewer-clock";
+import { ConfirmSheet } from "../_components/sheet/sheet";
+import { StepIcon } from "../_components/stepper/stepper";
+import { NEEDS_CONFIRMATION_PATH } from "../_components/unconfirmed-alerts/unconfirmed-alerts";
+import { useViewerNow } from "../_helpers/viewer-clock";
 import {
   generateShoppingListAction,
   removeShoppingListItemAction,

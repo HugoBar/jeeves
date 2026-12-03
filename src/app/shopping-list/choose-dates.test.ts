@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { DatesChoice } from "@/core/shopping-list";
 import { ChooseDates, datesLabel } from "./choose-dates";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText } from "@/app/_helpers/ui-test-helpers";
 
 // Wednesday 11 Nov 2026, for the viewer: the Planner covers 9-22 Nov.
 const today = "2026-11-11";

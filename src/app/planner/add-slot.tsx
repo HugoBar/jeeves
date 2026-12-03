@@ -10,9 +10,9 @@ import {
   type NewMealSlotInput,
 } from "@/core/meals";
 import { formatMealDate, t } from "@/strings";
-import { FoodCategoryPill } from "../food-category-pill";
-import { FormBanner } from "../form-error";
-import { Sheet } from "../sheet";
+import { FoodCategoryPill } from "../_components/food-category-pill/food-category-pill";
+import { FormBanner } from "../_components/form-error/form-error";
+import { Sheet } from "../_components/sheet/sheet";
 import { addMealSlotAction, type NewMealSlotFormState } from "./actions";
 import type { PlannerMeal, SlotCategoryOption, SlotPickers } from "./meal-card";
 import { placeIn, type PortionsPlace } from "./portions-shortfall";

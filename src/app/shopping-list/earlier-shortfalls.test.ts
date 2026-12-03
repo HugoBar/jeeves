@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { DatedShortfall, DatedUnknown } from "@/core/shopping-list";
 import { ShoppingListView } from "./shopping-list";
-import { elementText, mountRoot } from "@/app/ui-test-helpers";
+import { elementText, mountRoot } from "@/app/_helpers/ui-test-helpers";
 
 const page = mountRoot();
 

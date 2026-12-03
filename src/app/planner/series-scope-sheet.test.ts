@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SeriesScopeSheet } from "./series-scope-sheet";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText } from "@/app/_helpers/ui-test-helpers";
 
 const options = (html: string) =>
   [...html.matchAll(/<label class="seriesScope">(.*?)<\/label>/g)].map((option) => ({

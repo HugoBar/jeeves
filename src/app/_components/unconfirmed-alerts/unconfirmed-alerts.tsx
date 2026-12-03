@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { mustResolve, needingConfirmation, type MealStatus } from "@/core/meals";
 import { t } from "@/strings";
-import { useViewerNow } from "./viewer-clock";
+import { useViewerNow } from "../../_helpers/viewer-clock";
 
 // Every Meal that could be Unconfirmed for any viewer, as the alerts need it.
 export type UnconfirmedCandidate = { status: MealStatus; date: string };

@@ -14,10 +14,10 @@ import {
 import { RECIPE_UNITS, type DefaultUnit } from "@/core/units";
 import { t } from "@/strings";
 import type { CategoryOption } from "../categories/category-options";
-import { ingredientErrorField, ingredientField, RECIPE_ERROR_FIELDS } from "../field-errors";
-import { FormCard } from "../form-card";
-import { FormBanner, formFields, useFieldErrors, type InvalidProps } from "../form-error";
-import { StepIcon, stepPortions } from "../stepper";
+import { ingredientErrorField, ingredientField, RECIPE_ERROR_FIELDS } from "../_helpers/field-errors";
+import { FormCard } from "../_components/form-card/form-card";
+import { FormBanner, formFields, useFieldErrors, type InvalidProps } from "../_components/form-error/form-error";
+import { StepIcon, stepPortions } from "../_components/stepper/stepper";
 import type { RecipeFormState, RecipeFormValues } from "./actions";
 import { CategoryChips } from "./category-chips";
 import styles from "./recipe-form.module.css";

@@ -7,8 +7,8 @@ import type {
   MealSlotFillError,
   NewMealSlotError,
 } from "@/core/meals";
-import type { ProductFormError } from "./products/actions";
-import type { RecipeFormState } from "./recipes/actions";
+import type { ProductFormError } from "../products/actions";
+import type { RecipeFormState } from "../recipes/actions";
 
 // Which field of its form each error belongs to, so that field can show it.
 // "form" is an error no field can fix: the form shows it on its own.

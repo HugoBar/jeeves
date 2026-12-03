@@ -6,7 +6,7 @@ import type { ShoppingListItem } from "@/db/shopping-list";
 import { addProductByHandAction } from "./actions";
 import type { HandAddProduct } from "./add-by-hand";
 import { ShoppingListView } from "./shopping-list";
-import { elementText, textsOf, mountRoot } from "@/app/ui-test-helpers";
+import { elementText, textsOf, mountRoot } from "@/app/_helpers/ui-test-helpers";
 
 const page = mountRoot();
 

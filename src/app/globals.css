@@ -1,5 +1,5 @@
 /* Every color lives here, so dark mode can later be a swap of these values.
-   --color-ground and --color-accent are mirrored in src/app/theme.ts. */
+   --color-ground and --color-accent are mirrored in src/app/_helpers/theme.ts. */
 :root {
   /* Neutrals */
   --color-ground: #F2F3EF;

@@ -2,7 +2,7 @@
 
 import { mealCardStatus, reopensAs } from "@/core/meals";
 import { formatQuantity, t, type StringKey } from "@/strings";
-import { ConfirmSheet } from "../sheet";
+import { ConfirmSheet } from "../_components/sheet/sheet";
 import { reopenMealAction } from "./actions";
 import type { PlannerMeal } from "./meal-card";
 import { MealCardStatusLine, mealSheetEyebrow } from "./meal-status";

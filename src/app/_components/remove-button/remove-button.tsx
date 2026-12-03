@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { RemoveOutcome } from "@/db/archive";
 import { t } from "@/strings";
-import { ArchiveSheet, ConfirmSheet, DeleteSheet, type SheetEffect } from "./sheet";
+import { ArchiveSheet, ConfirmSheet, DeleteSheet, type SheetEffect } from "../sheet/sheet";
 
 // A Remove button that asks in a sheet before running `action`, already bound
 // to its id.

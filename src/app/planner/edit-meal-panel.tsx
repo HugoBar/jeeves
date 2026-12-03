@@ -5,7 +5,7 @@ import { asksWhichMeals } from "@/core/meals";
 import type { Week } from "@/core/planner";
 import type { SlotMove } from "@/core/slot-order";
 import { mealPanelLabel, t } from "@/strings";
-import { SidePanel } from "../side-panel";
+import { SidePanel } from "../_components/side-panel/side-panel";
 import { editMealAction, type MealChangesFormState } from "./actions";
 import { AddSlotBody, addSlotTitle, addToMealForm, type AddSlotScreen } from "./add-slot";
 import { DeleteMealSheet } from "./delete-meal-sheet";

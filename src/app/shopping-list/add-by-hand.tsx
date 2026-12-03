@@ -15,7 +15,7 @@ import {
 import type { DefaultUnit } from "@/core/units";
 import type { ShoppingListItem } from "@/db/shopping-list";
 import { formatAddPackSize, formatMealDate, formatPacks, formatQuantity, t } from "@/strings";
-import { SearchBox } from "../search-box";
+import { SearchBox } from "../_components/search-box/search-box";
 import { addProductByHandAction } from "./actions";
 import styles from "./add-by-hand.module.css";
 

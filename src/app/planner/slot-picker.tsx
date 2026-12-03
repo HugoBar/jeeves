@@ -5,12 +5,12 @@ import { useActionState, useId, useState, useTransition, type ReactNode } from "
 import { parseMealSlotFill, pickableForSlot, slotFoodValue } from "@/core/meals";
 import type { DefaultUnit } from "@/core/units";
 import { formatMealDate, t } from "@/strings";
-import { FORM_LEVEL, MEAL_SLOT_ERROR_FIELDS } from "../field-errors";
-import { FoodCategoryPill } from "../food-category-pill";
-import { useFieldErrors, type LiveErrors } from "../form-error";
-import { RemoveButton } from "../remove-button";
-import { Sheet } from "../sheet";
-import { StepIcon, stepPortions } from "../stepper";
+import { FORM_LEVEL, MEAL_SLOT_ERROR_FIELDS } from "../_helpers/field-errors";
+import { FoodCategoryPill } from "../_components/food-category-pill/food-category-pill";
+import { useFieldErrors, type LiveErrors } from "../_components/form-error/form-error";
+import { RemoveButton } from "../_components/remove-button/remove-button";
+import { Sheet } from "../_components/sheet/sheet";
+import { StepIcon, stepPortions } from "../_components/stepper/stepper";
 import {
   emptyMealSlotAction,
   fillMealSlotAction,

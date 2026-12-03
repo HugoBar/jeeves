@@ -9,9 +9,9 @@ import type { Product } from "@/db/products";
 import { formatList, formatQuantity, t } from "@/strings";
 import { groupCategoriesByKind } from "../categories/category-groups";
 import type { CategoryOption } from "../categories/category-options";
-import { PRODUCT_ERROR_FIELDS } from "../field-errors";
-import { FormCard } from "../form-card";
-import { FormBanner, formFields, LockIcon, useFieldErrors } from "../form-error";
+import { PRODUCT_ERROR_FIELDS } from "../_helpers/field-errors";
+import { FormCard } from "../_components/form-card/form-card";
+import { FormBanner, formFields, LockIcon, useFieldErrors } from "../_components/form-error/form-error";
 import type { ProductFormError, ProductFormState, ProductFormValues } from "./actions";
 import styles from "./product-form.module.css";
 

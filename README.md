@@ -65,7 +65,7 @@ pnpm typecheck
 pnpm lint
 ```
 
-New UI tests read the page with DOM queries in happy-dom, using the helpers and sample Meal in `src/app/ui-test-helpers.ts`. Older tests match regular expressions on server-rendered HTML; move one over when you touch it.
+New UI tests read the page with DOM queries in happy-dom, using the helpers and sample Meal in `src/app/_helpers/ui-test-helpers.ts`. Older tests match regular expressions on server-rendered HTML; move one over when you touch it.
 
 Two lint rules carry project decisions:
 

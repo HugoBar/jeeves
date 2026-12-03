@@ -3,8 +3,8 @@
 import { useId, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import type { SeriesScope, Weekday } from "@/core/meal-series";
 import { formatMealDate, formatRepeats, pluralName, t } from "@/strings";
-import { LockIcon } from "../form-error";
-import { Sheet } from "../sheet";
+import { LockIcon } from "../_components/form-error/form-error";
+import { Sheet } from "../_components/sheet/sheet";
 import styles from "./series-scope-sheet.module.css";
 
 const SCOPES: readonly SeriesScope[] = ["this", "following"];

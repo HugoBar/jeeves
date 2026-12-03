@@ -9,7 +9,7 @@
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach } from "vitest";
-import type { PlannerMeal, PlannerMealSlot } from "./planner/meal-card";
+import type { PlannerMeal, PlannerMealSlot } from "../planner/meal-card";
 
 // The text a person reads in an element, with runs of whitespace as one space.
 export const elementText = (element: Element | null | undefined) =>

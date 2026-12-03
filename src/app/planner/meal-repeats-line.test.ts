@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MealRepeatsLine } from "./meal-card";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText } from "@/app/_helpers/ui-test-helpers";
 
 const render = (repeats: Parameters<typeof MealRepeatsLine>[0]["repeats"]) =>
   renderToStaticMarkup(createElement(MealRepeatsLine, { repeats }));

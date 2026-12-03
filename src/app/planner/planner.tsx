@@ -16,10 +16,10 @@ import {
   mealPanelLabel,
   t,
 } from "@/strings";
-import { FoodCategoryPill } from "../food-category-pill";
-import { FormCard } from "../form-card";
-import { SidePanel } from "../side-panel";
-import { useViewerNow } from "../viewer-clock";
+import { FoodCategoryPill } from "../_components/food-category-pill/food-category-pill";
+import { FormCard } from "../_components/form-card/form-card";
+import { SidePanel } from "../_components/side-panel/side-panel";
+import { useViewerNow } from "../_helpers/viewer-clock";
 import {
   createMealAction,
   fillEmptySlotsAction,

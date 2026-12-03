@@ -3,7 +3,7 @@ import { plannerRange } from "@/core/planner";
 import { getDb } from "@/db";
 import { listMeals } from "@/db/meals";
 import { listMealTypePriorities } from "@/db/meal-types";
-import { DueRepeats } from "../due-repeats";
+import { DueRepeats } from "../_components/due-repeats/due-repeats";
 import { loadSuggestionContext } from "@/db/suggestions";
 import { Planner } from "./planner";
 import { loadPickers, toPlannerMeals } from "./planner-data";

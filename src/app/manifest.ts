@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { t } from "@/strings";
-import { theme } from "./theme";
+import { theme } from "./_helpers/theme";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {

@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { allCss as css, phoneCss } from "./css-test-helpers";
+import { allCss as css, phoneCss } from "../../_helpers/css-test-helpers";
 import { ArchiveSheet, ConfirmSheet, DeleteSheet, Sheet } from "./sheet";
 
-const appDir = fileURLToPath(new URL(".", import.meta.url));
+const appDir = fileURLToPath(new URL("../..", import.meta.url));
 const noop = () => {};
 
 function componentFiles(dir: string): string[] {

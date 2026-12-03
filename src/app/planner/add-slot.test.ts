@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { AddSlotSheetView, afterFood, backFrom } from "./add-slot";
 import type { SlotPickers } from "./meal-card";
-import { markupText, sampleMeal } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal } from "@/app/_helpers/ui-test-helpers";
 
 const meal = sampleMeal({ date: "2026-10-30" });
 

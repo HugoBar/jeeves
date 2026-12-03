@@ -2,7 +2,7 @@
 
 import type { SeriesScope } from "@/core/meal-series";
 import { t } from "@/strings";
-import { ConfirmSheet } from "../sheet";
+import { ConfirmSheet } from "../_components/sheet/sheet";
 import { removeMealAction } from "./actions";
 import type { PlannerMeal } from "./meal-card";
 import { SeriesScopeSheet } from "./series-scope-sheet";

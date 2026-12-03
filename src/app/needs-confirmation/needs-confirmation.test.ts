@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmMealsAsPlannedAction, skipMealAction } from "../planner/actions";
 import type { PlannerMeal, SlotPickers } from "../planner/meal-card";
 import { NeedsConfirmation } from "./needs-confirmation";
-import { textsOf, mountRoot, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
+import { textsOf, mountRoot, sampleMeal, sampleSlot } from "@/app/_helpers/ui-test-helpers";
 
 const page = mountRoot();
 
@@ -28,7 +28,7 @@ const skip = vi.mocked(skipMealAction);
 
 // Thursday 29 Oct 2026, mid-morning, for the viewer.
 const today = "2026-10-29";
-vi.mock("../viewer-clock", () => ({
+vi.mock("../_helpers/viewer-clock", () => ({
   useViewerNow: () => ({ date: "2026-10-29", hour: "10:00" }),
   viewerToday: () => "2026-10-29",
 }));

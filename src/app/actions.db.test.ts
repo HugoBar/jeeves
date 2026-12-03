@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MalformedRequest } from "@/core/request";
 import { createTestDb, type TestDb } from "@/db/test-database";
 import * as categories from "./categories/actions";
-import { isDatabaseReachable } from "./database-status";
+import { isDatabaseReachable } from "./_helpers/database-status";
 import * as mealTemplates from "./meal-templates/actions";
 import * as mealTypes from "./meal-types/actions";
 import * as planner from "./planner/actions";

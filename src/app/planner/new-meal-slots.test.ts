@@ -2,7 +2,7 @@
 import { act, createElement, type ComponentProps } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { NewMealSlotsCard } from "./meal-form";
-import { mountRoot } from "@/app/ui-test-helpers";
+import { mountRoot } from "@/app/_helpers/ui-test-helpers";
 
 const page = mountRoot();
 

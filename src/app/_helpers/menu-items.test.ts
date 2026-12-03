@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { t } from "@/strings";
 import { allCss as css } from "./css-test-helpers";
 import { activeMenuHref, bottomMenu, moreLinks, topMenu } from "./menu-items";
-import MorePage from "./more/page";
+import MorePage from "../more/page";
 
 const labels = (items: typeof topMenu) => items.map((item) => t(item.label));
 

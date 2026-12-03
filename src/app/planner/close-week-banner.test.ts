@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmMealsAsPlannedAction } from "./actions";
 import { CloseWeekBanner } from "./close-week-banner";
 import type { PlannerMeal } from "./meal-card";
-import { elementText, mountRoot, sampleMeal } from "@/app/ui-test-helpers";
+import { elementText, mountRoot, sampleMeal } from "@/app/_helpers/ui-test-helpers";
 
 const page = mountRoot();
 
@@ -15,7 +15,7 @@ const confirmAll = vi.mocked(confirmMealsAsPlannedAction);
 
 // Saturday 31 Oct 2026, for the viewer: this week runs 26 Oct-1 Nov.
 const saturday = "2026-10-31";
-vi.mock("../viewer-clock", () => ({ viewerToday: () => "2026-10-31" }));
+vi.mock("../_helpers/viewer-clock", () => ({ viewerToday: () => "2026-10-31" }));
 
 const meal = (id: string, date: string, name: string | null, overrides: Partial<PlannerMeal> = {}) =>
   sampleMeal({ id, date, name, hour: "19:30", mealTypeLabel: "Dinner", ...overrides });

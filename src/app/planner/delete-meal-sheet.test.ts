@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DeleteMealSheet } from "./delete-meal-sheet";
 import type { PlannerMeal } from "./meal-card";
-import { markupText, sampleMeal } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal } from "@/app/_helpers/ui-test-helpers";
 
 const render = (overrides: Partial<PlannerMeal> = {}) =>
   renderToStaticMarkup(

@@ -7,7 +7,7 @@ import {
   MEAL_SLOT_ERROR_FIELDS,
   PRODUCT_ERROR_FIELDS,
   templateSlotErrorField,
-} from "./field-errors";
+} from "../../_helpers/field-errors";
 import { useFieldErrors } from "./form-error";
 
 type Fields = ReturnType<typeof useFieldErrors>;

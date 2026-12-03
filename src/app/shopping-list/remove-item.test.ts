@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ShoppingListItem } from "@/db/shopping-list";
 import { removeShoppingListItemAction } from "./actions";
 import { ShoppingListView } from "./shopping-list";
-import { elementText, mountRoot } from "@/app/ui-test-helpers";
+import { elementText, mountRoot } from "@/app/_helpers/ui-test-helpers";
 
 const page = mountRoot();
 

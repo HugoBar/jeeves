@@ -9,7 +9,7 @@ import {
 } from "@/core/recipes";
 import { t } from "@/strings";
 import type { CategoryOption } from "../categories/category-options";
-import { FormCard } from "../form-card";
+import { FormCard } from "../_components/form-card/form-card";
 import type { RecipeFormState } from "./actions";
 import styles from "./category-chips.module.css";
 

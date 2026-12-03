@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { PlannerMeal, SlotPickers } from "./meal-card";
 import { SlotPickerSheetView, startScreen } from "./slot-picker";
-import { markupText, sampleMeal, sampleSlot } from "@/app/ui-test-helpers";
+import { markupText, sampleMeal, sampleSlot } from "@/app/_helpers/ui-test-helpers";
 
 const meal = (overrides: Partial<PlannerMeal> = {}) => sampleMeal({ date: "2026-10-30", slots: [sampleSlot()], ...overrides });
 
