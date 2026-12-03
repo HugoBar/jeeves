@@ -1,7 +1,7 @@
 import { sortCategories } from "@/core/food-categories";
 import type { FoodCategory } from "@/db/food-categories";
 import { foodCategoryLabel, t } from "@/strings";
-import { FoodCategoryPill } from "../food-category-pill";
+import { FoodCategoryPill } from "../_components/food-category-pill/food-category-pill";
 
 // A Recipe's Food Categories as pills, Roles first, then Kinds, each
 // alphabetical, or a note that it has none.

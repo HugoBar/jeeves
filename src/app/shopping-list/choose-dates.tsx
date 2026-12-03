@@ -11,8 +11,8 @@ import {
   type DatesChoice,
 } from "@/core/shopping-list";
 import { formatDateRange, formatMealDate, t } from "@/strings";
-import { FormError } from "../form-error";
-import { Sheet } from "../sheet";
+import { FormError } from "../_components/form-error/form-error";
+import { Sheet } from "../_components/sheet/sheet";
 import styles from "./choose-dates.module.css";
 
 // What the dates button shows: "Next week · 16–22 Nov", or the dates alone

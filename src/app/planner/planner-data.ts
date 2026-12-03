@@ -11,7 +11,7 @@ import { listActiveMealTypes, listMealTypeUsualMinutes } from "@/db/meal-types";
 import { listFoodsForSlots, type Meal, type MealSlotFood } from "@/db/meals";
 import { loadStockProjection, type ProjectedProductWithName } from "@/db/projected-stock";
 import { foodCategoryLabel, mealTypeLabel } from "@/strings";
-import type { Pickers, PlannerMeal, PlannerSlotFood, SlotWarnings, TemplateOption } from "./meal-card";
+import type { Pickers, PlannerMeal, PlannerSlotFood, SlotWarnings, TemplateOption } from "./_components/meal-card/meal-card";
 
 // The Meals as their cards show them, each slot with its warnings. `to` is the
 // last day any of them can be on: every Meal up to it takes Stock from them.

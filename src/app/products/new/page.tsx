@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { getDb } from "@/db";
 import { t } from "@/strings";
 import { loadCategoryOptions } from "../../categories/category-options";
-import { BackLink } from "../../list-row";
+import { BackLink } from "../../_components/list-row/list-row";
 import { createProductAction } from "../actions";
 import { ProductForm } from "../product-form";
 

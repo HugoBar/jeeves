@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { globalCss } from "./css-test-helpers";
+import { globalCss } from "./_helpers/css-test-helpers";
 
 const appDir = fileURLToPath(new URL(".", import.meta.url));
 

@@ -2,8 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CategoryRow } from "./categories/category-forms";
-import { FoodCategoryPill } from "./food-category-pill";
-import { LinkRow } from "./list-row";
+import { FoodCategoryPill } from "./_components/food-category-pill/food-category-pill";
+import { LinkRow } from "./_components/list-row/list-row";
 import { MealTemplateRow } from "./meal-templates/meal-template-forms";
 import { MealTypeRow } from "./meal-types/meal-type-forms";
 

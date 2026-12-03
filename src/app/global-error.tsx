@@ -1,8 +1,8 @@
 "use client";
 
 import { t } from "@/strings";
-import { appFont } from "./font";
-import { errorDigest, noticeIcons, PageNotice } from "./page-notice";
+import { appFont } from "./_helpers/font";
+import { errorDigest, noticeIcons, PageNotice } from "./_components/page-notice/page-notice";
 import "./globals.css";
 
 // Replaces the whole document when the layout itself fails, so it has no

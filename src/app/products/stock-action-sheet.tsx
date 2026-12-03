@@ -10,8 +10,8 @@ import {
 } from "@/core/stock";
 import type { Product } from "@/db/products";
 import { formatPackSizeNote, formatQuantity, formatQuantityError, t } from "@/strings";
-import { FormWarning, useFieldErrors } from "../form-error";
-import { Sheet } from "../sheet";
+import { FormWarning, useFieldErrors } from "../_components/form-error/form-error";
+import { Sheet } from "../_components/sheet/sheet";
 import styles from "./stock-action-sheet.module.css";
 
 // Runs a Stock action on the amount as typed. Returns why it was rejected.

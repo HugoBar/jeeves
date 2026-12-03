@@ -6,11 +6,11 @@ import { getDb } from "@/db";
 import { listPlannedMealsBefore } from "@/db/meals";
 import { isDatabaseUnreachable } from "@/db/postgres-errors";
 import { t } from "@/strings";
-import { appFont } from "./font";
-import { BottomMenu, TopMenu } from "./menus";
-import { ServiceWorkerRegistration } from "./service-worker-registration";
-import { theme } from "./theme";
-import { NeedsConfirmationBadge, ResolutionGate, type UnconfirmedCandidate } from "./unconfirmed-alerts";
+import { appFont } from "./_helpers/font";
+import { BottomMenu, TopMenu } from "./_components/menus/menus";
+import { ServiceWorkerRegistration } from "./_components/service-worker-registration/service-worker-registration";
+import { theme } from "./_helpers/theme";
+import { NeedsConfirmationBadge, ResolutionGate, type UnconfirmedCandidate } from "./_components/unconfirmed-alerts/unconfirmed-alerts";
 import "./globals.css";
 
 export const metadata: Metadata = {

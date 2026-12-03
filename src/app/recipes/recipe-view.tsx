@@ -4,8 +4,8 @@ import type { RemoveOutcome } from "@/db/archive";
 import type { FoodCategory } from "@/db/food-categories";
 import type { Recipe, RecipeIngredient } from "@/db/recipes";
 import { formatPortions, formatQuantity, t } from "@/strings";
-import { BackLink } from "../list-row";
-import { RemoveCard } from "../remove-card";
+import { BackLink } from "../_components/list-row/list-row";
+import { RemoveCard } from "../_components/remove-card/remove-card";
 import { RecipeCategoryPills } from "./recipe-food-categories";
 import styles from "./recipe-view.module.css";
 

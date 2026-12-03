@@ -5,7 +5,7 @@ import { getDb } from "@/db";
 import { getProduct } from "@/db/products";
 import { t } from "@/strings";
 import { loadCategoryOptions } from "../../../categories/category-options";
-import { BackLink } from "../../../list-row";
+import { BackLink } from "../../../_components/list-row/list-row";
 import { editProductAction } from "../../actions";
 import { parseProductOrigin, productHref } from "../../origin";
 import { ProductForm } from "../../product-form";

@@ -3,8 +3,8 @@ import { sortByName } from "@/core/names";
 import type { Product } from "@/db/products";
 import { formatProductCount, formatQuantity, t } from "@/strings";
 import type { CategoryOption } from "../categories/category-options";
-import { FoodCategoryPill } from "../food-category-pill";
-import { LinkRow } from "../list-row";
+import { FoodCategoryPill } from "../_components/food-category-pill/food-category-pill";
+import { LinkRow } from "../_components/list-row/list-row";
 import styles from "./stock-list.module.css";
 
 type StockListProduct = Pick<Product, "id" | "name" | "stock" | "defaultUnit" | "stockSuspect" | "categoryIds">;

@@ -1,6 +1,6 @@
 import { t } from "@/strings";
-import { LinkRow } from "../list-row";
-import { inTopMenu, moreLinks } from "../menu-items";
+import { LinkRow } from "../_components/list-row/list-row";
+import { inTopMenu, moreLinks } from "../_helpers/menu-items";
 import styles from "./more.module.css";
 
 export default function MorePage() {

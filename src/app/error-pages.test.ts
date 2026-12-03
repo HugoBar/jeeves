@@ -6,9 +6,9 @@ import ErrorPage from "./error";
 import GlobalError from "./global-error";
 import NotFound from "./not-found";
 
-vi.mock("./database-status", () => ({ isDatabaseReachable: vi.fn(async () => true) }));
+vi.mock("./_helpers/database-status", () => ({ isDatabaseReachable: vi.fn(async () => true) }));
 vi.mock("./globals.css", () => ({}));
-vi.mock("./font", () => ({ appFont: { className: "app-font" } }));
+vi.mock("./_helpers/font", () => ({ appFont: { className: "app-font" } }));
 
 // A server error as the browser gets it in production: a generic message and a
 // digest. The original text must never reach the page.

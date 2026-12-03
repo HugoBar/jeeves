@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listPlannedMealsBefore } from "@/db/meals";
 import RootLayout from "./layout";
-import { NeedsConfirmationBadge } from "./unconfirmed-alerts";
+import { NeedsConfirmationBadge } from "./_components/unconfirmed-alerts/unconfirmed-alerts";
 
 // The layout's database read, chosen per test; everything else stands still.
 vi.mock("@/db", () => ({ getDb: () => ({}) }));
@@ -13,15 +13,15 @@ vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) => createElement("a", { href }, children),
 }));
-vi.mock("./menus", () => ({ TopMenu: () => createElement("nav"), BottomMenu: () => null }));
-vi.mock("./service-worker-registration", () => ({ ServiceWorkerRegistration: () => null }));
-vi.mock("./unconfirmed-alerts", () => ({
+vi.mock("./_components/menus/menus", () => ({ TopMenu: () => createElement("nav"), BottomMenu: () => null }));
+vi.mock("./_components/service-worker-registration/service-worker-registration", () => ({ ServiceWorkerRegistration: () => null }));
+vi.mock("./_components/unconfirmed-alerts/unconfirmed-alerts", () => ({
   NeedsConfirmationBadge: vi.fn(() => null),
   ResolutionGate: ({ children }: { children: React.ReactNode }) => children,
 }));
 const badge = vi.mocked(NeedsConfirmationBadge);
 vi.mock("./globals.css", () => ({}));
-vi.mock("./font", () => ({ appFont: { className: "app-font" } }));
+vi.mock("./_helpers/font", () => ({ appFont: { className: "app-font" } }));
 
 // A Drizzle query error whose driver could not connect.
 const unreachable = new Error("Failed query", { cause: Object.assign(new Error("connect"), { code: "ECONNREFUSED" }) });

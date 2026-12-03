@@ -7,11 +7,11 @@ import { moveSlot, type SlotMove } from "@/core/slot-order";
 import { t } from "@/strings";
 import { groupCategoriesByKind } from "../categories/category-groups";
 import type { CategoryOption } from "../categories/category-options";
-import { MEAL_TEMPLATE_ERROR_FIELDS, templateSlotErrorField } from "../field-errors";
-import { FoodCategoryPill } from "../food-category-pill";
-import { formFields, useFieldErrors, type InvalidProps } from "../form-error";
-import { EditableRow } from "../list-row";
-import { RemoveButton } from "../remove-button";
+import { MEAL_TEMPLATE_ERROR_FIELDS, templateSlotErrorField } from "../_helpers/field-errors";
+import { FoodCategoryPill } from "../_components/food-category-pill/food-category-pill";
+import { formFields, useFieldErrors, type InvalidProps } from "../_components/form-error/form-error";
+import { EditableRow } from "../_components/list-row/list-row";
+import { RemoveButton } from "../_components/remove-button/remove-button";
 import {
   createMealTemplateAction,
   editMealTemplateAction,

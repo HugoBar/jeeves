@@ -3,8 +3,8 @@ import { sortByName } from "@/core/names";
 import type { Recipe } from "@/db/recipes";
 import { formatPortions, formatRecipeCount, t } from "@/strings";
 import type { CategoryOption } from "../categories/category-options";
-import { FoodCategoryPill } from "../food-category-pill";
-import { BackLink, LinkRow } from "../list-row";
+import { FoodCategoryPill } from "../_components/food-category-pill/food-category-pill";
+import { BackLink, LinkRow } from "../_components/list-row/list-row";
 import styles from "./recipe-list.module.css";
 
 type RecipeListRecipe = Pick<Recipe, "id" | "name" | "portions" | "prepTimeMinutes"> & { categoryIds: string[] };

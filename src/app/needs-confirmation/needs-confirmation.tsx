@@ -5,18 +5,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { lastWeek, mealCardStatus, mustResolve, needingConfirmation, sortMealsByDay } from "@/core/meals";
 import { formatMealDate, formatDateRange, t } from "@/strings";
-import { FoodCategoryPill } from "../food-category-pill";
-import { FormBanner } from "../form-error";
-import { BackLink } from "../list-row";
+import { FoodCategoryPill } from "../_components/food-category-pill/food-category-pill";
+import { FormBanner } from "../_components/form-error/form-error";
+import { BackLink } from "../_components/list-row/list-row";
 import { confirmMealsAsPlannedAction, skipMealAction, type RefusedMeal } from "../planner/actions";
-import { ConfirmMealSheet, confirmOrSkipErrorMessage, type ConfirmOrSkipError } from "../planner/confirm-sheet";
-import type { Pickers, PlannerMeal, SlotPickers } from "../planner/meal-card";
-import { MealCardStatusLine } from "../planner/meal-status";
-import { SlotFoodName, slotAmount } from "../planner/slot-row";
-import { useViewerNow, viewerToday } from "../viewer-clock";
+import { ConfirmMealSheet, confirmOrSkipErrorMessage, type ConfirmOrSkipError } from "../planner/_components/confirm-sheet/confirm-sheet";
+import type { Pickers, PlannerMeal, SlotPickers } from "../planner/_components/meal-card/meal-card";
+import { MealCardStatusLine } from "../planner/_components/meal-status/meal-status";
+import { SlotFoodName, slotAmount } from "../planner/_components/slot-row/slot-row";
+import { useViewerNow, viewerToday } from "../_helpers/viewer-clock";
 import styles from "./needs-confirmation.module.css";
-import cardStyles from "../planner/meal-card.module.css";
-import slotStyles from "../planner/slot-row.module.css";
+import cardStyles from "../planner/_components/meal-card/meal-card.module.css";
+import slotStyles from "../planner/_components/slot-row/slot-row.module.css";
 
 // What the last "Confirm all" did: how many it Confirmed, and those it refused.
 type ConfirmAllResult = { confirmed: number; refused: RefusedMeal[] };

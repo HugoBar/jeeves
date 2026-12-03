@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { t } from "@/strings";
-import { isDatabaseReachable } from "./database-status";
-import { errorDigest, noticeIcons, PageNotice } from "./page-notice";
+import { isDatabaseReachable } from "./_helpers/database-status";
+import { errorDigest, noticeIcons, PageNotice } from "./_components/page-notice/page-notice";
 
 // Shown inside the app's layout, so the header and menu stay, when a page
 // fails to load or a save fails unexpectedly. In production the error carries

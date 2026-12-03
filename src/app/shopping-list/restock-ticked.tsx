@@ -5,8 +5,8 @@ import { packsCovering, restockStart } from "@/core/shopping-list";
 import { parseStockAmount, type QuantityError } from "@/core/stock";
 import type { ShoppingListItem } from "@/db/shopping-list";
 import { formatPacks, formatQuantityError, formatRestockSubmit, formatRestockTicked, t } from "@/strings";
-import { useFieldErrors } from "../form-error";
-import { Sheet } from "../sheet";
+import { useFieldErrors } from "../_components/form-error/form-error";
+import { Sheet } from "../_components/sheet/sheet";
 import { restockTickedItemsAction } from "./actions";
 import styles from "./restock-ticked.module.css";
 

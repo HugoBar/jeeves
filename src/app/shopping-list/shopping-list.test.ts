@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ShoppingListView } from "./shopping-list";
-import { markupText } from "@/app/ui-test-helpers";
+import { markupText } from "@/app/_helpers/ui-test-helpers";
 
 // Wednesday 11 Nov 2026, for the viewer: the Planner's week runs 9-15 Nov.
 const render = (today: string | null) => renderToStaticMarkup(createElement(ShoppingListView, { items: [], today, products: [], candidates: [], shortfalls: [], unknownNeeds: [], shortfallProducts: [] }));

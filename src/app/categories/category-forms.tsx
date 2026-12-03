@@ -4,10 +4,10 @@ import { useActionState, useState } from "react";
 import { parseCategoryName, type CategoryKind } from "@/core/food-categories";
 import { NAME_MAX_LENGTH } from "@/core/names";
 import { t } from "@/strings";
-import { FoodCategoryPill } from "../food-category-pill";
-import { formFields, useFieldErrors } from "../form-error";
-import { EditableRow } from "../list-row";
-import { RemoveButton } from "../remove-button";
+import { FoodCategoryPill } from "../_components/food-category-pill/food-category-pill";
+import { formFields, useFieldErrors } from "../_components/form-error/form-error";
+import { EditableRow } from "../_components/list-row/list-row";
+import { RemoveButton } from "../_components/remove-button/remove-button";
 import {
   createCategoryAction,
   editCategoryAction,

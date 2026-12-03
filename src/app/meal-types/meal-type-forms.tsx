@@ -2,12 +2,12 @@
 
 import { useActionState, useState } from "react";
 import { t } from "@/strings";
-import { MEAL_TYPE_ERROR_FIELDS } from "../field-errors";
+import { MEAL_TYPE_ERROR_FIELDS } from "../_helpers/field-errors";
 import { NAME_MAX_LENGTH } from "@/core/names";
 import { parseMealTypeFields } from "@/core/meal-types";
-import { formFields, useFieldErrors, type InvalidProps } from "../form-error";
-import { EditableRow } from "../list-row";
-import { RemoveButton } from "../remove-button";
+import { formFields, useFieldErrors, type InvalidProps } from "../_components/form-error/form-error";
+import { EditableRow } from "../_components/list-row/list-row";
+import { RemoveButton } from "../_components/remove-button/remove-button";
 import {
   createMealTypeAction,
   editMealTypeAction,
