@@ -56,6 +56,10 @@ pnpm dev               # http://localhost:3000
 
 `pnpm dev` and `pnpm dev:empty` start the development database first if nothing answers at a local `DATABASE_URL`, and open Docker Desktop on Windows and macOS if Docker isn't running yet. Otherwise, start Docker yourself.
 
+### Where app code goes
+
+A page folder under `src/app/` keeps its page files at the top. A component used by one page goes in that page's `_components/<name>/` folder, with its CSS Module and tests. Components shared by several pages go in `src/app/_components/<name>/`, and helpers that aren't components go flat in `src/app/_helpers/`. Folders starting with `_` are left out of routing. The Planner follows this; the smaller page folders still keep their components at the top until they grow.
+
 ### Run tests and checks
 
 ```sh
