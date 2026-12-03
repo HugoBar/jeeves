@@ -28,10 +28,10 @@ import {
   type NewMealFormState,
   type NewMealFormValues,
 } from "./actions";
-import { AddSlotBody, addSlotTitle, addToMealForm, type AddSlotScreen } from "./add-slot";
-import { CloseWeekBanner } from "./close-week-banner";
-import { EditMealPanel } from "./edit-meal-panel";
-import { MealCard, type Pickers, type PlannerMeal, type TemplateOption, type Week } from "./meal-card";
+import { AddSlotBody, addSlotTitle, addToMealForm, type AddSlotScreen } from "./_components/add-slot/add-slot";
+import { CloseWeekBanner } from "./_components/close-week-banner/close-week-banner";
+import { EditMealPanel } from "./_components/edit-meal-panel/edit-meal-panel";
+import { MealCard, type Pickers, type PlannerMeal, type TemplateOption, type Week } from "./_components/meal-card/meal-card";
 import {
   MealPanelActions,
   MealPanelIcon,
@@ -42,13 +42,13 @@ import {
   type Submitted,
   useIsPastDay,
   withViewerToday,
-} from "./meal-form";
-import { UnconfirmedIcon } from "./meal-status";
-import { ChevronIcon } from "./slot-picker";
-import { PlannerStockProvider } from "./portions-shortfall";
-import { recordFills, SuggestionsProvider, suggestionsBySlot, type FilledMeal } from "./suggestions";
+} from "./_components/meal-form/meal-form";
+import { UnconfirmedIcon } from "./_components/meal-status/meal-status";
+import { ChevronIcon } from "./_components/slot-picker/slot-picker";
+import { PlannerStockProvider } from "./_components/portions-shortfall/portions-shortfall";
+import { recordFills, SuggestionsProvider, suggestionsBySlot, type FilledMeal } from "./_components/suggestions/suggestions";
 import styles from "./planner.module.css";
-import formStyles from "./meal-form.module.css";
+import formStyles from "./_components/meal-form/meal-form.module.css";
 
 // "Today" is the date in the viewer's time zone (spec "Platform"). The server
 // cannot know that zone, so it renders only the heading and the browser fills

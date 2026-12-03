@@ -1,8 +1,8 @@
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { EditMealPanel } from "./edit-meal-panel";
-import type { PlannerMeal } from "./meal-card";
+import { EditMealPanel } from "./_components/edit-meal-panel/edit-meal-panel";
+import type { PlannerMeal } from "./_components/meal-card/meal-card";
 import { AddMealPanel, AddMealPanelView, PlannerView } from "./planner";
 import { markupText, sampleMeal } from "@/app/_helpers/ui-test-helpers";
 

@@ -2,7 +2,7 @@
 import { act, createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { confirmMealsAsPlannedAction, skipMealAction } from "../planner/actions";
-import type { PlannerMeal, SlotPickers } from "../planner/meal-card";
+import type { PlannerMeal, SlotPickers } from "../planner/_components/meal-card/meal-card";
 import { NeedsConfirmation } from "./needs-confirmation";
 import { textsOf, mountRoot, sampleMeal, sampleSlot } from "@/app/_helpers/ui-test-helpers";
 
