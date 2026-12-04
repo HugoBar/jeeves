@@ -32,9 +32,11 @@ import {
   requireBoolean,
   requireDate,
   requireList,
+  requireMealId,
   requireNumber,
   requireOneOf,
   requireRecord,
+  requireSlotId,
   requireText,
   requireUuid,
   requireUuidOrBlank,
@@ -222,7 +224,8 @@ async function activeCategoryIds(db: Db): Promise<Set<string>> {
 function slotChangesInput(formData: FormData): MealSlotChangesInput | null {
   if (!formData.has("slotOrder") && !formData.has("removedSlotId")) return null;
   const all = (name: string) => requireList(formData.getAll(name), requireText);
-  const ids = (name: string) => requireList(formData.getAll(name), requireUuid);
+  // A calculated repeat's slots have made-up ids (core's repeatSlotId).
+  const ids = (name: string) => requireList(formData.getAll(name), requireSlotId);
   const categories = requireList(formData.getAll("changedSlotCategoryId"), requireUuidOrBlank);
   const added = {
     food: all("addedSlotFood"),
@@ -250,12 +253,13 @@ function slotChangesInput(formData: FormData): MealSlotChangesInput | null {
 // its hour, name, Untracked and slots change on it alone, or on it and all
 // following when "seriesScope" says so. Nothing changes if the Meal was
 // Confirmed or Skipped, or deleted; the refresh shows the planner it was.
+// A calculated repeat, by its made-up id, gets its row as it is saved.
 export async function editMealAction(
   id: string,
   _state: MealChangesFormState,
   formData: FormData,
 ): Promise<MealChangesFormState> {
-  requireUuid(id);
+  requireMealId(id);
   const today = submittedToday(formData);
   const input = slotChangesInput(formData);
   const sent = {
@@ -456,13 +460,14 @@ export async function createDueRepeatsAction(today: string): Promise<void> {
 }
 
 // `today` is the viewer's date when they submitted. Null once Confirmed;
-// otherwise why it was refused, with nothing written.
+// otherwise why it was refused, with nothing written. A calculated repeat,
+// by its made-up id, gets its row first.
 export async function confirmMealAction(
   id: string,
   untracked: boolean,
   today: string,
 ): Promise<ConfirmMealError | null> {
-  const result = await confirmMeal(getDb(), requireUuid(id), {
+  const result = await confirmMeal(getDb(), requireMealId(id), {
     untracked: requireBoolean(untracked),
     today: requireDate(today),
   });
@@ -478,15 +483,16 @@ export async function confirmMealsAsPlannedAction(
   ids: string[],
   today: string,
 ): Promise<RefusedMeal[]> {
-  const refused = await confirmMealsAsPlanned(getDb(), requireList(ids, requireUuid), requireDate(today));
+  const refused = await confirmMealsAsPlanned(getDb(), requireList(ids, requireMealId), requireDate(today));
   refresh();
   return refused;
 }
 
 // `today` is the viewer's date when they submitted. Null once Skipped;
-// otherwise why it was refused, with nothing written.
+// otherwise why it was refused, with nothing written. A calculated repeat,
+// by its made-up id, gets its row first.
 export async function skipMealAction(id: string, today: string): Promise<SkipMealError | null> {
-  if (!(await skipMeal(getDb(), requireUuid(id), requireDate(today)))) return { error: "notSkippable" };
+  if (!(await skipMeal(getDb(), requireMealId(id), requireDate(today)))) return { error: "notSkippable" };
   refresh();
   return null;
 }
@@ -501,9 +507,10 @@ export async function reopenMealAction(id: string): Promise<{ stockTooLarge: str
   return null;
 }
 
-// `scope` only matters for a Meal of a Meal Series.
+// `scope` only matters for a Meal of a Meal Series. A calculated repeat, by
+// its made-up id, gets no row: "only this one" marks its day deleted.
 export async function removeMealAction(id: string, scope: SeriesScope = "this"): Promise<void> {
-  await deleteMeal(getDb(), requireUuid(id), requireOneOf(scope, ["this", "following"] as const));
+  await deleteMeal(getDb(), requireMealId(id), requireOneOf(scope, ["this", "following"] as const));
   refresh();
 }
 
