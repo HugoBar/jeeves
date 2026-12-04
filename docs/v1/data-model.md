@@ -60,10 +60,14 @@ Every table: `id uuid`, `created_at timestamptz`. `?` = nullable.
 - `recipe_category_overrides(recipe_id, category_id, mode)`
 - `meal_types(seed_key?, name?, priority, allows_leftovers, archived_at?)`
 - `meal_templates(name, meal_type_id, hour)`
-- `meal_series(name?, meal_type_id, hour, untracked, weekdays, generated_through, ended_at?)`
-- `layout_slots(position, slot_category_id, template_id?, series_id?)`
-- `meals(date, hour, meal_type_id, name?, status, untracked, series_id?)`
-- `meal_slots(meal_id, position, slot_category_id, content, recipe_id?, product_id?, portions?, quantity?, layout_slot_id?)`
+- `meal_series(meal_type_id, generated_through)`
+- `meal_series_versions(series_id, starts_on, weekdays, hour, name?, untracked)`, unique `(series_id, starts_on)`; no days ticked ends the series
+- `meal_series_slots(series_id)`, a series slot kept across versions
+- `series_version_slots(version_id, series_slot_id, slot_category_id, position)`
+- `deleted_repeats(series_id, date)`, primary key `(series_id, date)`
+- `layout_slots(position, slot_category_id, template_id)`
+- `meals(date, hour, meal_type_id, name?, status, untracked, series_id?)`, unique `(series_id, date)`
+- `meal_slots(meal_id, position, slot_category_id, content, recipe_id?, product_id?, portions?, quantity?, series_slot_id?)`
 
 ## Open
 

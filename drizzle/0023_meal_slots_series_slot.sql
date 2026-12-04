@@ -1,0 +1,3 @@
+ALTER TABLE "meal_slots" ADD COLUMN "series_slot_id" uuid;--> statement-breakpoint
+ALTER TABLE "meal_slots" ADD CONSTRAINT "meal_slots_series_slot_id_meal_series_slots_id_fk" FOREIGN KEY ("series_slot_id") REFERENCES "public"."meal_series_slots"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "meal_slots_series_slot_id" ON "meal_slots" USING btree ("series_slot_id");

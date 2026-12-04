@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { CategorySeedKey } from "@/core/food-categories";
 import type { MealTypeSeedKey } from "@/core/meal-types";
 import { createCategory, listActiveCategories, removeCategory } from "./food-categories";
-import { createDueRepeats } from "./meal-series";
+import { createDueRepeats, getMealSeriesRule } from "./meal-series";
 import { createMealType, listActiveMealTypes, removeMealType } from "./meal-types";
 import { confirmMeal, skipMeal } from "./confirmation";
 import {
@@ -17,7 +17,7 @@ import {
   type Meal,
 } from "./meals";
 import { createProduct } from "./products";
-import { mealSeries } from "./schema";
+import { meals } from "./schema";
 import { createTestDb, type TestDb } from "./test-database";
 
 let db: TestDb;
@@ -39,6 +39,13 @@ async function seededCategoryId(seedKey: CategorySeedKey): Promise<string> {
   const category = (await listActiveCategories(db)).find((c) => c.seedKey === seedKey);
   if (!category) throw new Error(`No seeded ${seedKey}`);
   return category.id;
+}
+
+// The Meal Series the Meal belongs to.
+async function seriesOf(mealId: string): Promise<string> {
+  const [meal] = await db.select({ seriesId: meals.seriesId }).from(meals).where(eq(meals.id, mealId));
+  if (!meal?.seriesId) throw new Error("Not in a series");
+  return meal.seriesId;
 }
 
 // The Meals named `name` from TODAY's Monday to `to`, by date.
@@ -219,12 +226,12 @@ describe("deleting a Meal of a Meal Series", () => {
     const lunchId = await seededMealTypeId("lunch");
     const meal = await createMeal(db, { date: TODAY, hour: "12:00", name: "All Gone", mealTypeId: lunchId }, [], [4]);
     await createDueRepeats(db, TODAY);
-    const [series] = await db.select({ id: mealSeries.id }).from(mealSeries).where(eq(mealSeries.name, "All Gone"));
+    const seriesId = await seriesOf(meal.id);
 
     await deleteMeal(db, meal.id, "following");
 
     expect(await mealsNamed("All Gone")).toEqual([]);
-    expect(await db.select().from(mealSeries).where(eq(mealSeries.id, series!.id))).toEqual([]);
+    expect(await getMealSeriesRule(db, seriesId)).toBeUndefined();
   });
 
   it("\"only this one\" leaves the rest of the series repeating", async () => {
@@ -570,13 +577,13 @@ describe("changing \"Repeat on\" from a Meal of a Meal Series", () => {
   it("removes the series when the Meal unticking every day was its last", async () => {
     const lunchId = await seededMealTypeId("lunch");
     const meal = await createMeal(db, { date: "2026-11-22", hour: "12:00", name: "Last Sunday", mealTypeId: lunchId }, [], [7]);
-    const [series] = await db.select({ id: mealSeries.id }).from(mealSeries).where(eq(mealSeries.name, "Last Sunday"));
+    const seriesId = await seriesOf(meal.id);
 
     await updateMeal(db, meal.id, { hour: "12:00", name: "Last Sunday", untracked: false }, undefined, {
       repeatOn: { weekdays: [], today: TODAY },
     });
 
     expect((await getMeal(db, meal.id))!.repeats).toBeNull();
-    expect(await db.select().from(mealSeries).where(eq(mealSeries.id, series!.id))).toEqual([]);
+    expect(await getMealSeriesRule(db, seriesId)).toBeUndefined();
   });
 });

@@ -230,60 +230,131 @@ export const mealTemplates = pgTable(
   (table) => [index("meal_templates_meal_type_id").on(table.mealTypeId)],
 );
 
-// Meals repeating on chosen weekdays (spec "Meal Series", data-model Q5).
-// Each repeat is an ordinary Meal (ADR 0004), copying the series' name, Meal
-// Type, hour, Untracked and its slots' Slot Categories. `weekdays` run 1
-// (Monday) to 7 (Sunday). `generated_through` is the last day repeats were
-// created through, first the starting Meal's day; it only moves forward. A
-// Meal Type a series uses cannot be deleted, so removing it Archives it, and
-// the series then creates no new repeats. An ended series (`ended_at`) creates
-// none either; its earlier Meals keep it, and it is deleted once no Meal
+// Meals repeating on chosen weekdays (spec "Meal Series", data-model Q5),
+// stored as a rule: the series keeps only what never changes, its Meal Type,
+// and its settings are dated versions (`meal_series_versions`). A Meal Type a
+// series uses cannot be deleted, so removing it Archives it, and the series
+// then has no new repeats. Until repeats are only calculated, each repeat is
+// also created ahead of time as an ordinary Meal (ADR 0004):
+// `generated_through` is the last day they were created through, first the
+// starting Meal's day; it only moves forward. It is deleted once no Meal
 // belongs to it.
 export const mealSeries = pgTable(
   "meal_series",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    name: text("name"),
     mealTypeId: uuid("meal_type_id")
       .notNull()
       .references(() => mealTypes.id, { onDelete: "restrict" }),
-    hour: time("hour", { precision: 0 }).notNull(),
-    untracked: boolean("untracked").notNull().default(false),
-    weekdays: smallint("weekdays").array().$type<Weekday[]>().notNull(),
     generatedThrough: date("generated_through", { mode: "string" }).notNull(),
-    endedAt: timestamp("ended_at", { withTimezone: true }),
   },
-  (table) => [
-    check(
-      "meal_series_weekdays",
-      sql`cardinality(${table.weekdays}) > 0 and ${table.weekdays} <@ array[1,2,3,4,5,6,7]::smallint[]`,
-    ),
-    index("meal_series_meal_type_id").on(table.mealTypeId),
-  ],
+  (table) => [index("meal_series_meal_type_id").on(table.mealTypeId)],
 );
 
-// A Meal Template's or Meal Series' slots, each only a Slot Category, never
-// food; exactly one of them owns it (data-model Q5). They go with their owner
-// when it is deleted; a category one uses cannot be deleted, so removing it
-// Archives it and the slot keeps it. `position` keeps the order entered
-// (data-model T5).
-export const layoutSlots = pgTable(
-  "layout_slots",
+// A Meal Series' settings from `starts_on` on, until a later version starts:
+// the latest one starting on or before a day is the one in force that day
+// (core's versionInForce). The first starts on the starting Meal's day; each
+// change from a Meal adds one from its day, and a second change from the same
+// day replaces it. `weekdays` run 1 (Monday) to 7 (Sunday); none ticked ends
+// the series from that day. Its slots are `series_version_slots`.
+export const mealSeriesVersions = pgTable(
+  "meal_series_versions",
   {
     id: uuid("id").primaryKey().defaultRandom(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    templateId: uuid("template_id").references(() => mealTemplates.id, { onDelete: "cascade" }),
-    seriesId: uuid("series_id").references(() => mealSeries.id, { onDelete: "cascade" }),
+    seriesId: uuid("series_id")
+      .notNull()
+      .references(() => mealSeries.id, { onDelete: "cascade" }),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    weekdays: smallint("weekdays").array().$type<Weekday[]>().notNull(),
+    hour: time("hour", { precision: 0 }).notNull(),
+    name: text("name"),
+    untracked: boolean("untracked").notNull().default(false),
+  },
+  (table) => [
+    check("meal_series_versions_weekdays", sql`${table.weekdays} <@ array[1,2,3,4,5,6,7]::smallint[]`),
+    uniqueIndex("meal_series_versions_series_id_starts_on").on(table.seriesId, table.startsOn),
+  ],
+);
+
+// One slot of a Meal Series, kept across its versions while they have it: a
+// Meal's slot copied from it links to it, so "this and all following" keeps
+// the food in a slot whose series slot is still there, whatever its place
+// (data-model Q5).
+export const mealSeriesSlots = pgTable(
+  "meal_series_slots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    seriesId: uuid("series_id")
+      .notNull()
+      .references(() => mealSeries.id, { onDelete: "cascade" }),
+  },
+  (table) => [index("meal_series_slots_series_id").on(table.seriesId)],
+);
+
+// A version's slots, each a series slot with its Slot Category and place,
+// never food. They go with the version; a category one uses cannot be
+// deleted, so removing it Archives it and the slot keeps it. `position` keeps
+// the order (data-model T5).
+export const seriesVersionSlots = pgTable(
+  "series_version_slots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    versionId: uuid("version_id")
+      .notNull()
+      .references(() => mealSeriesVersions.id, { onDelete: "cascade" }),
+    seriesSlotId: uuid("series_slot_id")
+      .notNull()
+      .references(() => mealSeriesSlots.id, { onDelete: "cascade" }),
     slotCategoryId: uuid("slot_category_id")
       .notNull()
       .references(() => foodCategories.id, { onDelete: "restrict" }),
     position: integer("position").notNull(),
   },
   (table) => [
-    check("layout_slots_one_owner", sql`(${table.templateId} is null) <> (${table.seriesId} is null)`),
+    uniqueIndex("series_version_slots_version_id_position").on(table.versionId, table.position),
+    uniqueIndex("series_version_slots_version_id_series_slot_id").on(table.versionId, table.seriesSlotId),
+    index("series_version_slots_series_slot_id").on(table.seriesSlotId),
+    index("series_version_slots_slot_category_id").on(table.slotCategoryId),
+  ],
+);
+
+// A repeat of a Meal Series deleted on its own ("only this one"): the series
+// never repeats on that day again. One per series and day.
+export const deletedRepeats = pgTable(
+  "deleted_repeats",
+  {
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    seriesId: uuid("series_id")
+      .notNull()
+      .references(() => mealSeries.id, { onDelete: "cascade" }),
+    date: date("date", { mode: "string" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.seriesId, table.date] })],
+);
+
+// A Meal Template's slots, each only a Slot Category, never food (data-model
+// Q5). They go with the template when it is deleted; a category one uses
+// cannot be deleted, so removing it Archives it and the slot keeps it.
+// `position` keeps the order entered (data-model T5).
+export const layoutSlots = pgTable(
+  "layout_slots",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => mealTemplates.id, { onDelete: "cascade" }),
+    slotCategoryId: uuid("slot_category_id")
+      .notNull()
+      .references(() => foodCategories.id, { onDelete: "restrict" }),
+    position: integer("position").notNull(),
+  },
+  (table) => [
     uniqueIndex("layout_slots_template_id_position").on(table.templateId, table.position),
-    uniqueIndex("layout_slots_series_id_position").on(table.seriesId, table.position),
     index("layout_slots_slot_category_id").on(table.slotCategoryId),
   ],
 );
@@ -296,8 +367,10 @@ export const mealStatus = pgEnum("meal_status", MEAL_STATUSES);
 // cannot be deleted, so removing it Archives it and the Meal keeps it. A day
 // can have several Meals of one Meal Type, so there is no unique
 // (date, meal_type_id). A Meal of a Meal Series, its starting Meal or a
-// repeat, links to it; the link is dropped if the series goes. A Confirmed
-// Meal cannot be removed: it must be Reopened first.
+// repeat, links to it; the link is dropped if the series goes. A series has
+// at most one Meal per day, so two actions on the same repeat at once can
+// only write one row. A Confirmed Meal cannot be removed: it must be
+// Reopened first.
 export const meals = pgTable(
   "meals",
   {
@@ -316,7 +389,7 @@ export const meals = pgTable(
   (table) => [
     index("meals_date").on(table.date),
     index("meals_meal_type_id").on(table.mealTypeId),
-    index("meals_series_id").on(table.seriesId),
+    uniqueIndex("meals_series_id_date").on(table.seriesId, table.date),
   ],
 );
 
@@ -348,7 +421,7 @@ export const mealSlots = pgTable(
     portions: integer("portions"),
     productId: uuid("product_id").references(() => products.id, { onDelete: "restrict" }),
     quantity: amount("quantity"),
-    layoutSlotId: uuid("layout_slot_id").references(() => layoutSlots.id, { onDelete: "set null" }),
+    seriesSlotId: uuid("series_slot_id").references(() => mealSeriesSlots.id, { onDelete: "set null" }),
   },
   (table) => [
     check(
@@ -365,7 +438,7 @@ export const mealSlots = pgTable(
     index("meal_slots_slot_category_id").on(table.slotCategoryId),
     index("meal_slots_recipe_id").on(table.recipeId),
     index("meal_slots_product_id").on(table.productId),
-    index("meal_slots_layout_slot_id").on(table.layoutSlotId),
+    index("meal_slots_series_slot_id").on(table.seriesSlotId),
   ],
 );
 
