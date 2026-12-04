@@ -9,23 +9,37 @@ import {
   type MealStatus,
   type NewMealFields,
 } from "@/core/meals";
-import type { SeriesScope, Weekday } from "@/core/meal-series";
+import {
+  parseRepeatId,
+  parseRepeatSlotId,
+  repeatId,
+  repeatSlotId,
+  versionInForce,
+  type RepeatRef,
+  type SeriesScope,
+  type Weekday,
+} from "@/core/meal-series";
 import type { DefaultUnit } from "@/core/units";
 import type { FoodCategory } from "./food-categories";
 import type { Db } from "./index";
 import type { MealType } from "./meal-types";
 import {
   changeRepeatOn,
+  deleteCalculatedRepeat,
   endMealSeries,
+  getMealSeriesRule,
+  isCalculatedRepeat,
   lockMealSeries,
   markRepeatDeleted,
   removeEmptyMealSeries,
   rewriteMealSeries,
+  seriesMealOn,
   startMealSeries,
+  storedMealId,
 } from "./meal-series";
 import { listActiveProducts } from "./products";
 import { finalCategoryIdsByRecipe, listActiveRecipes } from "./recipes";
-import { foodCategories, mealSeriesVersions, mealSlots, meals, mealTypes, products, recipes } from "./schema";
+import { foodCategories, mealSeries, mealSeriesVersions, mealSlots, meals, mealTypes, products, recipes } from "./schema";
 
 // What a Meal Slot holds, with what its card needs of its Recipe or Product.
 // That Recipe or Product may be Archived: the slot keeps it.
@@ -50,8 +64,9 @@ export type MealSlot = {
 // A Meal as the planner shows it, with what its card needs of its Meal Type
 // and its slots in order. That Meal Type may be Archived: the Meal keeps it.
 // `repeats` are its Meal Series' days, Monday first, and `series` when the
-// series started (its earliest Meal's day) and whether it ended; both null if
-// it has none.
+// series started (its starting Meal's day) and whether it ended; both null if
+// it has none. A calculated repeat of a series, with no row yet, has a
+// made-up id (core's repeatId), and so do its slots (repeatSlotId).
 export interface Meal extends NewMealFields {
   id: string;
   createdAt: Date;
@@ -64,7 +79,7 @@ export interface Meal extends NewMealFields {
 }
 
 // A Meal's Meal Series as its form needs it: the day it started (its
-// earliest Meal's) and whether it ended.
+// starting Meal's, where its first version starts) and whether it ended.
 export interface MealSeriesState {
   startedOn: string;
   ended: boolean;
@@ -83,7 +98,7 @@ function selectMeals(db: Db) {
       untracked: meals.untracked,
       // The days of its series' last version that ticks any.
       repeats: sql<Weekday[] | null>`(select v.weekdays from ${mealSeriesVersions} v where v.series_id = ${meals.seriesId} and cardinality(v.weekdays) > 0 order by v.starts_on desc limit 1)`,
-      seriesStartedOn: sql<string | null>`(select min(m.date)::text from ${meals} m where m.series_id = ${meals.seriesId})`,
+      seriesStartedOn: sql<string | null>`(select min(v.starts_on)::text from ${mealSeriesVersions} v where v.series_id = ${meals.seriesId})`,
       // Whether its series' last version ticks no days.
       seriesEnded: sql<boolean | null>`(select cardinality(v.weekdays) = 0 from ${mealSeriesVersions} v where v.series_id = ${meals.seriesId} order by v.starts_on desc limit 1)`,
       mealType: {
@@ -195,9 +210,75 @@ export async function listPlannedMealsBefore(db: Db, before: string): Promise<Me
   return toMeals(db, await selectMeals(db).where(and(eq(meals.status, "planned"), lt(meals.date, before))));
 }
 
+// A stored Meal by its id, or a calculated repeat by its made-up id: the
+// series' row that day if it has one, else the repeat as calculated
+// (calculatedRepeat). Undefined if there is neither.
 export async function getMeal(db: Db, id: string): Promise<Meal | undefined> {
+  const repeat = parseRepeatId(id);
+  if (repeat) {
+    const [row] = await db
+      .select({ id: meals.id })
+      .from(meals)
+      .where(and(eq(meals.seriesId, repeat.seriesId), eq(meals.date, repeat.date)));
+    return row ? getMeal(db, row.id) : calculatedRepeat(db, repeat);
+  }
   const [meal] = await toMeals(db, await selectMeals(db).where(eq(meals.id, id)));
   return meal;
+}
+
+// A calculated repeat as the planner shows a Meal: the version of its series
+// in force that day, Planned, every slot empty, with made-up ids. Undefined
+// if the series doesn't repeat that day with no row.
+async function calculatedRepeat(db: Db, repeat: RepeatRef): Promise<Meal | undefined> {
+  if (!(await isCalculatedRepeat(db, repeat))) return undefined;
+  const rule = (await getMealSeriesRule(db, repeat.seriesId))!;
+  // Ties at one hour go to the Meal created first (core's sortMeals): a
+  // repeat counts as created with its series.
+  const [series] = await db
+    .select({ createdAt: mealSeries.createdAt })
+    .from(mealSeries)
+    .where(eq(mealSeries.id, repeat.seriesId));
+  const version = versionInForce(rule.versions, repeat.date)!;
+  const [mealType] = await db
+    .select({
+      seedKey: mealTypes.seedKey,
+      name: mealTypes.name,
+      allowsLeftovers: mealTypes.allowsLeftovers,
+      archived: sql<boolean>`${mealTypes.archivedAt} is not null`,
+    })
+    .from(mealTypes)
+    .where(eq(mealTypes.id, rule.mealTypeId));
+  const categories =
+    version.slotCategoryIds.length === 0
+      ? []
+      : await db
+          .select({
+            id: foodCategories.id,
+            seedKey: foodCategories.seedKey,
+            name: foodCategories.name,
+            archived: sql<boolean>`${foodCategories.archivedAt} is not null`,
+          })
+          .from(foodCategories)
+          .where(inArray(foodCategories.id, version.slotCategoryIds));
+  const id = repeatId(repeat.seriesId, repeat.date);
+  const ticking = rule.versions.filter((one) => one.weekdays.length > 0).at(-1);
+  return {
+    id,
+    createdAt: series!.createdAt,
+    date: repeat.date,
+    hour: version.hour,
+    name: version.name,
+    mealTypeId: rule.mealTypeId,
+    status: "planned",
+    untracked: version.untracked,
+    repeats: ticking?.weekdays ?? null,
+    series: { startedOn: rule.versions[0]!.startsOn, ended: rule.versions.at(-1)!.weekdays.length === 0 },
+    mealType: mealType!,
+    slots: version.slotCategoryIds.map((slotCategoryId, position) => {
+      const { seedKey, name, archived } = categories.find((category) => category.id === slotCategoryId)!;
+      return { id: repeatSlotId(id, position), slotCategoryId, slotCategory: { seedKey, name, archived }, content: "empty" };
+    }),
+  };
 }
 
 // A new Meal: Planned, and tracked unless `untracked` says otherwise.
@@ -248,7 +329,8 @@ export async function updateMeal(
   return db.transaction(async (tx) => {
     const meal = await holdSeriesMeal(tx, id);
     if (!meal) return false;
-    if (slots) await changeMealSlots(tx, id, slots);
+    id = meal.id;
+    if (slots) await changeMealSlots(tx, id, await withStoredSlotIds(tx, meal, slots));
     if (meal.seriesId !== null && scope === "following") {
       await rewriteMealSeries(tx, { id, seriesId: meal.seriesId, date: meal.date }, changes);
     } else {
@@ -346,20 +428,55 @@ async function insertSlotLast(db: Db, mealId: string, { slotCategoryId, fill }: 
 // Before a Meal is changed or deleted: holds its Meal Series, then the Meal,
 // so a save and a delete in one series wait in turn instead of on each
 // other, and its Confirmation, another save, or a slot added or removed
-// elsewhere waits. The Meal as it is, or null if it is gone, Confirmed or
+// elsewhere waits. A calculated repeat's row is written first
+// (storedMealId). The Meal as it is, or null if it is gone, Confirmed or
 // Skipped.
 async function holdSeriesMeal(
   db: Db,
-  mealId: string,
-): Promise<{ seriesId: string | null; date: string } | null> {
+  id: string,
+): Promise<{ id: string; seriesId: string | null; date: string } | null> {
+  const mealId = await storedMealId(db, id);
+  if (mealId === null) return null;
   const [found] = await db.select({ seriesId: meals.seriesId }).from(meals).where(eq(meals.id, mealId));
   if (found?.seriesId) await lockMealSeries(db, found.seriesId);
   const [meal] = await db
-    .select({ seriesId: meals.seriesId, date: meals.date })
+    .select({ id: meals.id, seriesId: meals.seriesId, date: meals.date })
     .from(meals)
     .where(changeable(mealId))
     .for("update");
   return meal ?? null;
+}
+
+// Edit Meal's slot changes with each slot of the Meal's calculated repeat,
+// by its made-up id (core's repeatSlotId), given as the slot of the Meal's
+// row at that position. One the row has no slot at, or of another repeat, is
+// left out. Every other id stays as it is.
+async function withStoredSlotIds(
+  db: Db,
+  meal: { id: string; seriesId: string | null; date: string },
+  changes: MealSlotChanges,
+): Promise<MealSlotChanges> {
+  const ids = [...changes.removed, ...changes.order, ...changes.slotCategories.map((one) => one.slotId)];
+  if (!ids.some((id) => parseRepeatSlotId(id) !== null)) return changes;
+  const rows = await db
+    .select({ id: mealSlots.id, position: mealSlots.position })
+    .from(mealSlots)
+    .where(eq(mealSlots.mealId, meal.id));
+  const stored = (id: string): string[] => {
+    const slot = parseRepeatSlotId(id);
+    if (!slot) return [id];
+    if (slot.seriesId !== meal.seriesId || slot.date !== meal.date) return [];
+    const row = rows.find((one) => one.position === slot.position);
+    return row ? [row.id] : [];
+  };
+  return {
+    ...changes,
+    removed: changes.removed.flatMap(stored),
+    order: changes.order.flatMap(stored),
+    slotCategories: changes.slotCategories.flatMap(({ slotId, slotCategoryId }) =>
+      stored(slotId).map((id) => ({ slotId: id, slotCategoryId })),
+    ),
+  };
 }
 
 // The slots after it move up one, keeping their order (data-model T5). One at
@@ -448,13 +565,21 @@ export async function listFoodsForSlots(db: Db): Promise<{ recipes: SlotRecipe[]
 // in the Products' history, no longer linked to it. For a Meal of a Meal
 // Series, `scope` says whether only it goes, leaving a gap that is never
 // recreated (a deleted mark on its day), or it and every later Planned Meal
-// of the series, which ends it. The series goes once no Meal belongs to it.
+// of the series, which ends it. A calculated repeat, by its made-up id, goes
+// the same way, with no row written for it. The series goes once no Meal
+// belongs to it and it has no calculated repeat left.
 export async function deleteMeal(db: Db, id: string, scope: SeriesScope = "this"): Promise<void> {
   await db.transaction(async (tx) => {
+    const repeat = parseRepeatId(id);
+    if (repeat) {
+      const stored = await seriesMealOn(tx, repeat);
+      if (stored === undefined) return deleteCalculatedRepeat(tx, repeat, scope);
+      id = stored;
+    }
     const meal = await holdSeriesMeal(tx, id);
     if (!meal) return;
     if (meal.seriesId !== null && scope === "following") {
-      await endMealSeries(tx, { id, seriesId: meal.seriesId, date: meal.date });
+      await endMealSeries(tx, { seriesId: meal.seriesId, date: meal.date });
     } else {
       await tx.delete(meals).where(eq(meals.id, id));
       if (meal.seriesId !== null) await markRepeatDeleted(tx, meal.seriesId, meal.date);

@@ -11,7 +11,9 @@ import { blockedByArchivedFood, canReopen, canConfirmOrSkip } from "@/core/meals
 import type { UnconvertibleIngredient } from "@/core/projected-stock";
 import { deduct, reverse } from "@/core/stock";
 import type { ConversionError, DefaultUnit, Unit } from "@/core/units";
+import { parseRepeatId } from "@/core/meal-series";
 import type { Db } from "./index";
+import { storedMealId } from "./meal-series";
 import { loadMealSlots, type ProjectedProductWithName } from "./projected-stock";
 import { mealSlots, meals, products, recipes, stockMovements } from "./schema";
 import { applyMovement, StockLimitError } from "./stock-movements";
@@ -95,13 +97,16 @@ export interface RefusedMeal {
 // and flagging the Stock as a Discard does. An Untracked Meal, or one
 // Confirmed as Untracked, deducts nothing and stays Untracked. All or
 // nothing: an Ingredient that cannot be converted refuses it all. `today` is
-// the viewer's date.
+// the viewer's date. A calculated repeat, by its made-up id, gets its row
+// first (storedMealId), unless its day is after `today`.
 export async function confirmMeal(
   db: Db,
-  id: string,
+  ref: string,
   { untracked, today }: { untracked: boolean; today: string },
 ): Promise<ConfirmMealResult> {
   return db.transaction(async (tx) => {
+    const id = await mealToConfirmOrSkip(tx, ref, today);
+    if (id === null) return { ok: false, error: "notConfirmable" };
     // Locked so it cannot be Confirmed twice at once.
     const [meal] = await tx
       .select({ status: meals.status, date: meals.date, untracked: meals.untracked })
@@ -156,11 +161,24 @@ export async function confirmMealsAsPlanned(
   return refused;
 }
 
+// The stored Meal to Confirm or Skip as `ref` names it (storedMealId). A
+// calculated repeat after `today` gets no row: it can't be Confirmed or
+// Skipped yet, and a fresh row, every slot empty, can't be refused for
+// anything else. Null if there is none.
+async function mealToConfirmOrSkip(db: Db, ref: string, today: string): Promise<string | null> {
+  const repeat = parseRepeatId(ref);
+  if (repeat && !canConfirmOrSkip({ status: "planned", date: repeat.date }, today)) return null;
+  return storedMealId(db, ref);
+}
+
 // Skips the Meal (spec "Confirmation"): it was not eaten, so it writes no
 // Stock Movements and keeps its Untracked mark. `today` is the viewer's date.
-// False if the Meal is gone, already Confirmed or Skipped, or after `today`.
-export async function skipMeal(db: Db, id: string, today: string): Promise<boolean> {
+// A calculated repeat, by its made-up id, gets its row first. False if the
+// Meal is gone, already Confirmed or Skipped, or after `today`.
+export async function skipMeal(db: Db, ref: string, today: string): Promise<boolean> {
   return db.transaction(async (tx) => {
+    const id = await mealToConfirmOrSkip(tx, ref, today);
+    if (id === null) return false;
     // Locked so it cannot be Confirmed meanwhile.
     const [meal] = await tx
       .select({ status: meals.status, date: meals.date })
