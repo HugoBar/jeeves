@@ -1,7 +1,19 @@
 import "server-only";
-import { and, asc, eq, gt, inArray, isNull, lt, notExists, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
 import type { MealChanges } from "@/core/meals";
-import { dueRepeatDates, repeatOnChange, repeatsThrough, versionInForce, weekdayOf, type Weekday } from "@/core/meal-series";
+import {
+  dueRepeatDates,
+  hasRepeatsLeft,
+  parseRepeatId,
+  repeatDates,
+  repeatOnChange,
+  repeatsThrough,
+  versionInForce,
+  weekdayOf,
+  type RepeatRef,
+  type SeriesScope,
+  type Weekday,
+} from "@/core/meal-series";
 import type { Db } from "./index";
 import {
   deletedRepeats,
@@ -230,35 +242,45 @@ async function insertRepeats(
   if (dates.length === 0) return 0;
   let written = 0;
   const versions = await seriesVersions(db, series.id);
-  for (const date of dates) {
-    const version = inForceOn(versions, date);
-    const [meal] = await db
-      .insert(meals)
-      .values({
-        date,
-        hour: version.hour,
-        name: version.name,
-        mealTypeId: series.mealTypeId,
-        untracked: version.untracked,
-        seriesId: series.id,
-      })
-      .onConflictDoNothing({ target: [meals.seriesId, meals.date] })
-      .returning({ id: meals.id });
-    if (!meal) continue;
-    written += 1;
-    const slots = await versionSlots(db, version.id);
-    if (slots.length > 0) {
-      await db.insert(mealSlots).values(
-        slots.map((slot, position) => ({
-          mealId: meal.id,
-          slotCategoryId: slot.slotCategoryId,
-          position,
-          seriesSlotId: slot.seriesSlotId,
-        })),
-      );
-    }
-  }
+  for (const date of dates) if ((await insertRepeat(db, series, versions, date)) !== null) written += 1;
   return written;
+}
+
+// Writes the series' repeat on `date` as insertRepeats does, given the
+// series' `versions`; its id, or null if the series already has a Meal that
+// day.
+async function insertRepeat(
+  db: Db,
+  series: Pick<typeof mealSeries.$inferSelect, "id" | "mealTypeId">,
+  versions: readonly Version[],
+  date: string,
+): Promise<string | null> {
+  const version = inForceOn(versions, date);
+  const [meal] = await db
+    .insert(meals)
+    .values({
+      date,
+      hour: version.hour,
+      name: version.name,
+      mealTypeId: series.mealTypeId,
+      untracked: version.untracked,
+      seriesId: series.id,
+    })
+    .onConflictDoNothing({ target: [meals.seriesId, meals.date] })
+    .returning({ id: meals.id });
+  if (!meal) return null;
+  const slots = await versionSlots(db, version.id);
+  if (slots.length > 0) {
+    await db.insert(mealSlots).values(
+      slots.map((slot, position) => ({
+        mealId: meal.id,
+        slotCategoryId: slot.slotCategoryId,
+        position,
+        seriesSlotId: slot.seriesSlotId,
+      })),
+    );
+  }
+  return meal.id;
 }
 
 // Changes a Meal Series' days from one of its Meals, dated `date`, as
@@ -271,9 +293,10 @@ async function insertRepeats(
 // repeats come then. Every other repeat stays as it is, even one changed on
 // its own. Unticking every day deletes every later Planned repeat and ends
 // the series from `date`; the Meal itself leaves it, so it no longer
-// repeats, and the series goes once no Meal belongs to it. An ended series
-// changes nothing. Earlier, Confirmed and Skipped Meals never change. Run
-// inside a transaction holding the series (lockMealSeries).
+// repeats, and the series goes once nothing is left of it
+// (removeEmptyMealSeries). An ended series changes nothing. Earlier,
+// Confirmed and Skipped Meals never change. Run inside a transaction holding
+// the series (lockMealSeries).
 export async function changeRepeatOn(
   db: Db,
   { id: mealId, seriesId, date }: { id: string; seriesId: string; date: string },
@@ -328,24 +351,16 @@ async function recordWeekdays(db: Db, seriesId: string, date: string, weekdays: 
     .where(laterVersions(seriesId, date));
 }
 
-// Ends a Meal Series from one of its Meals: it and every later Planned Meal
-// of the series are deleted, and the series has a version from its day with
-// no days ticked, so it creates no new repeats. Earlier, Confirmed and
-// Skipped Meals keep it, and its "Repeats" label. Run inside a transaction
+// Ends a Meal Series from one of its Meals or calculated repeats, dated
+// `date`: it and every later Planned Meal of the series are deleted, and
+// the series has a version from its day with no days ticked, so it creates
+// no new repeats. Earlier, Confirmed and Skipped Meals keep it, and its
+// "Repeats" label. Run inside a transaction
 // holding the series (lockMealSeries).
-export async function endMealSeries(
-  db: Db,
-  { id: mealId, seriesId, date }: { id: string; seriesId: string; date: string },
-): Promise<void> {
+export async function endMealSeries(db: Db, { seriesId, date }: RepeatRef): Promise<void> {
   await db
     .delete(meals)
-    .where(
-      and(
-        eq(meals.seriesId, seriesId),
-        eq(meals.status, "planned"),
-        or(eq(meals.id, mealId), gt(meals.date, date)),
-      ),
-    );
+    .where(and(eq(meals.seriesId, seriesId), eq(meals.status, "planned"), gte(meals.date, date)));
   await writeEndingVersion(db, seriesId, date);
 }
 
@@ -456,15 +471,74 @@ export async function lockMealSeries(db: Db, seriesId: string): Promise<void> {
   await db.select({ id: mealSeries.id }).from(mealSeries).where(eq(mealSeries.id, seriesId)).for("update");
 }
 
-// Deletes the Meal Series once no Meal belongs to it, ended or not, so it
-// creates no more repeats.
+// Deletes the Meal Series once no Meal belongs to it and it has no
+// calculated repeat left (core's hasRepeatsLeft): it ended, and every day it
+// repeated on before its end is deleted. Run inside a transaction holding the
+// series (lockMealSeries).
 export async function removeEmptyMealSeries(db: Db, seriesId: string): Promise<void> {
-  await db
-    .delete(mealSeries)
-    .where(
-      and(
-        eq(mealSeries.id, seriesId),
-        notExists(db.select({ id: meals.id }).from(meals).where(eq(meals.seriesId, seriesId))),
-      ),
-    );
+  const [row] = await db.select({ id: meals.id }).from(meals).where(eq(meals.seriesId, seriesId)).limit(1);
+  if (row) return;
+  const rule = await getMealSeriesRule(db, seriesId);
+  // No row belongs to it, so none is stored.
+  if (!rule || hasRepeatsLeft({ ...rule, stored: [], archived: false })) return;
+  await db.delete(mealSeries).where(eq(mealSeries.id, seriesId));
+}
+
+// The id of the series' Meal on the repeat's day, if it has one. Holds the
+// series first (lockMealSeries), so no row for it is written meanwhile.
+export async function seriesMealOn(db: Db, { seriesId, date }: RepeatRef): Promise<string | undefined> {
+  await lockMealSeries(db, seriesId);
+  const [row] = await db
+    .select({ id: meals.id })
+    .from(meals)
+    .where(and(eq(meals.seriesId, seriesId), eq(meals.date, date)));
+  return row?.id;
+}
+
+// Whether the series repeats on the repeat's day with no row yet (core's
+// repeatDates): a ticked day after its starting Meal, while it runs, with no
+// Meal or deleted mark of it that day, and its Meal Type not Archived.
+export async function isCalculatedRepeat(db: Db, { seriesId, date }: RepeatRef): Promise<boolean> {
+  const rule = await getMealSeriesRule(db, seriesId);
+  if (!rule) return false;
+  const [mealType] = await db
+    .select({ archivedAt: mealTypes.archivedAt })
+    .from(mealTypes)
+    .where(eq(mealTypes.id, rule.mealTypeId));
+  const stored = await db
+    .select({ date: meals.date })
+    .from(meals)
+    .where(and(eq(meals.seriesId, seriesId), eq(meals.date, date)));
+  const archived = mealType?.archivedAt != null;
+  const dates = repeatDates({ ...rule, stored: stored.map((row) => row.date), archived }, date, date);
+  return dates.length > 0;
+}
+
+// The id of the stored Meal `id` names: a stored Meal's own, or, for a
+// calculated repeat's made-up id (core's repeatId), the row of the series on
+// that day, written first if it has none yet, copying the version in force
+// that day with every slot empty (insertRepeats). The series is held from
+// then on, and the unique (series, day) index makes two actions at once on
+// one repeat write one row. Null if the day has neither a row nor a
+// calculated repeat. Run inside the transaction that then acts on it.
+export async function storedMealId(db: Db, id: string): Promise<string | null> {
+  const repeat = parseRepeatId(id);
+  if (!repeat) return id;
+  const stored = await seriesMealOn(db, repeat);
+  if (stored !== undefined) return stored;
+  if (!(await isCalculatedRepeat(db, repeat))) return null;
+  const [series] = await db.select().from(mealSeries).where(eq(mealSeries.id, repeat.seriesId));
+  return insertRepeat(db, series!, await seriesVersions(db, repeat.seriesId), repeat.date);
+}
+
+// Deletes a calculated repeat, which has no row: "this" writes a deleted
+// mark on its day, so it never repeats then again; "following" ends the
+// series from its day (endMealSeries). The series goes if nothing is left of
+// it. Nothing if the day is not a calculated repeat. Run inside a transaction
+// holding the series (seriesMealOn).
+export async function deleteCalculatedRepeat(db: Db, repeat: RepeatRef, scope: SeriesScope): Promise<void> {
+  if (!(await isCalculatedRepeat(db, repeat))) return;
+  if (scope === "following") await endMealSeries(db, repeat);
+  else await markRepeatDeleted(db, repeat.seriesId, repeat.date);
+  await removeEmptyMealSeries(db, repeat.seriesId);
 }

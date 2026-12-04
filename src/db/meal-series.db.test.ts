@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CategorySeedKey } from "@/core/food-categories";
 import type { MealTypeSeedKey } from "@/core/meal-types";
+import { repeatId, repeatSlotId } from "@/core/meal-series";
 import { createCategory, listActiveCategories, removeCategory } from "./food-categories";
 import { createDueRepeats, getMealSeriesRule } from "./meal-series";
 import { createMealType, listActiveMealTypes, removeMealType } from "./meal-types";
@@ -209,7 +210,7 @@ describe("deleting a Meal of a Meal Series", () => {
     expect((await mealsNamed("Daily Ending", "2026-12-06")).map((meal) => meal.date)).toEqual(["2026-11-09", "2026-11-10", "2026-11-12"]);
   });
 
-  it("removes a series once its last Meal is deleted with \"only this one\", so it stops repeating", async () => {
+  it("keeps a series whose last Meal is deleted with \"only this one\" while it still repeats", async () => {
     const dinnerId = await seededMealTypeId("dinner");
     // Sunday the 22nd only: the planner shows no other Sunday after it.
     const meal = await createMeal(db, { date: "2026-11-22", hour: "19:00", name: "Lone Sunday", mealTypeId: dinnerId }, [], [7]);
@@ -219,7 +220,7 @@ describe("deleting a Meal of a Meal Series", () => {
     await deleteMeal(db, meal.id, "this");
 
     await createDueRepeats(db, "2026-11-23");
-    expect(await mealsNamed("Lone Sunday", "2026-12-06")).toEqual([]);
+    expect((await mealsNamed("Lone Sunday", "2026-12-06")).map((m) => m.date)).toEqual(["2026-11-29", "2026-12-06"]);
   });
 
   it("removes an ended series once no Meal belongs to it", async () => {
@@ -738,5 +739,238 @@ describe("the rule a Meal Series is stored as", () => {
 
     const rule = await getMealSeriesRule(db, await seriesOf(byDate.get(TODAY)!.id));
     expect(rule!.deleted).toEqual(["2026-11-16", "2026-11-18"]);
+  });
+});
+
+describe("acting on a calculated repeat", () => {
+  // Started on Thursday the 12th, repeating Mon, Wed, Fri: no repeat is
+  // stored, so the 13th, 16th, 18th and 20th are calculated.
+  async function startSeries(name: string) {
+    const [mainDish, grains] = await Promise.all([seededCategoryId("main_dish"), seededCategoryId("grains")]);
+    const dinnerId = await seededMealTypeId("dinner");
+    const meal = await createMeal(
+      db,
+      { date: TODAY, hour: "19:30", name, mealTypeId: dinnerId, untracked: false },
+      [mainDish, grains].map((slotCategoryId) => ({ slotCategoryId, fill: { content: "empty" } as const })),
+      [1, 3, 5],
+    );
+    const seriesId = await seriesOf(meal.id);
+    return { meal, seriesId, dinnerId, mainDish, grains, repeat: (date: string) => repeatId(seriesId, date) };
+  }
+
+  const stored = async (name: string) =>
+    (await mealsNamed(name, "2026-11-30")).map((meal) => [meal.date, meal.status, meal.hour, meal.untracked]);
+
+  it("reads as the version in force that day, every slot empty, until a row is written", async () => {
+    const { meal: starting, repeat, dinnerId, mainDish, grains } = await startSeries("Read Repeat");
+
+    const meal = await getMeal(db, repeat("2026-11-16"));
+
+    expect(meal).toMatchObject({
+      id: repeat("2026-11-16"),
+      date: "2026-11-16",
+      hour: "19:30",
+      name: "Read Repeat",
+      mealTypeId: dinnerId,
+      status: "planned",
+      untracked: false,
+      repeats: [1, 3, 5],
+      series: { startedOn: TODAY, ended: false },
+    });
+    expect(meal!.slots.map((slot) => [slot.id, slot.slotCategoryId, slot.content])).toEqual([
+      [repeatSlotId(repeat("2026-11-16"), 0), mainDish, "empty"],
+      [repeatSlotId(repeat("2026-11-16"), 1), grains, "empty"],
+    ]);
+    // Tuesday is not ticked; the 12th has the starting Meal's row.
+    expect(await getMeal(db, repeat("2026-11-17"))).toBeUndefined();
+    expect((await getMeal(db, repeat(TODAY)))!.id).toBe(starting.id);
+  });
+
+  it("Confirm writes its row, then Confirms it", async () => {
+    const { repeat, seriesId } = await startSeries("Confirm Repeat");
+
+    expect(await confirmMeal(db, repeat("2026-11-16"), { untracked: false, today: "2026-11-16" })).toEqual({ ok: true });
+    expect(await confirmMeal(db, repeat("2026-11-18"), { untracked: true, today: "2026-11-18" })).toEqual({ ok: true });
+
+    expect(await stored("Confirm Repeat")).toEqual([
+      [TODAY, "planned", "19:30", false],
+      ["2026-11-16", "confirmed", "19:30", false],
+      ["2026-11-18", "confirmed", "19:30", true],
+    ]);
+    const [, confirmed] = await mealsNamed("Confirm Repeat");
+    expect(confirmed!.slots.map((slot) => slot.content)).toEqual(["empty", "empty"]);
+    expect((await getMeal(db, repeat("2026-11-16")))!.id).toBe(confirmed!.id);
+    expect((await getMealSeriesRule(db, seriesId))!.versions).toHaveLength(1);
+  });
+
+  it("two Confirms at once write one row", async () => {
+    const { repeat } = await startSeries("Twice Repeat");
+
+    const results = await Promise.all(
+      [0, 1].map(() => confirmMeal(db, repeat("2026-11-13"), { untracked: false, today: "2026-11-13" })),
+    );
+
+    expect(results).toEqual(expect.arrayContaining([{ ok: true }, { ok: false, error: "notConfirmable" }]));
+    expect(await stored("Twice Repeat")).toEqual([
+      [TODAY, "planned", "19:30", false],
+      ["2026-11-13", "confirmed", "19:30", false],
+    ]);
+  });
+
+  it("Confirm or Skip before its day writes nothing", async () => {
+    const { repeat } = await startSeries("Early Repeat");
+
+    expect(await confirmMeal(db, repeat("2026-11-16"), { untracked: false, today: TODAY })).toEqual({
+      ok: false,
+      error: "notConfirmable",
+    });
+    expect(await skipMeal(db, repeat("2026-11-16"), TODAY)).toBe(false);
+    expect(await stored("Early Repeat")).toEqual([[TODAY, "planned", "19:30", false]]);
+  });
+
+  it("Skip writes its row, then Skips it", async () => {
+    const { repeat } = await startSeries("Skip Repeat");
+
+    expect(await skipMeal(db, repeat("2026-11-13"), "2026-11-16")).toBe(true);
+
+    expect(await stored("Skip Repeat")).toEqual([
+      [TODAY, "planned", "19:30", false],
+      ["2026-11-13", "skipped", "19:30", false],
+    ]);
+  });
+
+  it("a day that is not a repeat writes nothing", async () => {
+    const { repeat, seriesId } = await startSeries("No Repeat");
+    await deleteMeal(db, repeat("2026-11-16"), "this");
+
+    expect(await skipMeal(db, repeat("2026-11-17"), "2026-11-20")).toBe(false);
+    expect(await skipMeal(db, repeat("2026-11-16"), "2026-11-20")).toBe(false);
+    expect(await updateMeal(db, repeat("2026-11-17"), { hour: "08:00", name: "No Repeat", untracked: false })).toBe(false);
+    expect(await stored("No Repeat")).toEqual([[TODAY, "planned", "19:30", false]]);
+    expect((await getMealSeriesRule(db, seriesId))!.deleted).toEqual(["2026-11-16"]);
+  });
+
+  it("Edit Meal \"only this one\" writes its row with the changes, and the series stays as it was", async () => {
+    const { repeat, seriesId } = await startSeries("Edit One Repeat");
+    const vegetables = await seededCategoryId("vegetables");
+    const before = await getMealSeriesRule(db, seriesId);
+    const [first, second] = (await getMeal(db, repeat("2026-11-16")))!.slots;
+
+    expect(
+      await updateMeal(
+        db,
+        repeat("2026-11-16"),
+        { hour: "20:15", name: "Just Monday", untracked: true },
+        { removed: [first!.id], order: [second!.id], slotCategories: [{ slotId: second!.id, slotCategoryId: vegetables }], added: [] },
+      ),
+    ).toBe(true);
+
+    const rows = await mealsNamed("Just Monday");
+    expect(rows.map((meal) => [meal.date, meal.hour, meal.untracked, meal.repeats])).toEqual([
+      ["2026-11-16", "20:15", true, [1, 3, 5]],
+    ]);
+    expect(rows[0]!.slots.map((slot) => slot.slotCategoryId)).toEqual([vegetables]);
+    expect(await getMealSeriesRule(db, seriesId)).toEqual(before);
+    expect((await getMeal(db, repeat("2026-11-18")))!.slots.map((slot) => slot.slotCategoryId)).not.toContain(vegetables);
+    expect((await getMeal(db, repeat("2026-11-18")))!.slots).toHaveLength(2);
+  });
+
+  it("Edit Meal \"this and all following\" from a repeat dated D changes the repeats from D and leaves the ones before", async () => {
+    const { repeat, seriesId } = await startSeries("Following Repeat");
+    // A stored Planned row after D is rewritten; a Confirmed one is not.
+    await updateMeal(db, repeat("2026-11-20"), { hour: "18:00", name: "Following Repeat", untracked: false });
+    expect(await confirmMeal(db, repeat("2026-11-23"), { untracked: false, today: "2026-11-23" })).toEqual({ ok: true });
+
+    await updateMeal(db, repeat("2026-11-16"), { hour: "21:00", name: "Following Repeat", untracked: true }, undefined, {
+      scope: "following",
+    });
+
+    expect((await getMeal(db, repeat("2026-11-13")))).toMatchObject({ hour: "19:30", untracked: false });
+    expect((await getMeal(db, repeat("2026-11-18")))).toMatchObject({ hour: "21:00", untracked: true });
+    expect((await getMeal(db, repeat("2026-11-25")))).toMatchObject({ hour: "21:00", untracked: true });
+    expect(await stored("Following Repeat")).toEqual([
+      [TODAY, "planned", "19:30", false],
+      ["2026-11-16", "planned", "21:00", true],
+      ["2026-11-20", "planned", "21:00", true],
+      ["2026-11-23", "confirmed", "19:30", false],
+    ]);
+    expect((await getMealSeriesRule(db, seriesId))!.versions.map((v) => [v.startsOn, v.hour, v.weekdays])).toEqual([
+      [TODAY, "19:30", [1, 3, 5]],
+      ["2026-11-16", "21:00", [1, 3, 5]],
+    ]);
+  });
+
+  it("\"Repeat on\" from a repeat dated D changes the days from D and leaves the repeats before", async () => {
+    const { repeat, seriesId } = await startSeries("Days Repeat");
+
+    await updateMeal(db, repeat("2026-11-18"), { hour: "19:30", name: "Days Repeat", untracked: false }, undefined, {
+      repeatOn: { weekdays: [2, 4], today: TODAY },
+    });
+
+    // Monday the 16th repeats as before; Wednesday the 18th keeps the Meal it
+    // was changed from; Tuesdays and Thursdays repeat from then on.
+    for (const date of ["2026-11-13", "2026-11-16", "2026-11-18", "2026-11-19", "2026-11-24"]) {
+      expect(await getMeal(db, repeat(date)), date).toBeDefined();
+    }
+    for (const date of ["2026-11-17", "2026-11-20", "2026-11-23"]) {
+      expect(await getMeal(db, repeat(date)), date).toBeUndefined();
+    }
+    expect((await getMealSeriesRule(db, seriesId))!.versions.map((v) => [v.startsOn, v.weekdays])).toEqual([
+      [TODAY, [1, 3, 5]],
+      ["2026-11-18", [2, 4]],
+    ]);
+  });
+
+  it("Delete \"only this one\" writes a deleted mark and no row, and the series stays", async () => {
+    const { repeat, seriesId } = await startSeries("Delete One Repeat");
+
+    await deleteMeal(db, repeat("2026-11-16"), "this");
+
+    expect(await getMeal(db, repeat("2026-11-16"))).toBeUndefined();
+    expect(await getMeal(db, repeat("2026-11-18"))).toBeDefined();
+    expect(await stored("Delete One Repeat")).toEqual([[TODAY, "planned", "19:30", false]]);
+    expect((await getMealSeriesRule(db, seriesId))!.deleted).toEqual(["2026-11-16"]);
+  });
+
+  it("Delete \"this and all following\" ends the series from D and leaves the repeats before", async () => {
+    const { repeat, seriesId } = await startSeries("Delete Following Repeat");
+    await skipMeal(db, repeat("2026-11-20"), "2026-11-20");
+    await updateMeal(db, repeat("2026-11-23"), { hour: "18:00", name: "Delete Following Repeat", untracked: false });
+
+    await deleteMeal(db, repeat("2026-11-18"), "following");
+
+    expect(await getMeal(db, repeat("2026-11-16"))).toBeDefined();
+    expect(await getMeal(db, repeat("2026-11-18"))).toBeUndefined();
+    expect(await getMeal(db, repeat("2026-11-25"))).toBeUndefined();
+    // The Skipped row stays; the later Planned one goes.
+    expect(await stored("Delete Following Repeat")).toEqual([
+      [TODAY, "planned", "19:30", false],
+      ["2026-11-20", "skipped", "19:30", false],
+    ]);
+    expect((await getMealSeriesRule(db, seriesId))!.versions.map((v) => [v.startsOn, v.weekdays])).toEqual([
+      [TODAY, [1, 3, 5]],
+      ["2026-11-18", []],
+    ]);
+  });
+
+  it("keeps a series whose last row is deleted while it has calculated repeats left", async () => {
+    const { meal, repeat, seriesId } = await startSeries("Kept Repeat");
+
+    await deleteMeal(db, meal.id, "this");
+
+    expect(await getMealSeriesRule(db, seriesId)).toBeDefined();
+    expect(await getMeal(db, repeat("2026-11-16"))).toBeDefined();
+  });
+
+  it("keeps an ended series with calculated repeats left before its end, and removes it once none are", async () => {
+    const { meal, repeat, seriesId } = await startSeries("Ended Repeat");
+    // Ends from Monday the 16th; the 13th is still calculated.
+    await deleteMeal(db, repeat("2026-11-16"), "following");
+
+    await deleteMeal(db, meal.id, "this");
+    expect(await getMealSeriesRule(db, seriesId)).toBeDefined();
+
+    await deleteMeal(db, repeat("2026-11-13"), "this");
+    expect(await getMealSeriesRule(db, seriesId)).toBeUndefined();
   });
 });

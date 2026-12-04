@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { dueRepeatDates, parseRepeatOn, repeatDates, repeatOnChange } from "./index";
+import {
+  dueRepeatDates,
+  hasRepeatsLeft,
+  parseRepeatId,
+  parseRepeatOn,
+  parseRepeatSlotId,
+  repeatDates,
+  repeatId,
+  repeatOnChange,
+  repeatSlotId,
+} from "./index";
 
 // 2026-11-12 is a Thursday.
 const TODAY = "2026-11-12";
@@ -160,5 +170,54 @@ describe("repeatDates", () => {
 
   it("has none while its Meal Type is Archived", () => {
     expect(repeatDates({ ...series, archived: true }, TODAY, "2026-11-30")).toEqual([]);
+  });
+});
+
+describe("a calculated repeat's made-up id", () => {
+  const SERIES = "0b6e0d3c-6f0a-4c39-9a52-0d1c8f4e2a71";
+
+  it("names its series and day, and reads back as them", () => {
+    const id = repeatId(SERIES, "2026-11-16");
+    expect(parseRepeatId(id)).toEqual({ seriesId: SERIES, date: "2026-11-16" });
+  });
+
+  it("is not a stored Meal's id, nor a series id with a malformed day", () => {
+    expect(parseRepeatId(SERIES)).toBeNull();
+    expect(parseRepeatId(`repeat-${SERIES}-2026-13-40`)).toBeNull();
+    expect(parseRepeatId(`repeat-not-a-uuid-2026-11-16`)).toBeNull();
+    expect(parseRepeatId(`${repeatId(SERIES, "2026-11-16")}-0`)).toBeNull();
+  });
+
+  it("gives each slot an id from its repeat's and its position, which reads back as them", () => {
+    const id = repeatSlotId(repeatId(SERIES, "2026-11-16"), 2);
+    expect(parseRepeatSlotId(id)).toEqual({ seriesId: SERIES, date: "2026-11-16", position: 2 });
+    expect(parseRepeatSlotId(repeatId(SERIES, "2026-11-16"))).toBeNull();
+    expect(parseRepeatSlotId(`${repeatId(SERIES, "2026-11-16")}-x`)).toBeNull();
+    expect(parseRepeatSlotId(SERIES)).toBeNull();
+  });
+});
+
+describe("hasRepeatsLeft", () => {
+  // Started on Thursday the 12th, repeating Mondays.
+  const series = { versions: [{ startsOn: TODAY, weekdays: [1] as const }], deleted: [], stored: [], archived: false };
+
+  it("is true while the series runs, even with its Meal Type Archived", () => {
+    expect(hasRepeatsLeft(series)).toBe(true);
+    expect(hasRepeatsLeft({ ...series, archived: true })).toBe(true);
+  });
+
+  it("is true for an ended series with a repeat before its end that is neither stored nor deleted", () => {
+    const versions = [...series.versions, { startsOn: "2026-11-24", weekdays: [] }];
+    expect(hasRepeatsLeft({ ...series, versions })).toBe(true);
+    expect(hasRepeatsLeft({ ...series, versions, deleted: ["2026-11-16"] })).toBe(true);
+  });
+
+  it("is false for an ended series whose every repeat is stored or deleted", () => {
+    const versions = [...series.versions, { startsOn: "2026-11-24", weekdays: [] }];
+    expect(hasRepeatsLeft({ ...series, versions, deleted: ["2026-11-16"], stored: ["2026-11-23"] })).toBe(false);
+  });
+
+  it("is false for a series ended on its starting Meal's day", () => {
+    expect(hasRepeatsLeft({ ...series, versions: [{ startsOn: TODAY, weekdays: [] }] })).toBe(false);
   });
 });

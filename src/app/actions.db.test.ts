@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { repeatId, repeatSlotId } from "@/core/meal-series";
 import { MalformedRequest } from "@/core/request";
 import { createTestDb, type TestDb } from "@/db/test-database";
 import * as categories from "./categories/actions";
@@ -216,6 +217,22 @@ describe("a server action sent a malformed request", () => {
     const modules = [categories, mealTemplates, mealTypes, planner, products, stock, recipes, shoppingList];
     const exported = modules.flatMap((module) => Object.keys(module)).sort();
     expect([...new Set(CASES.map(([action]) => action))].sort()).toEqual(exported);
+  });
+});
+
+describe("a Meal action sent a calculated repeat's made-up id", () => {
+  // A well-formed made-up id of a series that doesn't exist.
+  const REPEAT = repeatId(ID, TODAY);
+
+  it("takes it, and writes nothing when there is no such repeat", async () => {
+    const before = await everyRow();
+    expect(await planner.confirmMealAction(REPEAT, false, TODAY)).toEqual({ ok: false, error: "notConfirmable" });
+    expect(await planner.confirmMealsAsPlannedAction([REPEAT], TODAY)).toHaveLength(1);
+    expect(await planner.skipMealAction(REPEAT, TODAY)).toEqual({ error: "notSkippable" });
+    await planner.removeMealAction(REPEAT, "following");
+    const slot = repeatSlotId(REPEAT, 0);
+    await planner.editMealAction(REPEAT, STATE, form({ hour: "12:00", today: TODAY, slotOrder: slot, removedSlotId: slot }));
+    expect(await everyRow()).toBe(before);
   });
 });
 

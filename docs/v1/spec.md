@@ -55,7 +55,7 @@ I want one place that knows what food is in my Pantry, what I can cook from it, 
 - Changing "Repeat on" never asks: on Save it applies from this Meal onwards, adding or removing repeats only on the newly ticked or unticked days. Unticking every day ends the series from this Meal.
 - Filling or changing a repeat's food, and Confirming it (including as Untracked), only affects that Meal and never asks.
 - Deleting a repeat asks the same: "only this one" leaves a gap that is never recreated; "this and all following" deletes the later Planned repeats and ends the series.
-- An ended series creates no new repeats; its earlier Meals keep their "Repeats" label. The series itself is removed once no Meal belongs to it.
+- An ended series creates no new repeats; its earlier Meals keep their "Repeats" label. The series itself is removed once no Meal belongs to it and none of its repeats is left (every day it repeated on before it ended was deleted).
 - A repeat shows a "Repeats" label with the series' days: "Repeats Mon to Fri" for three or more days in a row, "Repeats daily" for all seven, "Repeats Mon, Wed, Fri" otherwise (two days in a row too: "Repeats Mon, Tue"), "Repeats Mon" for one. Weeks run Monday to Sunday, so a run never goes on past Sunday: Sat, Sun and Mon show as "Repeats Mon, Sat, Sun".
 
 ### Projected Stock and warnings

@@ -1,3 +1,4 @@
+import { parseRepeatId, parseRepeatSlotId } from "@/core/meal-series";
 import { isDate } from "@/core/planner";
 import { isUuid } from "@/core/uuid";
 
@@ -14,6 +15,20 @@ export class MalformedRequest extends Error {
 export function requireUuid(value: unknown): string {
   if (typeof value !== "string" || !isUuid(value)) throw new MalformedRequest("an id");
   return value;
+}
+
+// A Meal's id, or a calculated repeat's made-up id (core's repeatId), which
+// cards pass around like one.
+export function requireMealId(value: unknown): string {
+  if (typeof value === "string" && parseRepeatId(value) !== null) return value;
+  return requireUuid(value);
+}
+
+// A Meal Slot's id, or the made-up id of a calculated repeat's slot (core's
+// repeatSlotId).
+export function requireSlotId(value: unknown): string {
+  if (typeof value === "string" && parseRepeatSlotId(value) !== null) return value;
+  return requireUuid(value);
 }
 
 // A picker's id, or blank when nothing was picked, which its form reports.

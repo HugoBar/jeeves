@@ -238,7 +238,7 @@ export const mealTemplates = pgTable(
 // also created ahead of time as an ordinary Meal (ADR 0004):
 // `generated_through` is the last day they were created through, first the
 // starting Meal's day; it only moves forward. It is deleted once no Meal
-// belongs to it.
+// belongs to it and it has no calculated repeat left.
 export const mealSeries = pgTable(
   "meal_series",
   {
