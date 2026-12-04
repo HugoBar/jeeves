@@ -1,4 +1,5 @@
-import { addDays, plannerWeeks } from "@/core/planner";
+import { addDays, isDate, plannerWeeks } from "@/core/planner";
+import { isUuid } from "@/core/uuid";
 
 // A Meal Series: Meals repeating on chosen weekdays (spec "Meal Series",
 // data-model Q5). Each repeat is an ordinary Meal (ADR 0004).
@@ -142,4 +143,51 @@ export function versionInForce<V extends SeriesVersion>(versions: readonly V[], 
     if (version.startsOn <= date && (inForce === undefined || version.startsOn > inForce.startsOn)) inForce = version;
   }
   return inForce;
+}
+
+// Whether the series has a calculated repeat left: it still runs, or it
+// ended but a ticked day before its end is neither stored nor deleted. Its
+// Meal Type being Archived doesn't count, as the repeats come back once it
+// isn't.
+export function hasRepeatsLeft(rule: SeriesRule): boolean {
+  const versions = [...rule.versions].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  const last = versions.at(-1);
+  if (last === undefined) return false;
+  if (last.weekdays.length > 0) return true;
+  return repeatDates({ ...rule, archived: false }, versions[0]!.startsOn, addDays(last.startsOn, -1)).length > 0;
+}
+
+// A calculated repeat, which has no Meal row yet: its series and day.
+export interface RepeatRef {
+  seriesId: string;
+  date: string;
+}
+
+// A calculated repeat's made-up id, which cards and actions pass around like
+// any Meal id: its series id and day. It is never a uuid, so it can't be
+// taken for a stored Meal's.
+export function repeatId(seriesId: string, date: string): string {
+  return `repeat-${seriesId}-${date}`;
+}
+
+const REPEAT_ID = /^repeat-([0-9a-f-]{36})-(\d{4}-\d{2}-\d{2})$/i;
+
+// The series and day a made-up id names, or null if it is not one.
+export function parseRepeatId(id: string): RepeatRef | null {
+  const match = REPEAT_ID.exec(id);
+  if (!match || !isUuid(match[1]!) || !isDate(match[2]!)) return null;
+  return { seriesId: match[1]!, date: match[2]! };
+}
+
+// A slot of a calculated repeat's made-up id: its repeat's and its position.
+export function repeatSlotId(repeat: string, position: number): string {
+  return `${repeat}-${position}`;
+}
+
+// The series, day and position a slot's made-up id names, or null if it is
+// not one.
+export function parseRepeatSlotId(id: string): (RepeatRef & { position: number }) | null {
+  const match = /^(.*)-(\d{1,4})$/.exec(id);
+  const repeat = match && parseRepeatId(match[1]!);
+  return repeat ? { ...repeat, position: Number(match[2]) } : null;
 }

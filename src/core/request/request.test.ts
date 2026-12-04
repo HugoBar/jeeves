@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { repeatId, repeatSlotId } from "@/core/meal-series";
 import {
   MalformedRequest,
   requireBoolean,
   requireDate,
   requireList,
+  requireMealId,
   requireNumber,
   requireOneOf,
+  requireSlotId,
   requireText,
   requireUuid,
   requireUuidOrBlank,
@@ -24,6 +27,32 @@ describe("requireUuid", () => {
       expect(() => requireUuid(value)).toThrow(MalformedRequest);
     },
   );
+});
+
+describe("requireMealId", () => {
+  it("takes a stored Meal's id or a calculated repeat's made-up id", () => {
+    expect(requireMealId(ID)).toBe(ID);
+    expect(requireMealId(repeatId(ID, "2026-11-16"))).toBe(repeatId(ID, "2026-11-16"));
+  });
+
+  it.each([["not-an-id"], [repeatSlotId(repeatId(ID, "2026-11-16"), 0)], [`repeat-${ID}-2026-02-30`], [42]])(
+    "refuses anything else (%j)",
+    (value) => {
+      expect(() => requireMealId(value)).toThrow(MalformedRequest);
+    },
+  );
+});
+
+describe("requireSlotId", () => {
+  it("takes a stored slot's id or a calculated repeat's slot's made-up id", () => {
+    expect(requireSlotId(ID)).toBe(ID);
+    const slot = repeatSlotId(repeatId(ID, "2026-11-16"), 1);
+    expect(requireSlotId(slot)).toBe(slot);
+  });
+
+  it.each([["not-an-id"], [repeatId(ID, "2026-11-16")], [null]])("refuses anything else (%j)", (value) => {
+    expect(() => requireSlotId(value)).toThrow(MalformedRequest);
+  });
 });
 
 describe("requireUuidOrBlank", () => {
