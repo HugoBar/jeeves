@@ -96,3 +96,50 @@ export function repeatOnChange(
   }
   return { kind: "change", removed: [...removed], addedDates };
 }
+
+// One dated version of a Meal Series' settings: from `startsOn` on, until a
+// later version starts. The first starts on the starting Meal's day. No
+// weekdays ticked ends the series from that day.
+export interface SeriesVersion {
+  startsOn: string;
+  weekdays: readonly Weekday[];
+}
+
+// What working out a series' repeats needs: its versions, the days a repeat
+// was deleted on its own (deleted marks), the days it has a stored Meal on,
+// and whether its Meal Type is Archived.
+export interface SeriesRule<V extends SeriesVersion = SeriesVersion> {
+  versions: readonly V[];
+  deleted: readonly string[];
+  stored: readonly string[];
+  archived: boolean;
+}
+
+// The days from `from` to `to`, both included, the series repeats on: each
+// day after its starting Meal whose weekday is ticked in the version in force
+// that day, unless the series has a stored Meal or a deleted mark on it. A
+// series whose Meal Type is Archived has none. There is no "today": days
+// before the viewer's today repeat too.
+export function repeatDates(rule: SeriesRule, from: string, to: string): string[] {
+  const versions = [...rule.versions].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
+  const start = versions[0]?.startsOn;
+  if (rule.archived || start === undefined) return [];
+  const taken = new Set([...rule.deleted, ...rule.stored]);
+  const dayAfter = addDays(start, 1);
+  const dates: string[] = [];
+  for (let date = from > dayAfter ? from : dayAfter; date <= to; date = addDays(date, 1)) {
+    if (taken.has(date)) continue;
+    if (versionInForce(versions, date)!.weekdays.includes(weekdayOf(date))) dates.push(date);
+  }
+  return dates;
+}
+
+// The version in force on `date`: the latest one starting on or before it,
+// so one date never has two. None before the series starts.
+export function versionInForce<V extends SeriesVersion>(versions: readonly V[], date: string): V | undefined {
+  let inForce: V | undefined;
+  for (const version of versions) {
+    if (version.startsOn <= date && (inForce === undefined || version.startsOn > inForce.startsOn)) inForce = version;
+  }
+  return inForce;
+}

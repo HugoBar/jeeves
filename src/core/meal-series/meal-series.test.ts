@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueRepeatDates, parseRepeatOn, repeatOnChange } from "./index";
+import { dueRepeatDates, parseRepeatOn, repeatDates, repeatOnChange } from "./index";
 
 // 2026-11-12 is a Thursday.
 const TODAY = "2026-11-12";
@@ -114,5 +114,51 @@ describe("repeatOnChange", () => {
 
   it("changes nothing when the same days are ticked", () => {
     expect(repeatOnChange(series, [1, 2, 3, 4, 5], "2026-11-13", TODAY)).toEqual({ kind: "unchanged" });
+  });
+});
+
+describe("repeatDates", () => {
+  // Started on Thursday the 12th, repeating Mon, Wed, Fri.
+  const series = { versions: [{ startsOn: TODAY, weekdays: [1, 3, 5] as const }], deleted: [], stored: [TODAY], archived: false };
+
+  it("is each ticked weekday in the range after the starting Meal, also before today", () => {
+    expect(repeatDates(series, "2026-11-01", "2026-11-23")).toEqual([
+      "2026-11-13",
+      "2026-11-16",
+      "2026-11-18",
+      "2026-11-20",
+      "2026-11-23",
+    ]);
+  });
+
+  it("skips a day with a deleted mark or a stored Meal of the series", () => {
+    expect(repeatDates({ ...series, deleted: ["2026-11-16"], stored: [TODAY, "2026-11-18"] }, TODAY, "2026-11-20")).toEqual([
+      "2026-11-13",
+      "2026-11-20",
+    ]);
+  });
+
+  it("takes each day's weekdays from the latest version starting on or before it", () => {
+    // Mon, Wed, Fri until Tuesday the 17th; Tue, Thu from then on.
+    const versions = [
+      { startsOn: "2026-11-17", weekdays: [2, 4] as const },
+      { startsOn: TODAY, weekdays: [1, 3, 5] as const },
+    ];
+    expect(repeatDates({ ...series, versions }, TODAY, "2026-11-24")).toEqual([
+      "2026-11-13",
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-19",
+      "2026-11-24",
+    ]);
+  });
+
+  it("has none from the day an ending version starts", () => {
+    const versions = [...series.versions, { startsOn: "2026-11-18", weekdays: [] }];
+    expect(repeatDates({ ...series, versions }, TODAY, "2026-11-30")).toEqual(["2026-11-13", "2026-11-16"]);
+  });
+
+  it("has none while its Meal Type is Archived", () => {
+    expect(repeatDates({ ...series, archived: true }, TODAY, "2026-11-30")).toEqual([]);
   });
 });

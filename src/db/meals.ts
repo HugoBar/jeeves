@@ -18,13 +18,14 @@ import {
   changeRepeatOn,
   endMealSeries,
   lockMealSeries,
+  markRepeatDeleted,
   removeEmptyMealSeries,
   rewriteMealSeries,
   startMealSeries,
 } from "./meal-series";
 import { listActiveProducts } from "./products";
 import { finalCategoryIdsByRecipe, listActiveRecipes } from "./recipes";
-import { foodCategories, mealSeries, mealSlots, meals, mealTypes, products, recipes } from "./schema";
+import { foodCategories, mealSeriesVersions, mealSlots, meals, mealTypes, products, recipes } from "./schema";
 
 // What a Meal Slot holds, with what its card needs of its Recipe or Product.
 // That Recipe or Product may be Archived: the slot keeps it.
@@ -80,9 +81,11 @@ function selectMeals(db: Db) {
       mealTypeId: meals.mealTypeId,
       status: meals.status,
       untracked: meals.untracked,
-      repeats: mealSeries.weekdays,
+      // The days of its series' last version that ticks any.
+      repeats: sql<Weekday[] | null>`(select v.weekdays from ${mealSeriesVersions} v where v.series_id = ${meals.seriesId} and cardinality(v.weekdays) > 0 order by v.starts_on desc limit 1)`,
       seriesStartedOn: sql<string | null>`(select min(m.date)::text from ${meals} m where m.series_id = ${meals.seriesId})`,
-      seriesEndedAt: mealSeries.endedAt,
+      // Whether its series' last version ticks no days.
+      seriesEnded: sql<boolean | null>`(select cardinality(v.weekdays) = 0 from ${mealSeriesVersions} v where v.series_id = ${meals.seriesId} order by v.starts_on desc limit 1)`,
       mealType: {
         seedKey: mealTypes.seedKey,
         name: mealTypes.name,
@@ -91,8 +94,7 @@ function selectMeals(db: Db) {
       },
     })
     .from(meals)
-    .innerJoin(mealTypes, eq(meals.mealTypeId, mealTypes.id))
-    .leftJoin(mealSeries, eq(meals.seriesId, mealSeries.id));
+    .innerJoin(mealTypes, eq(meals.mealTypeId, mealTypes.id));
 }
 
 // Each Meal's slots in order, by Meal id.
@@ -167,16 +169,16 @@ function toFood(row: {
 }
 
 // A Meal as selectMeals reads it, before its slots and series are added.
-type MealRow = Omit<Meal, "slots" | "series"> & { seriesStartedOn: string | null; seriesEndedAt: Date | null };
+type MealRow = Omit<Meal, "slots" | "series"> & { seriesStartedOn: string | null; seriesEnded: boolean | null };
 
 // Rows with their slots added. Postgres reads a `time` back as "HH:MM:SS";
 // core works in "HH:MM".
 async function toMeals(db: Db, rows: MealRow[]): Promise<Meal[]> {
   const slots = await slotsByMeal(db, rows.map((row) => row.id));
-  return rows.map(({ seriesStartedOn, seriesEndedAt, ...row }) => ({
+  return rows.map(({ seriesStartedOn, seriesEnded, ...row }) => ({
     ...row,
     hour: row.hour.slice(0, 5),
-    series: seriesStartedOn === null ? null : { startedOn: seriesStartedOn, ended: seriesEndedAt !== null },
+    series: seriesStartedOn === null ? null : { startedOn: seriesStartedOn, ended: seriesEnded === true },
     slots: slots.get(row.id)!,
   }));
 }
@@ -445,8 +447,8 @@ export async function listFoodsForSlots(db: Db): Promise<{ recipes: SlotRecipe[]
 // Skipped: it must be Reopened first. A Reopened Meal's Stock Movements stay
 // in the Products' history, no longer linked to it. For a Meal of a Meal
 // Series, `scope` says whether only it goes, leaving a gap that is never
-// recreated, or it and every later Planned Meal of the series, which ends
-// it. The series goes once no Meal belongs to it.
+// recreated (a deleted mark on its day), or it and every later Planned Meal
+// of the series, which ends it. The series goes once no Meal belongs to it.
 export async function deleteMeal(db: Db, id: string, scope: SeriesScope = "this"): Promise<void> {
   await db.transaction(async (tx) => {
     const meal = await holdSeriesMeal(tx, id);
@@ -455,6 +457,7 @@ export async function deleteMeal(db: Db, id: string, scope: SeriesScope = "this"
       await endMealSeries(tx, { id, seriesId: meal.seriesId, date: meal.date });
     } else {
       await tx.delete(meals).where(eq(meals.id, id));
+      if (meal.seriesId !== null) await markRepeatDeleted(tx, meal.seriesId, meal.date);
     }
     if (meal.seriesId !== null) await removeEmptyMealSeries(tx, meal.seriesId);
   });

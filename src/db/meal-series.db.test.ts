@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { CategorySeedKey } from "@/core/food-categories";
 import type { MealTypeSeedKey } from "@/core/meal-types";
 import { createCategory, listActiveCategories, removeCategory } from "./food-categories";
-import { createDueRepeats } from "./meal-series";
+import { createDueRepeats, getMealSeriesRule } from "./meal-series";
 import { createMealType, listActiveMealTypes, removeMealType } from "./meal-types";
 import { confirmMeal, skipMeal } from "./confirmation";
 import {
@@ -17,7 +17,7 @@ import {
   type Meal,
 } from "./meals";
 import { createProduct } from "./products";
-import { mealSeries } from "./schema";
+import { meals } from "./schema";
 import { createTestDb, type TestDb } from "./test-database";
 
 let db: TestDb;
@@ -39,6 +39,13 @@ async function seededCategoryId(seedKey: CategorySeedKey): Promise<string> {
   const category = (await listActiveCategories(db)).find((c) => c.seedKey === seedKey);
   if (!category) throw new Error(`No seeded ${seedKey}`);
   return category.id;
+}
+
+// The Meal Series the Meal belongs to.
+async function seriesOf(mealId: string): Promise<string> {
+  const [meal] = await db.select({ seriesId: meals.seriesId }).from(meals).where(eq(meals.id, mealId));
+  if (!meal?.seriesId) throw new Error("Not in a series");
+  return meal.seriesId;
 }
 
 // The Meals named `name` from TODAY's Monday to `to`, by date.
@@ -219,12 +226,12 @@ describe("deleting a Meal of a Meal Series", () => {
     const lunchId = await seededMealTypeId("lunch");
     const meal = await createMeal(db, { date: TODAY, hour: "12:00", name: "All Gone", mealTypeId: lunchId }, [], [4]);
     await createDueRepeats(db, TODAY);
-    const [series] = await db.select({ id: mealSeries.id }).from(mealSeries).where(eq(mealSeries.name, "All Gone"));
+    const seriesId = await seriesOf(meal.id);
 
     await deleteMeal(db, meal.id, "following");
 
     expect(await mealsNamed("All Gone")).toEqual([]);
-    expect(await db.select().from(mealSeries).where(eq(mealSeries.id, series!.id))).toEqual([]);
+    expect(await getMealSeriesRule(db, seriesId)).toBeUndefined();
   });
 
   it("\"only this one\" leaves the rest of the series repeating", async () => {
@@ -570,13 +577,166 @@ describe("changing \"Repeat on\" from a Meal of a Meal Series", () => {
   it("removes the series when the Meal unticking every day was its last", async () => {
     const lunchId = await seededMealTypeId("lunch");
     const meal = await createMeal(db, { date: "2026-11-22", hour: "12:00", name: "Last Sunday", mealTypeId: lunchId }, [], [7]);
-    const [series] = await db.select({ id: mealSeries.id }).from(mealSeries).where(eq(mealSeries.name, "Last Sunday"));
+    const seriesId = await seriesOf(meal.id);
 
     await updateMeal(db, meal.id, { hour: "12:00", name: "Last Sunday", untracked: false }, undefined, {
       repeatOn: { weekdays: [], today: TODAY },
     });
 
     expect((await getMeal(db, meal.id))!.repeats).toBeNull();
-    expect(await db.select().from(mealSeries).where(eq(mealSeries.id, series!.id))).toEqual([]);
+    expect(await getMealSeriesRule(db, seriesId)).toBeUndefined();
+  });
+});
+
+describe("the rule a Meal Series is stored as", () => {
+  it("starts with a version from the starting Meal's day, copying its days, hour, name, Untracked and Slot Categories", async () => {
+    const [mainDish, grains] = await Promise.all([seededCategoryId("main_dish"), seededCategoryId("grains")]);
+    const dinnerId = await seededMealTypeId("dinner");
+    const meal = await createMeal(
+      db,
+      { date: TODAY, hour: "19:30", name: "Rule Start", mealTypeId: dinnerId, untracked: true },
+      [mainDish, grains].map((slotCategoryId) => ({ slotCategoryId, fill: { content: "empty" } as const })),
+      [5, 1],
+    );
+
+    expect(await getMealSeriesRule(db, await seriesOf(meal.id))).toEqual({
+      mealTypeId: dinnerId,
+      versions: [
+        { startsOn: TODAY, weekdays: [1, 5], hour: "19:30", name: "Rule Start", untracked: true, slotCategoryIds: [mainDish, grains] },
+      ],
+      deleted: [],
+    });
+  });
+
+  it("adds a version from the Meal's day on a \"Repeat on\" change, which a second change from that day replaces", async () => {
+    const lunchId = await seededMealTypeId("lunch");
+    await createMeal(db, { date: TODAY, hour: "12:00", name: "Rule Days", mealTypeId: lunchId }, [], [1]);
+    await createDueRepeats(db, TODAY);
+    const monday = (await mealsNamed("Rule Days")).find((meal) => meal.date === "2026-11-16")!;
+    const unchanged = { hour: "12:00", name: "Rule Days", untracked: false };
+
+    await updateMeal(db, monday.id, unchanged, undefined, { repeatOn: { weekdays: [1, 2], today: TODAY } });
+    await updateMeal(db, monday.id, unchanged, undefined, { repeatOn: { weekdays: [1, 3], today: TODAY } });
+
+    const rule = await getMealSeriesRule(db, await seriesOf(monday.id));
+    expect(rule!.versions.map(({ startsOn, weekdays }) => [startsOn, weekdays])).toEqual([
+      [TODAY, [1]],
+      ["2026-11-16", [1, 3]],
+    ]);
+  });
+
+  it("adds no version when \"Repeat on\" is saved with the days its Meals show", async () => {
+    const lunchId = await seededMealTypeId("lunch");
+    await createMeal(db, { date: TODAY, hour: "12:00", name: "Rule Same", mealTypeId: lunchId }, [], [1, 5]);
+    await createDueRepeats(db, TODAY);
+    const byDate = new Map((await mealsNamed("Rule Same")).map((meal) => [meal.date, meal]));
+    const unchanged = { hour: "12:00", name: "Rule Same", untracked: false };
+    await updateMeal(db, byDate.get("2026-11-20")!.id, unchanged, undefined, { repeatOn: { weekdays: [5], today: TODAY } });
+
+    // The 13th shows the series' days, Friday only, and is saved with them.
+    await updateMeal(db, byDate.get("2026-11-13")!.id, { ...unchanged, hour: "12:30" }, undefined, {
+      repeatOn: { weekdays: [5], today: TODAY },
+    });
+
+    const rule = await getMealSeriesRule(db, await seriesOf(byDate.get(TODAY)!.id));
+    expect(rule!.versions.map(({ startsOn, weekdays }) => [startsOn, weekdays])).toEqual([
+      [TODAY, [1, 5]],
+      ["2026-11-20", [5]],
+    ]);
+  });
+
+  it("adds a version from the Meal's day on \"this and all following\", keeping the days in force then", async () => {
+    const [mainDish, soup] = await Promise.all([seededCategoryId("main_dish"), seededCategoryId("soup")]);
+    const lunchId = await seededMealTypeId("lunch");
+    await createMeal(
+      db,
+      { date: TODAY, hour: "12:00", name: "Rule Edit", mealTypeId: lunchId },
+      [{ slotCategoryId: mainDish, fill: { content: "empty" } }],
+      [5],
+    );
+    await createDueRepeats(db, TODAY);
+    const friday = (await mealsNamed("Rule Edit")).find((meal) => meal.date === "2026-11-20")!;
+
+    await updateMeal(
+      db,
+      friday.id,
+      { hour: "13:15", name: "Rule Edited", untracked: true },
+      { removed: [], order: [friday.slots[0]!.id], slotCategories: [{ slotId: friday.slots[0]!.id, slotCategoryId: soup }], added: [] },
+      { scope: "following" },
+    );
+
+    const rule = await getMealSeriesRule(db, await seriesOf(friday.id));
+    expect(rule!.versions).toEqual([
+      { startsOn: TODAY, weekdays: [5], hour: "12:00", name: "Rule Edit", untracked: false, slotCategoryIds: [mainDish] },
+      { startsOn: "2026-11-20", weekdays: [5], hour: "13:15", name: "Rule Edited", untracked: true, slotCategoryIds: [soup] },
+    ]);
+  });
+
+  it("gives later versions a \"this and all following\" change made from an earlier Meal, keeping their days", async () => {
+    const lunchId = await seededMealTypeId("lunch");
+    await createMeal(db, { date: TODAY, hour: "12:00", name: "Rule Later", mealTypeId: lunchId }, [], [1, 5]);
+    await createDueRepeats(db, TODAY);
+    const byDate = new Map((await mealsNamed("Rule Later")).map((meal) => [meal.date, meal]));
+    await updateMeal(db, byDate.get("2026-11-20")!.id, { hour: "12:00", name: "Rule Later", untracked: false }, undefined, {
+      repeatOn: { weekdays: [5], today: TODAY },
+    });
+
+    await updateMeal(db, byDate.get("2026-11-13")!.id, { hour: "14:00", name: "Rule Later", untracked: false }, undefined, {
+      scope: "following",
+    });
+
+    const rule = await getMealSeriesRule(db, await seriesOf(byDate.get("2026-11-13")!.id));
+    expect(rule!.versions.map(({ startsOn, weekdays, hour }) => [startsOn, weekdays, hour])).toEqual([
+      [TODAY, [1, 5], "12:00"],
+      ["2026-11-13", [1, 5], "14:00"],
+      ["2026-11-20", [5], "14:00"],
+    ]);
+  });
+
+  it("ends with a version ticking no days from the Meal's day, and none after it", async () => {
+    const lunchId = await seededMealTypeId("lunch");
+    await createMeal(db, { date: TODAY, hour: "12:00", name: "Rule End", mealTypeId: lunchId }, [], [1, 2]);
+    await createDueRepeats(db, TODAY);
+    const byDate = new Map((await mealsNamed("Rule End")).map((meal) => [meal.date, meal]));
+    const unchanged = { hour: "12:00", name: "Rule End", untracked: false };
+    await updateMeal(db, byDate.get("2026-11-17")!.id, unchanged, undefined, { repeatOn: { weekdays: [2], today: TODAY } });
+
+    await deleteMeal(db, byDate.get("2026-11-16")!.id, "following");
+
+    const rule = await getMealSeriesRule(db, await seriesOf(byDate.get(TODAY)!.id));
+    expect(rule!.versions.map(({ startsOn, weekdays }) => [startsOn, weekdays])).toEqual([
+      [TODAY, [1, 2]],
+      ["2026-11-16", []],
+    ]);
+  });
+
+  it("ends from the Meal's day when \"Repeat on\" unticks every day", async () => {
+    const lunchId = await seededMealTypeId("lunch");
+    await createMeal(db, { date: TODAY, hour: "12:00", name: "Rule Untick", mealTypeId: lunchId }, [], [3]);
+    await createDueRepeats(db, TODAY);
+    const [start, wednesday] = await mealsNamed("Rule Untick");
+
+    await updateMeal(db, wednesday!.id, { hour: "12:00", name: "Rule Untick", untracked: false }, undefined, {
+      repeatOn: { weekdays: [], today: TODAY },
+    });
+
+    const rule = await getMealSeriesRule(db, await seriesOf(start!.id));
+    expect(rule!.versions.map(({ startsOn, weekdays }) => [startsOn, weekdays])).toEqual([
+      [TODAY, [3]],
+      ["2026-11-18", []],
+    ]);
+  });
+
+  it("marks the day of a repeat deleted with \"only this one\"", async () => {
+    const lunchId = await seededMealTypeId("lunch");
+    await createMeal(db, { date: TODAY, hour: "12:00", name: "Rule Mark", mealTypeId: lunchId }, [], [1, 3]);
+    await createDueRepeats(db, TODAY);
+    const byDate = new Map((await mealsNamed("Rule Mark")).map((meal) => [meal.date, meal]));
+
+    await deleteMeal(db, byDate.get("2026-11-18")!.id, "this");
+    await deleteMeal(db, byDate.get("2026-11-16")!.id, "this");
+
+    const rule = await getMealSeriesRule(db, await seriesOf(byDate.get(TODAY)!.id));
+    expect(rule!.deleted).toEqual(["2026-11-16", "2026-11-18"]);
   });
 });

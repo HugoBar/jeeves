@@ -155,6 +155,20 @@
       "when": 1794840848323,
       "tag": "0021_poultry_seed_key",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796396025162,
+      "tag": "0022_meal_series_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796396028634,
+      "tag": "0023_meal_slots_series_slot",
+      "breakpoints": true
     }
   ]
 }
