@@ -1,0 +1,1 @@
+ALTER TABLE "meal_series" DROP COLUMN "generated_through";

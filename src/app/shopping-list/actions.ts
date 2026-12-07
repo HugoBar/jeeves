@@ -14,7 +14,6 @@ import {
 import { isGenerateRange, parseItemAmount, type DateRange, type ItemAmountError } from "@/core/shopping-list";
 import { parseStockAmount, type QuantityError } from "@/core/stock";
 import { getDb } from "@/db";
-import { createDueRepeats } from "@/db/meal-series";
 import {
   addProductByHand,
   generateShoppingList,
@@ -28,17 +27,15 @@ import {
 
 // Generate from the Shortfalls of the Meals in `range`, which lies in the
 // Planner's two weeks. `today` is the viewer's date, which decides those
-// weeks (spec "Platform"). The Meal Series repeats due on it are created
-// first, so their Meals count too. Returns the Products that would need
-// more than an item holds, when Generate changed nothing; else null.
+// weeks (spec "Platform"). Calculated Meal Series repeats count like any
+// Meal. Returns the Products that would need more than an item holds, when
+// Generate changed nothing; else null.
 export async function generateShoppingListAction(today: string, range: DateRange): Promise<string[] | null> {
   requireDate(today);
   const dates = requireRecord(range);
   range = { from: requireDate(dates.from), to: requireDate(dates.to) };
   if (!isGenerateRange(today, range)) throw new MalformedRequest("dates Generate can use");
-  const db = getDb();
-  await createDueRepeats(db, today);
-  const result = await generateShoppingList(db, range.from, range.to, oldestUnconfirmed(today));
+  const result = await generateShoppingList(getDb(), range.from, range.to, oldestUnconfirmed(today));
   refresh();
   return result.ok ? null : result.tooLarge;
 }
