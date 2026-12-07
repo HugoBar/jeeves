@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localDate, mondayOf, plannerRange, plannerWeeks, unconfirmedBefore } from "./index";
+import { localDate, mondayOf, oldestUnconfirmed, plannerRange, plannerWeeks, unconfirmedBefore, unconfirmedFrom } from "./index";
 
 describe("plannerWeeks", () => {
   it("is this week and next week, Monday to Sunday", () => {
@@ -64,6 +64,24 @@ describe("unconfirmedBefore", () => {
   // be Unconfirmed for anyone.
   it("is the day after the UTC date", () => {
     expect(unconfirmedBefore("2026-10-31")).toBe("2026-11-01");
+  });
+});
+
+describe("oldestUnconfirmed", () => {
+  // Older Meals are no longer asked about: Jeeves is a day-to-day companion.
+  it("is the Monday of the viewer's last week", () => {
+    expect(oldestUnconfirmed("2026-12-09")).toBe("2026-11-30");
+    expect(oldestUnconfirmed("2026-12-07")).toBe("2026-11-30");
+    expect(oldestUnconfirmed("2026-12-06")).toBe("2026-11-23");
+  });
+});
+
+describe("unconfirmedFrom", () => {
+  // Any viewer's date is within a day of the UTC one, so the earliest of
+  // their last weeks' Mondays.
+  it("is the Monday of the last week of a viewer a day behind UTC", () => {
+    expect(unconfirmedFrom("2026-12-08")).toBe("2026-11-30");
+    expect(unconfirmedFrom("2026-12-07")).toBe("2026-11-23");
   });
 });
 

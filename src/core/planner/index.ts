@@ -63,6 +63,20 @@ export function unconfirmedBefore(utcToday: string): string {
   return addDays(utcToday, 1);
 }
 
+// The first day a Meal can still be Unconfirmed on for a viewer whose date is
+// `today`: the Monday of their last week. Jeeves is a day-to-day companion,
+// so older Meals are no longer asked about.
+export function oldestUnconfirmed(today: string): string {
+  return addDays(mondayOf(today), -7);
+}
+
+// The first day a Meal can still be Unconfirmed on for any viewer (spec
+// "Platform"): every time zone's date is within a day of the UTC one,
+// `utcToday`, so the oldestUnconfirmed of a viewer a day behind it.
+export function unconfirmedFrom(utcToday: string): string {
+  return oldestUnconfirmed(addDays(utcToday, -1));
+}
+
 // The time of day of `moment`, "HH:MM", in the time zone of whoever runs it.
 export function localHour(moment: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");

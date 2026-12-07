@@ -727,6 +727,13 @@ describe("isUnconfirmed", () => {
     expect(isUnconfirmed({ status: "confirmed", date: "2026-10-27" }, "2026-10-28")).toBe(false);
     expect(isUnconfirmed({ status: "skipped", date: "2026-10-27" }, "2026-10-28")).toBe(false);
   });
+
+  // Jeeves is a day-to-day companion: older Meals are no longer asked about.
+  it("is not a Meal before the Monday of the viewer's last week", () => {
+    // Wednesday 9 December: last week starts on Monday 30 November.
+    expect(isUnconfirmed({ status: "planned", date: "2026-11-30" }, "2026-12-09")).toBe(true);
+    expect(isUnconfirmed({ status: "planned", date: "2026-11-29" }, "2026-12-09")).toBe(false);
+  });
 });
 
 describe("needingConfirmation", () => {
@@ -774,10 +781,11 @@ describe("mustResolve", () => {
   const thisMonday = { id: "this-monday", status: "planned", date: "2026-10-26" } as const;
   const meals = [twoWeeksAgo, lastSunday, lastConfirmed, thisMonday];
 
-  // Monday 2026-10-26 starts a new week.
-  it("is every Unconfirmed Meal from a week before this one, from 03:00 on Monday", () => {
-    expect(mustResolve(meals, { date: "2026-10-26", hour: "03:00" })).toEqual([twoWeeksAgo, lastSunday]);
-    expect(mustResolve(meals, { date: "2026-10-29", hour: "00:00" })).toEqual([twoWeeksAgo, lastSunday]);
+  // Monday 2026-10-26 starts a new week. A Meal from the week before last is
+  // no longer asked about.
+  it("is last week's Unconfirmed Meals, from 03:00 on Monday", () => {
+    expect(mustResolve(meals, { date: "2026-10-26", hour: "03:00" })).toEqual([lastSunday]);
+    expect(mustResolve(meals, { date: "2026-10-29", hour: "00:00" })).toEqual([lastSunday]);
   });
 
   // A late Sunday Meal is not cut off, nor is an early Monday's viewer.

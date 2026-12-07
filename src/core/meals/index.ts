@@ -2,7 +2,7 @@ import { AMOUNT_COLUMN, isTooLarge, isWholeTooLarge, parsePositive, parseWholeAb
 import type { CategoryKind } from "@/core/food-categories";
 import { isTooLong, NAME_MAX_LENGTH } from "@/core/names";
 import type { RepeatOnError, Weekday } from "@/core/meal-series";
-import { addDays, isDate, mondayOf } from "@/core/planner";
+import { addDays, isDate, mondayOf, oldestUnconfirmed } from "@/core/planner";
 
 // A Meal's stored status (data-model Q3). Unconfirmed is never stored.
 export const MEAL_STATUSES = ["planned", "confirmed", "skipped"] as const;
@@ -469,9 +469,11 @@ export function reopensAs(meal: { date: string }, today: string): "planned" | "u
 
 // Unconfirmed is never stored: a Meal is Unconfirmed while it is still
 // "planned" and its day is before `today`, the viewer's date (spec
-// "Platform").
+// "Platform"), but not before the Monday of their last week
+// (oldestUnconfirmed). Jeeves is a day-to-day companion, so older Meals are
+// no longer asked about.
 export function isUnconfirmed(meal: { status: MealStatus; date: string }, today: string): boolean {
-  return meal.status === "planned" && meal.date < today;
+  return meal.status === "planned" && meal.date < today && meal.date >= oldestUnconfirmed(today);
 }
 
 // What a Meal's card shows as its status; null for a Planned Meal, which
@@ -524,9 +526,9 @@ export function weekToClose<T extends { status: MealStatus; date: string }>(meal
   return meals.filter((meal) => meal.date >= monday && isUnconfirmed(meal, today));
 }
 
-// What the non-dismissable resolution screen asks for: every Unconfirmed Meal
-// from a week before this one, so no week stays open once the next has
-// started (#1). Until 03:00 on Monday, Sunday's week is still this one. `now`
+// What the non-dismissable resolution screen asks for: last week's
+// Unconfirmed Meals, so no week stays open once the next has started (#1);
+// older ones are no longer asked about (isUnconfirmed). Until 03:00 on Monday, Sunday's week is still this one. `now`
 // is the viewer's date and "HH:MM" time.
 export function mustResolve<T extends { status: MealStatus; date: string }>(
   meals: readonly T[],
