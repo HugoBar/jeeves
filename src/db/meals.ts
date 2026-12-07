@@ -9,6 +9,7 @@ import {
   type MealStatus,
   type NewMealFields,
 } from "@/core/meals";
+import { addDays } from "@/core/planner";
 import {
   parseRepeatId,
   parseRepeatSlotId,
@@ -196,21 +197,32 @@ async function toMeals(db: Db, rows: MealRow[]): Promise<Meal[]> {
   }));
 }
 
-// Every Meal from `from` to `to`, both included, in no order.
+// Every Meal from `from` to `to`, both included, in no order: the stored ones
+// and every calculated repeat (listCalculatedRepeats).
 export async function listMeals(db: Db, from: string, to: string): Promise<Meal[]> {
-  return toMeals(db, await selectMeals(db).where(and(gte(meals.date, from), lte(meals.date, to))));
+  const [stored, calculated] = await Promise.all([
+    selectMeals(db).where(and(gte(meals.date, from), lte(meals.date, to))),
+    listCalculatedRepeats(db, from, to),
+  ]);
+  return [...(await toMeals(db, stored)), ...calculated];
 }
 
-// Every Meal stored as "planned" dated before `before`, in no order: the
-// Unconfirmed Meals of any viewer whose date is `before` or earlier (spec
-// "Platform").
-export async function listPlannedMealsBefore(db: Db, before: string): Promise<Meal[]> {
-  return toMeals(db, await selectMeals(db).where(and(eq(meals.status, "planned"), lt(meals.date, before))));
+// Every Meal stored as "planned" dated before `before`, and every calculated
+// repeat from `oldest` (core's unconfirmedFrom) to before it, in no order:
+// the Unconfirmed Meals of any viewer whose date is `before` or earlier
+// (spec "Platform"). Older days have no calculated repeats, as they are no
+// longer asked about.
+export async function listPlannedMealsBefore(db: Db, before: string, oldest: string): Promise<Meal[]> {
+  const [stored, calculated] = await Promise.all([
+    selectMeals(db).where(and(eq(meals.status, "planned"), lt(meals.date, before))),
+    listCalculatedRepeats(db, oldest, addDays(before, -1)),
+  ]);
+  return [...(await toMeals(db, stored)), ...calculated];
 }
 
 // A stored Meal by its id, or a calculated repeat by its made-up id: the
 // series' row that day if it has one, else the repeat as calculated
-// (calculatedRepeat). Undefined if there is neither.
+// (listCalculatedRepeats). Undefined if there is neither.
 export async function getMeal(db: Db, id: string): Promise<Meal | undefined> {
   const repeat = parseRepeatId(id);
   if (repeat) {

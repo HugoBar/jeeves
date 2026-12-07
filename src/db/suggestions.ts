@@ -10,9 +10,9 @@ import {
 } from "@/core/suggestions";
 import { activeCategoryIdsByProduct } from "./food-categories";
 import type { Db } from "./index";
-import { storedSlotId } from "./meal-series";
+import { listCalculatedRepeats, storedSlotId } from "./meal-series";
 import { listFoodsForSlots } from "./meals";
-import { loadMealSlots, type ProjectedProductWithName } from "./projected-stock";
+import { loadMealSlots, toProjectedMeal, type ProjectedProductWithName } from "./projected-stock";
 import { finalCategoryIdsByRecipe } from "./recipes";
 import { foodCategories, ingredients, mealSlots, meals, mealTypes, products } from "./schema";
 
@@ -33,11 +33,14 @@ export interface SuggestionContext {
 // "Suggestions"): every Meal of any status from VARIETY_WINDOW_DAYS before
 // `from` to `to`, which variety compares against, and every Meal not yet
 // eaten as far as Stock knows up to `to`, however far back, which Projected
-// Stock takes from. The candidates are the non-Archived Recipes and Products,
-// by name. Every Product comes with its Stock, and every Food Category with
-// its Role or Kind and whether it is Archived.
+// Stock takes from. The calculated repeats from `from` to `to` count as
+// Planned Meals with every slot empty (listCalculatedRepeats): holding no
+// food, earlier ones matter to neither variety nor Stock. The candidates are the
+// non-Archived Recipes and Products, by name. Every Product comes with its
+// Stock, and every Food Category with its Role or Kind and whether it is
+// Archived.
 export async function loadSuggestionContext(db: Db, from: string, to: string): Promise<SuggestionContext> {
-  const [mealRows, foods, categoryRows, productRows, quantities] = await Promise.all([
+  const [mealRows, calculated, foods, categoryRows, productRows, quantities] = await Promise.all([
     db
       .select({
         id: meals.id,
@@ -56,6 +59,7 @@ export async function loadSuggestionContext(db: Db, from: string, to: string): P
           and(gte(meals.date, addDays(from, -VARIETY_WINDOW_DAYS)), lte(meals.date, to)),
         ),
       ),
+    listCalculatedRepeats(db, from, to),
     listFoodsForSlots(db),
     db
       .select({
@@ -143,14 +147,20 @@ export async function loadSuggestionContext(db: Db, from: string, to: string): P
 
   return {
     // Postgres reads a `time` back as "HH:MM:SS"; core works in "HH:MM".
-    meals: mealRows.map((meal) => ({
-      ...meal,
-      hour: meal.hour.slice(0, 5),
-      slots: slotsByMeal.get(meal.id)!.map((slot) => {
-        const row = slotById.get(slot.id)!;
-        return { ...slot, slotCategoryId: row.slotCategoryId, food: foodOf(row) };
-      }),
-    })),
+    meals: [
+      ...mealRows.map((meal) => ({
+        ...meal,
+        hour: meal.hour.slice(0, 5),
+        slots: slotsByMeal.get(meal.id)!.map((slot) => {
+          const row = slotById.get(slot.id)!;
+          return { ...slot, slotCategoryId: row.slotCategoryId, food: foodOf(row) };
+        }),
+      })),
+      ...calculated.map((meal) => ({
+        ...toProjectedMeal(meal),
+        slots: meal.slots.map(({ id, slotCategoryId }) => ({ id, content: "empty" as const, slotCategoryId, food: null })),
+      })),
+    ],
     candidates,
     categories: new Map(categoryRows.map(({ id, ...category }) => [id, category])),
     products: new Map(productRows.map(({ id, ...product }) => [id, product])),

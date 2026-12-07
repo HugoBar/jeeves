@@ -15,8 +15,9 @@ import type { Pickers, PlannerMeal, PlannerSlotFood, SlotWarnings, TemplateOptio
 
 // The Meals as their cards show them, each slot with its warnings. `to` is the
 // last day any of them can be on: every Meal up to it takes Stock from them.
-export async function toPlannerMeals(db: Db, meals: Meal[], to: string): Promise<PlannerMeal[]> {
-  const projectionInput = await loadStockProjection(db, to);
+// `oldest` is the first day a Meal is still asked about (loadStockProjection).
+export async function toPlannerMeals(db: Db, meals: Meal[], to: string, oldest: string): Promise<PlannerMeal[]> {
+  const projectionInput = await loadStockProjection(db, to, oldest);
   // Worked out on every request, so a change to Stock, a Meal Priority, a
   // Recipe or a slot shows in the warnings as soon as the planner does.
   const projection = projectStock(projectionInput.meals, projectionInput.products);

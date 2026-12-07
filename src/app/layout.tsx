@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { unconfirmedBefore } from "@/core/planner";
+import { unconfirmedBefore, unconfirmedFrom } from "@/core/planner";
 import { getDb } from "@/db";
 import { listPlannedMealsBefore } from "@/db/meals";
 import { isDatabaseUnreachable } from "@/db/postgres-errors";
@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const utcToday = new Date().toISOString().slice(0, 10);
   let candidates: UnconfirmedCandidate[] = [];
   try {
-    candidates = (await listPlannedMealsBefore(getDb(), unconfirmedBefore(utcToday))).map(({ status, date }) => ({
+    candidates = (await listPlannedMealsBefore(getDb(), unconfirmedBefore(utcToday), unconfirmedFrom(utcToday))).map(({ status, date }) => ({
       status,
       date,
     }));

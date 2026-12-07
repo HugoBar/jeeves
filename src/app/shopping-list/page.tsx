@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { sortByName } from "@/core/names";
-import { plannerRange, unconfirmedBefore } from "@/core/planner";
+import { plannerRange, unconfirmedBefore, unconfirmedFrom } from "@/core/planner";
 import { datedShortfalls, datedUnknowns } from "@/core/shopping-list";
 import { getDb } from "@/db";
 import { listActiveProducts } from "@/db/products";
@@ -20,8 +20,8 @@ export default async function ShoppingListPage() {
   const [items, products, candidates, projection] = await Promise.all([
     listShoppingList(db),
     listActiveProducts(db),
-    listUncertainCandidates(db, unconfirmedBefore(utcToday)),
-    loadStockProjection(db, plannerRange(utcToday).to),
+    listUncertainCandidates(db, unconfirmedBefore(utcToday), unconfirmedFrom(utcToday)),
+    loadStockProjection(db, plannerRange(utcToday).to, unconfirmedFrom(utcToday)),
   ]);
   // Only what the add field shows: Archived Products never do.
   const addable = sortByName(products).map(({ id, name, defaultUnit, packSize, stock }) => ({

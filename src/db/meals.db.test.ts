@@ -643,7 +643,7 @@ describe("listPlannedMealsBefore", () => {
     await skipMeal(db, skipped.id, "2025-03-04");
     const onTheDay = await createMeal(db, { date: "2025-03-04", hour: "19:00", name: null, mealTypeId: dinnerId });
 
-    const listed = await listPlannedMealsBefore(db, "2025-03-04");
+    const listed = await listPlannedMealsBefore(db, "2025-03-04", "2000-01-01");
 
     expect(listed.find((meal) => meal.id === unconfirmed.id)).toMatchObject({
       status: "planned",

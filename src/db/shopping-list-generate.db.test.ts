@@ -62,7 +62,7 @@ describe("generateShoppingList", () => {
     // After the week.
     await aMeal("2026-11-16", eats(spinach.id, 500));
 
-    await generateShoppingList(db, WEEK.from, WEEK.to);
+    await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01");
 
     expect(await summary()).toEqual([{ name: "Spinach", quantity: 250, source: "shortfall", ticked: false }]);
   });
@@ -87,7 +87,7 @@ describe("generateShoppingList", () => {
     // Short here too, but part of what Rice needs this week is unknown.
     await aMeal("2026-11-13", eats(rice.id, 200));
 
-    await generateShoppingList(db, WEEK.from, WEEK.to);
+    await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01");
 
     expect(await summary()).toEqual([{ name: "Eggs", quantity: 100, source: "shortfall", ticked: false }]);
   });
@@ -104,9 +104,9 @@ describe("generateShoppingList", () => {
       { productId: salt.id, quantity: 50, source: "shortfall", ticked: true },
     ]);
 
-    await generateShoppingList(db, WEEK.from, WEEK.to);
+    await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01");
     const once = await summary();
-    await generateShoppingList(db, WEEK.from, WEEK.to);
+    await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01");
 
     expect(once).toEqual([
       { name: "Oats", quantity: 250, source: "manual", ticked: false },
@@ -126,7 +126,7 @@ describe("generateShoppingList", () => {
     await addProductByHand(db, rice.id);
     await addProductByHand(db, pasta.id);
 
-    await generateShoppingList(db, WEEK.from, WEEK.to);
+    await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01");
 
     expect(await summary()).toEqual([
       { name: "Pasta", quantity: 500, source: "manual", ticked: false },
@@ -141,8 +141,8 @@ describe("generateShoppingList", () => {
     await aMeal("2026-11-17", eats(spinach.id, 300), eats(oats.id, 200));
 
     // Both weeks, then this week only.
-    await generateShoppingList(db, WEEK.from, "2026-11-22");
-    await generateShoppingList(db, WEEK.from, WEEK.to);
+    await generateShoppingList(db, WEEK.from, "2026-11-22", "2000-01-01");
+    await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01");
 
     expect(await summary()).toEqual([{ name: "Spinach", quantity: 250, source: "shortfall", ticked: false }]);
   });
@@ -152,11 +152,11 @@ describe("generateShoppingList", () => {
     const pasta = await aProduct("Pasta");
     await db.update(products).set({ packSizeName: "bag", packSizeAmount: 500 }).where(eq(products.id, pasta.id));
     const lunch = await aMeal("2026-11-10", eats(rice.id, 300), eats(pasta.id, 200));
-    await generateShoppingList(db, WEEK.from, WEEK.to);
+    await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01");
     await addProductByHand(db, pasta.id);
 
     await skipMeal(db, lunch, "2026-11-11");
-    await generateShoppingList(db, WEEK.from, WEEK.to);
+    await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01");
 
     expect(await summary()).toEqual([{ name: "Pasta", quantity: 700, source: "manual", ticked: false }]);
   });
@@ -176,7 +176,7 @@ describe("generateShoppingList", () => {
     await db.insert(shoppingListItems).values({ productId: rice.id, quantity: 300, source: "shortfall" });
     await aMeal("2026-11-11", { content: "recipe", recipeId: recipe.id, portions: 2 });
 
-    await generateShoppingList(db, WEEK.from, WEEK.to);
+    await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01");
 
     expect(await summary()).toEqual([{ name: "Rice", quantity: 300, source: "shortfall", ticked: false }]);
   });
@@ -205,7 +205,7 @@ describe("listUncertainCandidates", () => {
     // On the date itself, so left out.
     await aMeal("2026-11-12", eats(eggs.id, 50));
 
-    expect(await listUncertainCandidates(db, "2026-11-12")).toEqual([
+    expect(await listUncertainCandidates(db, "2026-11-12", "2000-01-01")).toEqual([
       { status: "planned", date: "2026-11-10", untracked: false, productIds: [salmon.id, rice.id, eggs.id] },
     ]);
   });
@@ -219,7 +219,7 @@ describe("generateShoppingList past the most an item holds", () => {
     await aMeal("2026-11-10", eats(rice.id, 99_999_999), eats(beans.id, 200));
     await aMeal("2026-11-11", eats(rice.id, 99_999_999));
 
-    expect(await generateShoppingList(db, WEEK.from, WEEK.to)).toEqual({ ok: false, tooLarge: ["Rice"] });
+    expect(await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01")).toEqual({ ok: false, tooLarge: ["Rice"] });
 
     expect(await summary()).toEqual([]);
   });
@@ -228,7 +228,7 @@ describe("generateShoppingList past the most an item holds", () => {
     const rice = await aProduct("Rice");
     await aMeal("2026-11-10", eats(rice.id, 99_999_999.99));
 
-    expect(await generateShoppingList(db, WEEK.from, WEEK.to)).toEqual({ ok: true });
+    expect(await generateShoppingList(db, WEEK.from, WEEK.to, "2000-01-01")).toEqual({ ok: true });
 
     expect(await summary()).toEqual([{ name: "Rice", quantity: 99_999_999.99, source: "shortfall", ticked: false }]);
   });
