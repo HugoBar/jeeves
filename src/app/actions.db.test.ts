@@ -108,7 +108,6 @@ const CASES: Case[] = [
   ["addMealSlotAction", "a malformed Slot Category id", AN_ID, () => planner.addMealSlotAction(ID, STATE, form({ food: "x", amount: "1", slotCategoryId: BAD_ID }))],
   ["removeMealSlotAction", "a malformed slot id", AN_ID, () => planner.removeMealSlotAction(BAD_ID)],
   ["emptyMealSlotAction", "a malformed slot id", AN_ID, () => planner.emptyMealSlotAction(BAD_ID)],
-  ["createDueRepeatsAction", "a malformed date", A_DATE, () => planner.createDueRepeatsAction("2026-13-01")],
   ["confirmMealAction", "a malformed Meal id", AN_ID, () => planner.confirmMealAction(BAD_ID, false, TODAY)],
   ["confirmMealAction", "Untracked that isn't true or false", TRUE_OR_FALSE, () => planner.confirmMealAction(ID, crafted("false"), TODAY)],
   ["confirmMealAction", "a malformed date", A_DATE, () => planner.confirmMealAction(ID, false, "today")],

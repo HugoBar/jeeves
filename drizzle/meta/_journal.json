@@ -169,6 +169,13 @@
       "when": 1796396028634,
       "tag": "0023_meal_slots_series_slot",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796658503433,
+      "tag": "0024_drop_generated_through",
+      "breakpoints": true
     }
   ]
 }

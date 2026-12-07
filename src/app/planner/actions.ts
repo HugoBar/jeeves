@@ -52,7 +52,6 @@ import {
   type RefusedMeal,
 } from "@/db/confirmation";
 import { listActiveCategories } from "@/db/food-categories";
-import { createDueRepeats } from "@/db/meal-series";
 import { listMealTemplates, listPickableMealTypes, listPickableSlotCategories } from "@/db/meal-templates";
 import {
   addMealSlot,
@@ -170,7 +169,7 @@ function formText(formData: FormData, name: string): string {
 // `date` is the planner day the form was opened on. The form is New Meal from
 // scratch or from a Meal Template, which only fills it in. The Meal, the
 // slots on the form and, if "Repeat on" has days ticked, its Meal Series are
-// written together, or not at all; the series' repeats due now follow.
+// written together, or not at all.
 export async function createMealAction(
   date: string,
   _state: NewMealFormState,
@@ -200,7 +199,6 @@ export async function createMealAction(
     createMeal(db, parsed.fields, slots.slots, repeatOn.weekdays),
   );
   if (!written.ok) return { errors: [], slotErrors: written.errors, values };
-  if (repeatOn.weekdays.length > 0) await createDueRepeats(db, today);
   refresh();
   return {
     errors: [],
@@ -246,7 +244,7 @@ function slotChangesInput(formData: FormData): MealSlotChangesInput | null {
 }
 
 // Hour, name, Untracked, the slot changes kept on the form and "Repeat on"
-// are written together, or not at all; the series' repeats due now follow.
+// are written together, or not at all.
 // On a Meal in no Meal Series, days ticked start one. On a Meal of one,
 // they change its days from this Meal on, without asking, unless the Meal is
 // before the viewer's date or the series ended, when they stay as they are;
@@ -301,11 +299,10 @@ export async function editMealAction(
     const errors = [...(parsed.ok ? [] : parsed.errors), ...(repeatOn.ok ? [] : [repeatOn.error])];
     return { errors, slotErrors: slots && !slots.ok ? slots.errors : [], values };
   }
-  const saved = await updateMeal(db, id, parsed.changes, slots?.changes, {
-    repeatOn: keepsDays ? undefined : { weekdays: repeatOn.weekdays, today },
+  await updateMeal(db, id, parsed.changes, slots?.changes, {
+    repeatOn: keepsDays ? undefined : repeatOn.weekdays,
     scope,
   });
-  if (saved && repeatOn.weekdays.length > 0) await createDueRepeats(db, today);
   refresh();
   return { errors: [], slotErrors: [], values };
 }
@@ -454,14 +451,6 @@ export async function emptyMealSlotAction(slotId: string): Promise<void> {
   const slot = await getMealSlotContext(db, slotId);
   if (slot && canChangeMeal(slot.meal)) await fillMealSlot(db, slotId, { content: "empty" });
   refresh();
-}
-
-// Creates the Meal Series repeats due on `today`, the viewer's date (spec
-// "Meal Series"). Every screen that shows or uses Meals asks first. It
-// refreshes only when it created some, so asking again changes nothing.
-export async function createDueRepeatsAction(today: string): Promise<void> {
-  requireDate(today);
-  if ((await createDueRepeats(getDb(), today)) > 0) refresh();
 }
 
 // `today` is the viewer's date when they submitted. Null once Confirmed;

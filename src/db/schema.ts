@@ -234,11 +234,9 @@ export const mealTemplates = pgTable(
 // stored as a rule: the series keeps only what never changes, its Meal Type,
 // and its settings are dated versions (`meal_series_versions`). A Meal Type a
 // series uses cannot be deleted, so removing it Archives it, and the series
-// then has no new repeats. Until repeats are only calculated, each repeat is
-// also created ahead of time as an ordinary Meal (ADR 0004):
-// `generated_through` is the last day they were created through, first the
-// starting Meal's day; it only moves forward. It is deleted once no Meal
-// belongs to it and it has no calculated repeat left.
+// then has no calculated repeats. Its repeats are calculated from it, and one
+// is stored as a Meal only once someone acts on it (ADR 0006). It is deleted
+// once no Meal belongs to it and it has no calculated repeat left.
 export const mealSeries = pgTable(
   "meal_series",
   {
@@ -247,7 +245,6 @@ export const mealSeries = pgTable(
     mealTypeId: uuid("meal_type_id")
       .notNull()
       .references(() => mealTypes.id, { onDelete: "restrict" }),
-    generatedThrough: date("generated_through", { mode: "string" }).notNull(),
   },
   (table) => [index("meal_series_meal_type_id").on(table.mealTypeId)],
 );

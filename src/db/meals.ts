@@ -267,21 +267,20 @@ const changeable = (id: string) => and(eq(meals.id, id), eq(meals.status, "plann
 // Its Meal Type never changes. `slots`, Edit Meal's slot changes, must
 // already be checked by core's parseMealSlotChanges; they are written with
 // the rest, or not at all. `repeatOn`, checked by core's parseRepeatOn, is
-// the days ticked as saved on `today`, the viewer's date: on a Meal in no
-// Meal Series, any starts one from the Meal as saved; on a Meal of one, they
-// change its days from this Meal on (changeRepeatOn). Left out, they stay as
+// the days ticked as saved: on a Meal in no Meal Series, any start one from
+// the Meal as saved; on a Meal of one, they change its days from this Meal on (changeRepeatOn). Left out, they stay as
 // they are. For a Meal of a Meal Series, `scope` says whether its hour, name,
 // Untracked and slots change on only it, or the series takes them from it as
 // saved and it and every later Planned Meal of the series are rewritten to
-// match (rewriteMealSeries), before its days change, so repeats added then
-// copy them. False, changing nothing, if the Meal is gone, Confirmed or
+// match (rewriteMealSeries), before its days change, so the new version
+// copies them. False, changing nothing, if the Meal is gone, Confirmed or
 // Skipped.
 export async function updateMeal(
   db: Db,
   id: string,
   changes: MealChanges,
   slots?: MealSlotChanges,
-  { repeatOn, scope = "this" }: { repeatOn?: { weekdays: readonly Weekday[]; today: string }; scope?: SeriesScope } = {},
+  { repeatOn, scope = "this" }: { repeatOn?: readonly Weekday[]; scope?: SeriesScope } = {},
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     const meal = await holdSeriesMeal(tx, id);
@@ -294,9 +293,9 @@ export async function updateMeal(
       await tx.update(meals).set(changes).where(eq(meals.id, id));
     }
     if (repeatOn && meal.seriesId !== null) {
-      await changeRepeatOn(tx, { id, seriesId: meal.seriesId, date: meal.date }, repeatOn.weekdays, repeatOn.today);
-    } else if (repeatOn && repeatOn.weekdays.length > 0) {
-      await startMealSeries(tx, id, repeatOn.weekdays);
+      await changeRepeatOn(tx, { id, seriesId: meal.seriesId, date: meal.date }, repeatOn);
+    } else if (repeatOn && repeatOn.length > 0) {
+      await startMealSeries(tx, id, repeatOn);
     }
     return true;
   });

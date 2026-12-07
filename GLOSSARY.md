@@ -130,7 +130,7 @@ One Meal Type eaten on a specific date, such as Tuesday's Lunch, with its own ho
 _Avoid_: Meal slot (for the whole meal), plan entry
 
 **Meal Series**:
-Meals that repeat on chosen weekdays, sharing a Meal Type, an hour, a name, whether they are Untracked and the Slot Categories of their Meal Slots, but not what fills them. Each repeat is an ordinary Meal. Only a Meal dated today or later can start one. Editing or deleting one asks whether it applies to only that Meal or to it and all following; changing its days never asks and applies from that Meal on, and unticking every day ends it there. Earlier Meals never change.
+Meals that repeat on chosen weekdays, sharing a Meal Type, an hour, a name, whether they are Untracked and the Slot Categories of their Meal Slots, but not what fills them. The series is a rule its repeats are calculated from; a repeat shows and counts like any Meal, and is stored as one only once someone acts on it. Only a Meal dated today or later can start one. Editing or deleting one asks whether it applies to only that Meal or to it and all following; changing its days never asks and applies from that Meal on, and unticking every day ends it there. Earlier Meals never change.
 _Avoid_: Recurrence, routine, repeating template
 
 **Meal Slot**:

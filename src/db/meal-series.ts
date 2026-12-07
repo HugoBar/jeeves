@@ -1,8 +1,7 @@
 import "server-only";
-import { and, asc, eq, gt, gte, inArray, isNull, lt, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, lte, notInArray, or, sql } from "drizzle-orm";
 import type { MealChanges } from "@/core/meals";
 import {
-  dueRepeatDates,
   hasRepeatsLeft,
   parseRepeatId,
   parseRepeatSlotId,
@@ -10,7 +9,6 @@ import {
   repeatId,
   repeatOnChange,
   repeatSlotId,
-  repeatsThrough,
   versionInForce,
   weekdayOf,
   type RepeatRef,
@@ -295,7 +293,7 @@ export async function startMealSeries(db: Db, mealId: string, weekdays: readonly
   if (!meal || meal.seriesId !== null) return;
   const [series] = await db
     .insert(mealSeries)
-    .values({ mealTypeId: meal.mealTypeId, generatedThrough: meal.date })
+    .values({ mealTypeId: meal.mealTypeId })
     .returning({ id: mealSeries.id });
   const seriesId = series!.id;
   const slots = await db
@@ -319,66 +317,11 @@ async function newSeriesSlot(db: Db, seriesId: string): Promise<string> {
   return slot!.id;
 }
 
-// Creates the repeats due on `today`, the viewer's date (core's
-// dueRepeatDates, on the days of the series' last version), as ordinary
-// Planned Meals with every slot empty, even on a day that already has a Meal
-// of the same Meal Type. A series whose Meal Type is Archived creates none.
-// Each series is held while its repeats are written, so two pages opened at
-// once never create one twice. An ended series creates none. How many
-// repeats were created.
-export async function createDueRepeats(db: Db, today: string): Promise<number> {
-  const due = await db
-    .select({ id: mealSeries.id })
-    .from(mealSeries)
-    .innerJoin(mealTypes, eq(mealSeries.mealTypeId, mealTypes.id))
-    .where(
-      and(
-        isNull(mealTypes.archivedAt),
-        lt(mealSeries.generatedThrough, repeatsThrough(today)),
-        // Not ended: its last version ticks some days.
-        sql`(select cardinality(v.weekdays) from ${mealSeriesVersions} v where v.series_id = ${mealSeries.id} order by v.starts_on desc limit 1) > 0`,
-      ),
-    );
-  let created = 0;
-  for (const { id } of due) created += await createSeriesRepeats(db, id, today);
-  return created;
-}
-
-async function createSeriesRepeats(db: Db, seriesId: string, today: string): Promise<number> {
-  return db.transaction(async (tx) => {
-    const [series] = await tx.select().from(mealSeries).where(eq(mealSeries.id, seriesId)).for("update");
-    if (!series) return 0;
-    const versions = await seriesVersions(tx, seriesId);
-    const last = versions.at(-1);
-    if (!last || hasEnded(versions)) return 0;
-    const { dates, through } = dueRepeatDates({ weekdays: last.weekdays, generatedThrough: series.generatedThrough }, today);
-    if (through === series.generatedThrough) return 0;
-    const created = await insertRepeats(tx, series, dates);
-    await tx.update(mealSeries).set({ generatedThrough: through }).where(eq(mealSeries.id, seriesId));
-    return created;
-  });
-}
-
-// Writes the series' repeats on `dates` as ordinary Planned Meals copying
-// the version in force that day: its name, hour, Untracked and slots' Slot
-// Categories, in order, every slot empty and linked to the series slot it
-// was copied from. A day the series already has a Meal on keeps it. How many
-// repeats were written.
-async function insertRepeats(
-  db: Db,
-  series: Pick<typeof mealSeries.$inferSelect, "id" | "mealTypeId">,
-  dates: readonly string[],
-): Promise<number> {
-  if (dates.length === 0) return 0;
-  let written = 0;
-  const versions = await seriesVersions(db, series.id);
-  for (const date of dates) if ((await insertRepeat(db, series, versions, date)) !== null) written += 1;
-  return written;
-}
-
-// Writes the series' repeat on `date` as insertRepeats does, given the
-// series' `versions`; its id, or null if the series already has a Meal that
-// day.
+// Writes the series' repeat on `date` as a Planned Meal copying the version
+// in force that day, given the series' `versions`: its name, hour, Untracked
+// and slots' Slot Categories, in order, every slot empty and linked to the
+// series slot it was copied from. Its id, or null if the series already has
+// a Meal that day.
 async function insertRepeat(
   db: Db,
   series: Pick<typeof mealSeries.$inferSelect, "id" | "mealTypeId">,
@@ -414,35 +357,25 @@ async function insertRepeat(
 }
 
 // Changes a Meal Series' days from one of its Meals, dated `date`, as
-// "Repeat on" was saved on `today`, the viewer's date (core's
-// repeatOnChange, against the days of the series' last version, which its
-// Meals show): unless they are the same, the series
-// takes the days from `date` on, in a version from that day and every later
-// one; later Planned repeats on newly unticked days are deleted, and repeats
-// are added on newly ticked days, unless its Meal Type is Archived, as no new
-// repeats come then. Every other repeat stays as it is, even one changed on
-// its own. Unticking every day deletes every later Planned repeat and ends
-// the series from `date`; the Meal itself leaves it, so it no longer
-// repeats, and the series goes once nothing is left of it
-// (removeEmptyMealSeries). An ended series changes nothing. Earlier,
-// Confirmed and Skipped Meals never change. Run inside a transaction holding
-// the series (lockMealSeries).
+// "Repeat on" was saved (core's repeatOnChange, against the days of the
+// series' last version, which its Meals show): unless they are the same, the
+// series takes the days from `date` on, in a version from that day and every
+// later one, so its calculated repeats follow them; later Planned Meals of
+// the series on newly unticked days are deleted. Every other stored Meal
+// stays as it is, even one changed on its own. Unticking every day deletes
+// every later Planned Meal of the series and ends it from `date`; the Meal
+// itself leaves it, so it no longer repeats, and the series goes once nothing
+// is left of it (removeEmptyMealSeries). An ended series changes nothing.
+// Earlier, Confirmed and Skipped Meals never change. Run inside a
+// transaction holding the series (lockMealSeries).
 export async function changeRepeatOn(
   db: Db,
   { id: mealId, seriesId, date }: { id: string; seriesId: string; date: string },
   weekdays: readonly Weekday[],
-  today: string,
 ): Promise<void> {
-  const [series] = await db.select().from(mealSeries).where(eq(mealSeries.id, seriesId));
-  if (!series) return;
   const versions = await seriesVersions(db, seriesId);
-  if (hasEnded(versions)) return;
-  const change = repeatOnChange(
-    { weekdays: versions.at(-1)!.weekdays, generatedThrough: series.generatedThrough },
-    weekdays,
-    date,
-    today,
-  );
+  if (versions.length === 0 || hasEnded(versions)) return;
+  const change = repeatOnChange(versions.at(-1)!.weekdays, weekdays);
   const later = and(eq(meals.seriesId, seriesId), eq(meals.status, "planned"), gt(meals.date, date));
   if (change.kind === "end") {
     await db.delete(meals).where(later);
@@ -459,11 +392,6 @@ export async function changeRepeatOn(
     const gone = repeats.filter((repeat) => change.removed.includes(weekdayOf(repeat.date))).map((repeat) => repeat.id);
     if (gone.length > 0) await db.delete(meals).where(inArray(meals.id, gone));
   }
-  const [mealType] = await db
-    .select({ archivedAt: mealTypes.archivedAt })
-    .from(mealTypes)
-    .where(eq(mealTypes.id, series.mealTypeId));
-  if (mealType && !mealType.archivedAt) await insertRepeats(db, series, change.addedDates);
 }
 
 // The series repeats on `weekdays` from `date` on: a version from that day,
@@ -483,10 +411,10 @@ async function recordWeekdays(db: Db, seriesId: string, date: string, weekdays: 
 
 // Ends a Meal Series from one of its Meals or calculated repeats, dated
 // `date`: it and every later Planned Meal of the series are deleted, and
-// the series has a version from its day with no days ticked, so it creates
-// no new repeats. Earlier, Confirmed and Skipped Meals keep it, and its
-// "Repeats" label. Run inside a transaction
-// holding the series (lockMealSeries).
+// the series has a version from its day with no days ticked, so it has no
+// calculated repeats from then on. Earlier, Confirmed and Skipped Meals
+// keep it, and its "Repeats" label. Run inside a transaction holding the
+// series (lockMealSeries).
 export async function endMealSeries(db: Db, { seriesId, date }: RepeatRef): Promise<void> {
   await db
     .delete(meals)
@@ -503,9 +431,9 @@ export async function markRepeatDeleted(db: Db, seriesId: string, date: string):
 // Changes a Meal Series from one of its Meals, as saved with `changes`: the
 // series takes its hour, name, Untracked and slots from the Meal's day on, in
 // a version from that day (keeping the days of the one in force then) and
-// every later version, so its new repeats copy them, and it and every later
-// Planned Meal of the series are rewritten to match, even ones changed on
-// their own (ADR 0004). Earlier, Confirmed and Skipped Meals never change.
+// every later version, so its calculated repeats copy them, and it and every
+// later stored Planned Meal of the series are rewritten to match, even ones
+// changed on their own. Earlier, Confirmed and Skipped Meals never change.
 // Run inside a transaction holding the series (lockMealSeries), after the
 // Meal's own slots are written.
 export async function rewriteMealSeries(
@@ -595,8 +523,8 @@ async function matchSlotsToSeries(db: Db, mealId: string, layout: readonly Versi
   }
 }
 
-// Held while its Meals are deleted or rewritten, so repeats can't be
-// created meanwhile.
+// Held while its Meals are deleted or rewritten, or a repeat's row is
+// written, so its versions and rows can't change meanwhile.
 export async function lockMealSeries(db: Db, seriesId: string): Promise<void> {
   await db.select({ id: mealSeries.id }).from(mealSeries).where(eq(mealSeries.id, seriesId)).for("update");
 }
@@ -634,7 +562,7 @@ export async function isCalculatedRepeat(db: Db, { seriesId, date }: RepeatRef):
 // The id of the stored Meal `id` names: a stored Meal's own, or, for a
 // calculated repeat's made-up id (core's repeatId), the row of the series on
 // that day, written first if it has none yet, copying the version in force
-// that day with every slot empty (insertRepeats). The series is held from
+// that day with every slot empty (insertRepeat). The series is held from
 // then on, and the unique (series, day) index makes two actions at once on
 // one repeat write one row. Null if the day has neither a row nor a
 // calculated repeat. Run inside the transaction that then acts on it.

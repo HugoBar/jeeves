@@ -3,7 +3,6 @@ import { plannerRange, unconfirmedFrom } from "@/core/planner";
 import { getDb } from "@/db";
 import { listMeals } from "@/db/meals";
 import { listMealTypePriorities } from "@/db/meal-types";
-import { DueRepeats } from "../_components/due-repeats/due-repeats";
 import { loadSuggestionContext } from "@/db/suggestions";
 import { Planner } from "./planner";
 import { loadPickers, toPlannerMeals } from "./planner-data";
@@ -30,7 +29,6 @@ export default async function PlannerPage() {
 
   return (
     <section className={`page-wide ${styles.planner}`}>
-      <DueRepeats />
       <Planner meals={plannerMeals} suggestions={suggestions} priorities={priorities} {...pickers} />
     </section>
   );
