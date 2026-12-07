@@ -1,4 +1,4 @@
-import { addDays, isDate, plannerWeeks } from "@/core/planner";
+import { addDays, DAY_MS, fromTime, isDate, plannerWeeks, toTime } from "@/core/planner";
 import { isUuid } from "@/core/uuid";
 
 // A Meal Series: Meals repeating on chosen weekdays (spec "Meal Series",
@@ -127,10 +127,21 @@ export function repeatDates(rule: SeriesRule, from: string, to: string): string[
   if (rule.archived || start === undefined) return [];
   const taken = new Set([...rule.deleted, ...rule.stored]);
   const dayAfter = addDays(start, 1);
+  const first = from > dayAfter ? from : dayAfter;
+  // Walked as UTC times, the weekday and the version in force carried from
+  // one day to the next, so a series running for years costs little: only a
+  // ticked day is written out as a date.
+  const starts = versions.map((version) => toTime(version.startsOn));
   const dates: string[] = [];
-  for (let date = from > dayAfter ? from : dayAfter; date <= to; date = addDays(date, 1)) {
-    if (taken.has(date)) continue;
-    if (versionInForce(versions, date)!.weekdays.includes(weekdayOf(date))) dates.push(date);
+  let next = 0;
+  let inForce = versions[0]!;
+  let weekday = weekdayOf(first);
+  const last = toTime(to);
+  for (let time = toTime(first); time <= last; time += DAY_MS, weekday = weekday === 7 ? 1 : ((weekday + 1) as Weekday)) {
+    while (next < versions.length && starts[next]! <= time) inForce = versions[next++]!;
+    if (!inForce.weekdays.includes(weekday)) continue;
+    const date = fromTime(time);
+    if (!taken.has(date)) dates.push(date);
   }
   return dates;
 }
@@ -177,6 +188,12 @@ export function parseRepeatId(id: string): RepeatRef | null {
   const match = REPEAT_ID.exec(id);
   if (!match || !isUuid(match[1]!) || !isDate(match[2]!)) return null;
   return { seriesId: match[1]!, date: match[2]! };
+}
+
+// Whether `id` is a calculated repeat's made-up id rather than a stored
+// Meal's.
+export function isRepeatId(id: string): boolean {
+  return parseRepeatId(id) !== null;
 }
 
 // A slot of a calculated repeat's made-up id: its repeat's and its position.

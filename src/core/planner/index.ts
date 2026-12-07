@@ -1,13 +1,15 @@
 // Dates here are plain "YYYY-MM-DD" days with no time zone, as Meals store
 // them (data-model Q9). Arithmetic runs on UTC midnights, which have no
 // daylight saving gaps.
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 
-function toTime(date: string): number {
+// A day as its UTC midnight, in milliseconds.
+export function toTime(date: string): number {
   return Date.parse(`${date}T00:00:00Z`);
 }
 
-function fromTime(time: number): string {
+// The day of a UTC time.
+export function fromTime(time: number): string {
   return new Date(time).toISOString().slice(0, 10);
 }
 
