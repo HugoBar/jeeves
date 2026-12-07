@@ -232,6 +232,12 @@ describe("a Meal action sent a calculated repeat's made-up id", () => {
     await planner.removeMealAction(REPEAT, "following");
     const slot = repeatSlotId(REPEAT, 0);
     await planner.editMealAction(REPEAT, STATE, form({ hour: "12:00", today: TODAY, slotOrder: slot, removedSlotId: slot }));
+    expect(await planner.setMealSlotCategoryAction(slot, STATE, form({ slotCategoryId: ID }))).toEqual({ error: null });
+    expect(await planner.fillMealSlotAction(slot, STATE, form({ food: "", amount: "" }))).toEqual({ error: null });
+    expect(await planner.fillEmptySlotsAction([slot], TODAY)).toEqual({ filled: [], noQuantity: 0 });
+    expect(await planner.addMealSlotAction(REPEAT, STATE, form({ food: "", amount: "", slotCategoryId: "" }))).toEqual({ error: null });
+    await planner.removeMealSlotAction(slot);
+    await planner.emptyMealSlotAction(slot);
     expect(await everyRow()).toBe(before);
   });
 });
