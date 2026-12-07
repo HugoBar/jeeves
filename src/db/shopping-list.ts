@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { AMOUNT_COLUMN, roundForColumn } from "@/core/amounts";
 import { productsInSlotOrder } from "@/core/confirmation";
 import { sortByName } from "@/core/names";
@@ -17,9 +17,10 @@ import {
 import { restock } from "@/core/stock";
 import type { DefaultUnit } from "@/core/units";
 import type { Db } from "./index";
+import { listPlannedMealsBefore } from "./meals";
 import { toPackSize } from "./products";
 import { loadMealSlots, loadStockProjection } from "./projected-stock";
-import { meals, products, shoppingListItems } from "./schema";
+import { products, shoppingListItems } from "./schema";
 import { applyMovement, StockLimitError } from "./stock-movements";
 
 export interface ShoppingListItem {
@@ -76,15 +77,17 @@ export async function listShoppingList(db: Db): Promise<ShoppingListItem[]> {
 // removing them, raises items added by hand, and never touches a ticked one.
 // The list is locked meanwhile, so two at once can't both add the same
 // Product. Refused, writing nothing, when an item would go past what it
-// holds, naming those Products.
+// holds, naming those Products. `oldest` is the first day a Meal is still
+// asked about (loadStockProjection).
 export async function generateShoppingList(
   db: Db,
   from: string,
   to: string,
+  oldest: string,
 ): Promise<{ ok: true } | { ok: false; tooLarge: string[] }> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`lock table ${shoppingListItems} in exclusive mode`);
-    const { meals, products } = await loadStockProjection(tx, to);
+    const { meals, products } = await loadStockProjection(tx, to, oldest);
     const items = await tx
       .select(listedItem)
       .from(shoppingListItems);
@@ -284,11 +287,15 @@ async function restockTickedItemsOrThrow(
 
 // Every Meal that could be Unconfirmed for any viewer, Planned and before
 // `before`, with the Products its slots use, for core's stockUncertainty.
-export async function listUncertainCandidates(db: Db, before: string): Promise<UncertainCandidate[]> {
-  const rows = await db
-    .select({ id: meals.id, status: meals.status, date: meals.date, untracked: meals.untracked })
-    .from(meals)
-    .where(and(eq(meals.status, "planned"), lt(meals.date, before)));
-  const { slotsByMeal } = await loadMealSlots(db, rows.map((meal) => meal.id));
-  return rows.map(({ id, ...meal }) => ({ ...meal, productIds: productsInSlotOrder(slotsByMeal.get(id)!) }));
+// Calculated repeats from `oldest` count too, using none
+// (listPlannedMealsBefore).
+export async function listUncertainCandidates(db: Db, before: string, oldest: string): Promise<UncertainCandidate[]> {
+  const planned = await listPlannedMealsBefore(db, before, oldest);
+  const { slotsByMeal } = await loadMealSlots(db, planned.map((meal) => meal.id));
+  return planned.map(({ id, status, date, untracked }) => ({
+    status,
+    date,
+    untracked,
+    productIds: productsInSlotOrder(slotsByMeal.get(id)!),
+  }));
 }

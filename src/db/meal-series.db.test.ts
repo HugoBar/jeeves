@@ -2,11 +2,11 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { CategorySeedKey } from "@/core/food-categories";
 import type { MealTypeSeedKey } from "@/core/meal-types";
-import { repeatId, repeatSlotId } from "@/core/meal-series";
+import { isRepeatId, repeatId, repeatSlotId } from "@/core/meal-series";
 import { createCategory, listActiveCategories, removeCategory } from "./food-categories";
 import { createDueRepeats, getMealSeriesRule } from "./meal-series";
 import { createMealType, listActiveMealTypes, removeMealType } from "./meal-types";
-import { confirmMeal, skipMeal } from "./confirmation";
+import { confirmMeal, listConfirmTakes, skipMeal } from "./confirmation";
 import {
   addMealSlot,
   createMeal,
@@ -15,14 +15,17 @@ import {
   getMeal,
   getMealSlotContext,
   listMeals,
+  listPlannedMealsBefore,
   removeMealSlot,
   setMealSlotCategory,
   updateMeal,
   type Meal,
 } from "./meals";
 import { createProduct } from "./products";
+import { loadStockProjection } from "./projected-stock";
+import { listUncertainCandidates } from "./shopping-list";
 import { meals } from "./schema";
-import { fillEmptyMealSlots } from "./suggestions";
+import { fillEmptyMealSlots, loadSuggestionContext } from "./suggestions";
 import { createTestDb, type TestDb } from "./test-database";
 
 let db: TestDb;
@@ -53,10 +56,11 @@ async function seriesOf(mealId: string): Promise<string> {
   return meal.seriesId;
 }
 
-// The Meals named `name` from TODAY's Monday to `to`, by date.
+// The stored Meals named `name` from TODAY's Monday to `to`, by date:
+// calculated repeats left out.
 async function mealsNamed(name: string, to = "2026-11-22"): Promise<Meal[]> {
   return (await listMeals(db, "2026-11-09", to))
-    .filter((meal) => meal.name === name)
+    .filter((meal) => meal.name === name && !isRepeatId(meal.id))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 
@@ -604,7 +608,7 @@ describe("the rule a Meal Series is stored as", () => {
       [5, 1],
     );
 
-    expect(await getMealSeriesRule(db, await seriesOf(meal.id))).toEqual({
+    expect(await getMealSeriesRule(db, await seriesOf(meal.id))).toMatchObject({
       mealTypeId: dinnerId,
       versions: [
         { startsOn: TODAY, weekdays: [1, 5], hour: "19:30", name: "Rule Start", untracked: true, slotCategoryIds: [mainDish, grains] },
@@ -1157,5 +1161,133 @@ describe("a slot action on a calculated repeat", () => {
       { slotId: wednesday!.slots[1]!.id, fill: riceFill },
       { slotId: monday!.slots[1]!.id, fill: riceFill },
     ]);
+  });
+});
+
+describe("calculated repeats as every screen reads them", () => {
+  // Started on Thursday the 12th, repeating Mon, Wed, Fri, with a main dish
+  // slot: no repeat is stored, so every one is calculated.
+  async function startSeries(name: string, untracked = false) {
+    const mainDish = await seededCategoryId("main_dish");
+    const meal = await createMeal(
+      db,
+      { date: TODAY, hour: "19:30", name, mealTypeId: await seededMealTypeId("dinner"), untracked },
+      [{ slotCategoryId: mainDish, fill: { content: "empty" } }],
+      [1, 3, 5],
+    );
+    const seriesId = await seriesOf(meal.id);
+    return { meal, mainDish, seriesId, repeat: (date: string) => repeatId(seriesId, date) };
+  }
+
+  it("listMeals gives the stored Meals and every calculated repeat, never both on one day", async () => {
+    const { meal, mainDish, repeat } = await startSeries("Listed Repeat");
+    await confirmMeal(db, repeat("2026-11-16"), { untracked: false, today: "2026-11-16" });
+    await deleteMeal(db, repeat("2026-11-18"), "this");
+
+    const listed = (await listMeals(db, "2026-11-09", "2026-11-25")).filter((one) => one.name === "Listed Repeat");
+
+    expect(listed.map((one) => [one.date, one.status]).sort()).toEqual([
+      [TODAY, "planned"],
+      ["2026-11-13", "planned"],
+      ["2026-11-16", "confirmed"],
+      ["2026-11-20", "planned"],
+      ["2026-11-23", "planned"],
+      ["2026-11-25", "planned"],
+    ]);
+    expect(listed.find((one) => one.date === TODAY)!.id).toBe(meal.id);
+    expect(listed.find((one) => one.date === "2026-11-20")).toMatchObject({
+      id: repeat("2026-11-20"),
+      hour: "19:30",
+      untracked: false,
+      repeats: [1, 3, 5],
+      series: { startedOn: TODAY, ended: false },
+      mealType: { seedKey: "dinner" },
+      slots: [{ id: repeatSlotId(repeat("2026-11-20"), 0), slotCategoryId: mainDish, content: "empty" }],
+    });
+  });
+
+  it("listPlannedMealsBefore gives the calculated repeats from the oldest day still asked about to before the day", async () => {
+    const { meal, repeat } = await startSeries("Unconfirmed Repeat");
+
+    const listed = (await listPlannedMealsBefore(db, "2026-11-20", "2026-11-16")).filter(
+      (one) => one.name === "Unconfirmed Repeat",
+    );
+
+    // The 13th is before the oldest day; the stored starting Meal stays.
+    expect(listed.map((one) => [one.id, one.status]).sort()).toEqual(
+      [
+        [meal.id, "planned"],
+        [repeat("2026-11-16"), "planned"],
+        [repeat("2026-11-18"), "planned"],
+      ].sort(),
+    );
+  });
+
+  it("Projected Stock takes in every tracked calculated repeat from the oldest day still asked about to the day, every slot empty", async () => {
+    const { repeat } = await startSeries("Projected Repeat");
+    const { repeat: untracked } = await startSeries("Projected Untracked Repeat", true);
+
+    const { meals: projected } = await loadStockProjection(db, "2026-11-16", "2026-11-13");
+
+    const ids = projected.map((one) => one.id);
+    expect(ids).toEqual(expect.arrayContaining([repeat("2026-11-13"), repeat("2026-11-16")]));
+    expect(ids).not.toContain(repeat("2026-11-18"));
+    const fromMonday = (await loadStockProjection(db, "2026-11-16", "2026-11-16")).meals.map((one) => one.id);
+    expect(fromMonday).toContain(repeat("2026-11-16"));
+    expect(fromMonday).not.toContain(repeat("2026-11-13"));
+    expect(ids).not.toContain(untracked("2026-11-16"));
+    expect(projected.find((one) => one.id === repeat("2026-11-16"))).toMatchObject({
+      date: "2026-11-16",
+      hour: "19:30",
+      status: "planned",
+      priority: expect.any(Number),
+      slots: [{ id: repeatSlotId(repeat("2026-11-16"), 0), content: "empty" }],
+    });
+  });
+
+  it("Suggestions take in the calculated repeats of their days only, every slot empty", async () => {
+    const { repeat, mainDish } = await startSeries("Suggested Repeat");
+
+    const { meals: near } = await loadSuggestionContext(db, "2026-11-16", "2026-11-18");
+
+    const ids = near.map((one) => one.id);
+    // No food, so neither variety nor Stock looks at an earlier one.
+    expect(ids).toEqual(expect.arrayContaining([repeat("2026-11-16"), repeat("2026-11-18")]));
+    expect(ids).not.toContain(repeat("2026-11-13"));
+    expect(ids).not.toContain(repeat("2026-11-20"));
+    expect(near.find((one) => one.id === repeat("2026-11-18"))).toMatchObject({
+      status: "planned",
+      slots: [{ id: repeatSlotId(repeat("2026-11-18"), 0), slotCategoryId: mainDish, content: "empty", food: null }],
+    });
+  });
+
+  it("the stock uncertain banner counts the calculated repeats from the oldest day still asked about, using no Products", async () => {
+    const days = ["2026-11-13", "2026-11-16", "2026-11-18", "2026-11-20"];
+    const perDay = async () => {
+      const candidates = await listUncertainCandidates(db, "2026-11-19", "2026-11-16");
+      return days.map((day) => candidates.filter((one) => one.date === day).length);
+    };
+    const before = await perDay();
+
+    await startSeries("Uncertain Repeat");
+
+    const after = await perDay();
+    // One more on each ticked day from the 16th to before the 19th.
+    expect(after.map((count, index) => count - before[index]!)).toEqual([0, 1, 1, 0]);
+    expect(await listUncertainCandidates(db, "2026-11-19", "2026-11-16")).toContainEqual({
+      status: "planned",
+      date: "2026-11-18",
+      untracked: false,
+      productIds: [],
+    });
+  });
+
+  it("what Confirm would take from Stock is nothing for a calculated repeat", async () => {
+    const { repeat } = await startSeries("Takes Repeat");
+
+    expect((await listConfirmTakes(db, [repeat("2026-11-16")])).get(repeat("2026-11-16"))).toEqual({
+      ok: true,
+      products: [],
+    });
   });
 });

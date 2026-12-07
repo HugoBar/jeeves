@@ -1,4 +1,4 @@
-import { parseRepeatId, parseRepeatSlotId } from "@/core/meal-series";
+import { isRepeatId, parseRepeatSlotId } from "@/core/meal-series";
 import { isDate } from "@/core/planner";
 import { isUuid } from "@/core/uuid";
 
@@ -20,7 +20,7 @@ export function requireUuid(value: unknown): string {
 // A Meal's id, or a calculated repeat's made-up id (core's repeatId), which
 // cards pass around like one.
 export function requireMealId(value: unknown): string {
-  if (typeof value === "string" && parseRepeatId(value) !== null) return value;
+  if (typeof value === "string" && isRepeatId(value)) return value;
   return requireUuid(value);
 }
 

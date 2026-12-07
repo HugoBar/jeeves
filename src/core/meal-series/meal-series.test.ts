@@ -161,6 +161,8 @@ describe("repeatDates", () => {
       "2026-11-19",
       "2026-11-24",
     ]);
+    // A range starting after the change takes the later version from its first day.
+    expect(repeatDates({ ...series, versions }, "2026-11-20", "2026-11-26")).toEqual(["2026-11-24", "2026-11-26"]);
   });
 
   it("has none from the day an ending version starts", () => {

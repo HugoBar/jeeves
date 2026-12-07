@@ -58,7 +58,7 @@ describe("loadStockProjection", () => {
     await removeRecipe(db, recipe.id);
     await removeProduct(db, rice.id);
 
-    const { meals, products } = await loadStockProjection(db, "2026-11-30");
+    const { meals, products } = await loadStockProjection(db, "2026-11-30", "2000-01-01");
 
     const [unconfirmedSlot] = (await getMeal(db, unconfirmed.id))!.slots;
     const [plannedSlot] = (await getMeal(db, planned.id))!.slots;
@@ -119,7 +119,7 @@ describe("loadStockProjection", () => {
     const [first, second] = (await getMeal(db, meal.id))!.slots;
     await fillMealSlot(db, first!.id, { content: "leftovers" });
 
-    const { meals } = await loadStockProjection(db, "2026-11-30");
+    const { meals } = await loadStockProjection(db, "2026-11-30", "2000-01-01");
 
     expect(meals.find((m) => m.id === meal.id)!.slots).toEqual([
       { id: first!.id, content: "leftovers" },

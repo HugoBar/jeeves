@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { plannerRange } from "@/core/planner";
+import { plannerRange, unconfirmedFrom } from "@/core/planner";
 import { getDb } from "@/db";
 import { listMeals } from "@/db/meals";
 import { listMealTypePriorities } from "@/db/meal-types";
@@ -15,7 +15,8 @@ export default async function PlannerPage() {
   const db = getDb();
   // Which two weeks show depends on the viewer's date, known only in the
   // browser, so this loads every Meal any viewer's two weeks could hold.
-  const { from, to } = plannerRange(new Date().toISOString().slice(0, 10));
+  const utcToday = new Date().toISOString().slice(0, 10);
+  const { from, to } = plannerRange(utcToday);
   const [meals, pickers, suggestions, priorities] = await Promise.all([
     listMeals(db, from, to),
     loadPickers(db),
@@ -25,7 +26,7 @@ export default async function PlannerPage() {
     listMealTypePriorities(db),
   ]);
   // Every Meal before the last day shown takes Stock from the ones shown.
-  const plannerMeals = await toPlannerMeals(db, meals, to);
+  const plannerMeals = await toPlannerMeals(db, meals, to, unconfirmedFrom(utcToday));
 
   return (
     <section className={`page-wide ${styles.planner}`}>

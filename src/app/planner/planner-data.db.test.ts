@@ -54,7 +54,7 @@ async function lunchOf(productId: string, quantity: number, { date = TODAY, untr
 
 // The Meals of the planner's two weeks, from TODAY's Monday, as the cards show them.
 async function plannerMeals() {
-  return toPlannerMeals(db, await listMeals(db, "2026-11-09", LAST_DAY), LAST_DAY);
+  return toPlannerMeals(db, await listMeals(db, "2026-11-09", LAST_DAY), LAST_DAY, "2000-01-01");
 }
 
 describe("loadPickers", () => {

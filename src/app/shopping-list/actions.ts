@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { oldestUnconfirmed } from "@/core/planner";
 import {
   MalformedRequest,
   requireBoolean,
@@ -37,7 +38,7 @@ export async function generateShoppingListAction(today: string, range: DateRange
   if (!isGenerateRange(today, range)) throw new MalformedRequest("dates Generate can use");
   const db = getDb();
   await createDueRepeats(db, today);
-  const result = await generateShoppingList(db, range.from, range.to);
+  const result = await generateShoppingList(db, range.from, range.to, oldestUnconfirmed(today));
   refresh();
   return result.ok ? null : result.tooLarge;
 }

@@ -2,7 +2,9 @@ import "server-only";
 import { and, asc, eq, inArray, lte } from "drizzle-orm";
 import type { MealSlotContent } from "@/core/meals";
 import type { ProjectedMeal, ProjectedProduct, ProjectedRecipe, ProjectedSlot } from "@/core/projected-stock";
+import { isRepeatId } from "@/core/meal-series";
 import type { Db } from "./index";
+import { listCalculatedRepeats, type CalculatedRepeat } from "./meal-series";
 import { ingredients, mealSlots, meals, mealTypes, products, recipes } from "./schema";
 
 // A Product as projecting needs it, with the name its slots' warnings show.
@@ -12,14 +14,45 @@ export interface ProjectedProductWithName extends ProjectedProduct {
 
 // What core's projectStock needs to project up to `to`: every Meal not yet
 // eaten as far as Stock knows (Planned or Unconfirmed, both stored as
-// "planned"), tracked, on or before `to`. Earlier days count however far
-// back, as an Unconfirmed Meal still takes Stock from the ones after it.
-// Products come with their names, which the warnings show.
+// "planned"), tracked, on or before `to`, and the calculated repeats from
+// `oldest` (core's unconfirmedFrom) on, each with its slots empty
+// (listCalculatedRepeats). Earlier stored Meals count however far back, as an
+// Unconfirmed Meal still takes Stock from the ones after it. Products come
+// with their names, which the warnings show.
 export async function loadStockProjection(
   db: Db,
   to: string,
+  oldest: string,
 ): Promise<{ meals: ProjectedMeal[]; products: Map<string, ProjectedProductWithName> }> {
-  const mealRows = await db
+  const [mealRows, calculated] = await Promise.all([loadStoredProjection(db, to), listCalculatedRepeats(db, oldest, to)]);
+  const { slotsByMeal, products } = await loadMealSlots(db, mealRows.map((meal) => meal.id));
+  return {
+    meals: [
+      // Postgres reads a `time` back as "HH:MM:SS"; core works in "HH:MM".
+      ...mealRows.map((meal) => ({ ...meal, hour: meal.hour.slice(0, 5), slots: slotsByMeal.get(meal.id)! })),
+      ...calculated.filter((meal) => !meal.untracked).map(toProjectedMeal),
+    ],
+    products,
+  };
+}
+
+// A calculated repeat as projecting needs it: its slots hold nothing.
+export function toProjectedMeal({ id, date, hour, createdAt, priority, status, untracked, slots }: CalculatedRepeat): ProjectedMeal {
+  return {
+    id,
+    date,
+    hour,
+    createdAt,
+    priority,
+    status,
+    untracked,
+    slots: slots.map((slot) => ({ id: slot.id, content: "empty" })),
+  };
+}
+
+// The stored Meals loadStockProjection takes in, before their slots.
+function loadStoredProjection(db: Db, to: string) {
+  return db
     .select({
       id: meals.id,
       date: meals.date,
@@ -32,24 +65,20 @@ export async function loadStockProjection(
     .from(meals)
     .innerJoin(mealTypes, eq(meals.mealTypeId, mealTypes.id))
     .where(and(eq(meals.status, "planned"), eq(meals.untracked, false), lte(meals.date, to)));
-  const { slotsByMeal, products } = await loadMealSlots(db, mealRows.map((meal) => meal.id));
-  return {
-    // Postgres reads a `time` back as "HH:MM:SS"; core works in "HH:MM".
-    meals: mealRows.map((meal) => ({ ...meal, hour: meal.hour.slice(0, 5), slots: slotsByMeal.get(meal.id)! })),
-    products,
-  };
 }
 
 // Each Meal's slots in order, as working out what they need takes them, by
 // Meal id, and every Product they use. Recipes and Products are loaded even
 // when Archived: a slot keeps them. Products come with their names, which
-// warnings and refusals show.
+// warnings and refusals show. A calculated repeat, by its made-up id, has
+// no stored slots, so none are read for it.
 export async function loadMealSlots(
   db: Db,
   mealIds: string[],
 ): Promise<{ slotsByMeal: Map<string, ProjectedSlot[]>; products: Map<string, ProjectedProductWithName> }> {
+  const storedIds = mealIds.filter((id) => !isRepeatId(id));
   const slotRows =
-    mealIds.length === 0
+    storedIds.length === 0
       ? []
       : await db
           .select({
@@ -62,7 +91,7 @@ export async function loadMealSlots(
             quantity: mealSlots.quantity,
           })
           .from(mealSlots)
-          .where(inArray(mealSlots.mealId, mealIds))
+          .where(inArray(mealSlots.mealId, storedIds))
           .orderBy(asc(mealSlots.position));
 
   const recipesById = await recipesFor(db, [

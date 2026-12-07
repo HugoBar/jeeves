@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gt, gte, inArray, isNull, lt, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, lt, lte, notInArray, or, sql } from "drizzle-orm";
 import type { MealChanges } from "@/core/meals";
 import {
   dueRepeatDates,
@@ -9,6 +9,7 @@ import {
   repeatDates,
   repeatId,
   repeatOnChange,
+  repeatSlotId,
   repeatsThrough,
   versionInForce,
   weekdayOf,
@@ -17,8 +18,10 @@ import {
   type Weekday,
 } from "@/core/meal-series";
 import type { Db } from "./index";
+import type { Meal } from "./meals";
 import {
   deletedRepeats,
+  foodCategories,
   mealSeries,
   mealSeriesSlots,
   mealSeriesVersions,
@@ -58,29 +61,154 @@ export interface MealSeriesRule {
   deleted: string[];
 }
 
-export async function getMealSeriesRule(db: Db, seriesId: string): Promise<MealSeriesRule | undefined> {
-  const [series] = await db.select().from(mealSeries).where(eq(mealSeries.id, seriesId));
-  if (!series) return undefined;
-  const versions = await seriesVersions(db, seriesId);
-  const deleted = await db
-    .select({ date: deletedRepeats.date })
-    .from(deletedRepeats)
-    .where(eq(deletedRepeats.seriesId, seriesId))
-    .orderBy(asc(deletedRepeats.date));
-  return {
-    mealTypeId: series.mealTypeId,
-    versions: await Promise.all(
-      versions.map(async ({ startsOn, weekdays, hour, name, untracked, id }) => ({
+// The Meal Series as a rule (listMealSeriesRules), or undefined if it is
+// gone.
+export async function getMealSeriesRule(db: Db, seriesId: string): Promise<SeriesWithRule | undefined> {
+  const [rule] = await listMealSeriesRules(db, seriesId);
+  return rule;
+}
+
+// A Meal Series as a rule, with its id and when it was created.
+type SeriesWithRule = MealSeriesRule & { id: string; createdAt: Date };
+
+// Every Meal Series as a rule (MealSeriesRule), with its id and when it was
+// created, in no order; only `seriesId` if given. Read in a few queries
+// however many series there are.
+export async function listMealSeriesRules(
+  db: Db,
+  seriesId?: string,
+): Promise<SeriesWithRule[]> {
+  const series = await db
+    .select({ id: mealSeries.id, mealTypeId: mealSeries.mealTypeId, createdAt: mealSeries.createdAt })
+    .from(mealSeries)
+    .where(seriesId === undefined ? undefined : eq(mealSeries.id, seriesId));
+  if (series.length === 0) return [];
+  const ids = series.map((one) => one.id);
+  const [versions, slots, deleted] = await Promise.all([
+    db
+      .select()
+      .from(mealSeriesVersions)
+      .where(inArray(mealSeriesVersions.seriesId, ids))
+      .orderBy(asc(mealSeriesVersions.startsOn)),
+    db
+      .select({ versionId: seriesVersionSlots.versionId, slotCategoryId: seriesVersionSlots.slotCategoryId })
+      .from(seriesVersionSlots)
+      .innerJoin(mealSeriesVersions, eq(seriesVersionSlots.versionId, mealSeriesVersions.id))
+      .where(inArray(mealSeriesVersions.seriesId, ids))
+      .orderBy(asc(seriesVersionSlots.position)),
+    db
+      .select({ seriesId: deletedRepeats.seriesId, date: deletedRepeats.date })
+      .from(deletedRepeats)
+      .where(inArray(deletedRepeats.seriesId, ids))
+      .orderBy(asc(deletedRepeats.date)),
+  ]);
+  return series.map(({ id, mealTypeId, createdAt }) => ({
+    id,
+    mealTypeId,
+    createdAt,
+    versions: versions
+      .filter((version) => version.seriesId === id)
+      .map(({ id: versionId, startsOn, weekdays, hour, name, untracked }) => ({
         startsOn,
         weekdays,
         hour: hour.slice(0, 5),
         name,
         untracked,
-        slotCategoryIds: (await versionSlots(db, id)).map((slot) => slot.slotCategoryId),
+        slotCategoryIds: slots.filter((slot) => slot.versionId === versionId).map((slot) => slot.slotCategoryId),
       })),
-    ),
-    deleted: deleted.map((mark) => mark.date),
-  };
+    deleted: deleted.filter((mark) => mark.seriesId === id).map((mark) => mark.date),
+  }));
+}
+
+// A calculated repeat as the planner shows a Meal, with its Meal Type's Meal
+// Priority, which Projected Stock and Suggestions order Meals by.
+export type CalculatedRepeat = Meal & { priority: number };
+
+// Every series' calculated repeats from `from` to `to`, both included, in no
+// order (core's repeatDates). Only `seriesId`'s if given. Each is the version of its series in force that
+// day, Planned, every slot empty, with made-up ids (core's repeatId and
+// repeatSlotId). A day the series has a stored Meal on has none, so no day
+// shows both. Nothing is written.
+export async function listCalculatedRepeats(
+  db: Db,
+  from: string,
+  to: string,
+  seriesId?: string,
+): Promise<CalculatedRepeat[]> {
+  const rules = await listMealSeriesRules(db, seriesId);
+  if (rules.length === 0) return [];
+  const ids = rules.map((rule) => rule.id);
+  const categoryIds = [...new Set(rules.flatMap((rule) => rule.versions.flatMap((version) => version.slotCategoryIds)))];
+  const [stored, types, categories] = await Promise.all([
+    db
+      .select({ seriesId: meals.seriesId, date: meals.date })
+      .from(meals)
+      .where(and(inArray(meals.seriesId, ids), lte(meals.date, to), gte(meals.date, from))),
+    db
+      .select({
+        id: mealTypes.id,
+        priority: mealTypes.priority,
+        mealType: {
+          seedKey: mealTypes.seedKey,
+          name: mealTypes.name,
+          allowsLeftovers: mealTypes.allowsLeftovers,
+          archived: sql<boolean>`${mealTypes.archivedAt} is not null`,
+        },
+      })
+      .from(mealTypes)
+      .where(inArray(mealTypes.id, [...new Set(rules.map((rule) => rule.mealTypeId))])),
+    categoryIds.length === 0
+      ? []
+      : db
+          .select({
+            id: foodCategories.id,
+            seedKey: foodCategories.seedKey,
+            name: foodCategories.name,
+            archived: sql<boolean>`${foodCategories.archivedAt} is not null`,
+          })
+          .from(foodCategories)
+          .where(inArray(foodCategories.id, categoryIds)),
+  ]);
+  const categoryById = new Map(categories.map(({ id, ...category }) => [id, category]));
+  return rules.flatMap((rule) => {
+    const { priority, mealType } = types.find((type) => type.id === rule.mealTypeId)!;
+    const dates = repeatDates(
+      {
+        ...rule,
+        stored: stored.filter((row) => row.seriesId === rule.id).map((row) => row.date),
+        archived: mealType.archived,
+      },
+      from,
+      to,
+    );
+    const ticking = rule.versions.filter((one) => one.weekdays.length > 0).at(-1);
+    return dates.map((date): CalculatedRepeat => {
+      const version = versionInForce(rule.versions, date)!;
+      const id = repeatId(rule.id, date);
+      return {
+        id,
+        // Ties at one hour go to the Meal created first (core's sortMeals): a
+        // repeat counts as created with its series.
+        createdAt: rule.createdAt,
+        date,
+        hour: version.hour,
+        name: version.name,
+        mealTypeId: rule.mealTypeId,
+        status: "planned",
+        untracked: version.untracked,
+        repeats: ticking?.weekdays ?? null,
+        series: { startedOn: rule.versions[0]!.startsOn, ended: rule.versions.at(-1)!.weekdays.length === 0 },
+        mealType,
+        priority,
+        slots: version.slotCategoryIds.map((slotCategoryId, position) => ({
+          id: repeatSlotId(id, position),
+          slotCategoryId,
+          slotCategory: categoryById.get(slotCategoryId)!,
+          content: "empty",
+        })),
+      };
+    });
+  });
 }
 
 // The series' versions, first to last.
@@ -497,23 +625,10 @@ export async function seriesMealOn(db: Db, { seriesId, date }: RepeatRef): Promi
   return row?.id;
 }
 
-// Whether the series repeats on the repeat's day with no row yet (core's
-// repeatDates): a ticked day after its starting Meal, while it runs, with no
-// Meal or deleted mark of it that day, and its Meal Type not Archived.
+// Whether the series repeats on the repeat's day with no row yet: it has a
+// calculated repeat that day (listCalculatedRepeats).
 export async function isCalculatedRepeat(db: Db, { seriesId, date }: RepeatRef): Promise<boolean> {
-  const rule = await getMealSeriesRule(db, seriesId);
-  if (!rule) return false;
-  const [mealType] = await db
-    .select({ archivedAt: mealTypes.archivedAt })
-    .from(mealTypes)
-    .where(eq(mealTypes.id, rule.mealTypeId));
-  const stored = await db
-    .select({ date: meals.date })
-    .from(meals)
-    .where(and(eq(meals.seriesId, seriesId), eq(meals.date, date)));
-  const archived = mealType?.archivedAt != null;
-  const dates = repeatDates({ ...rule, stored: stored.map((row) => row.date), archived }, date, date);
-  return dates.length > 0;
+  return (await listCalculatedRepeats(db, date, date, seriesId)).length > 0;
 }
 
 // The id of the stored Meal `id` names: a stored Meal's own, or, for a

@@ -9,13 +9,11 @@ import {
   type MealStatus,
   type NewMealFields,
 } from "@/core/meals";
+import { addDays } from "@/core/planner";
 import {
   parseRepeatId,
   parseRepeatSlotId,
   repeatId,
-  repeatSlotId,
-  versionInForce,
-  type RepeatRef,
   type SeriesScope,
   type Weekday,
 } from "@/core/meal-series";
@@ -27,8 +25,7 @@ import {
   changeRepeatOn,
   deleteCalculatedRepeat,
   endMealSeries,
-  getMealSeriesRule,
-  isCalculatedRepeat,
+  listCalculatedRepeats,
   lockMealSeries,
   markRepeatDeleted,
   removeEmptyMealSeries,
@@ -41,7 +38,7 @@ import {
 } from "./meal-series";
 import { listActiveProducts } from "./products";
 import { finalCategoryIdsByRecipe, listActiveRecipes } from "./recipes";
-import { foodCategories, mealSeries, mealSeriesVersions, mealSlots, meals, mealTypes, products, recipes } from "./schema";
+import { foodCategories, mealSeriesVersions, mealSlots, meals, mealTypes, products, recipes } from "./schema";
 
 // What a Meal Slot holds, with what its card needs of its Recipe or Product.
 // That Recipe or Product may be Archived: the slot keeps it.
@@ -200,21 +197,32 @@ async function toMeals(db: Db, rows: MealRow[]): Promise<Meal[]> {
   }));
 }
 
-// Every Meal from `from` to `to`, both included, in no order.
+// Every Meal from `from` to `to`, both included, in no order: the stored ones
+// and every calculated repeat (listCalculatedRepeats).
 export async function listMeals(db: Db, from: string, to: string): Promise<Meal[]> {
-  return toMeals(db, await selectMeals(db).where(and(gte(meals.date, from), lte(meals.date, to))));
+  const [stored, calculated] = await Promise.all([
+    selectMeals(db).where(and(gte(meals.date, from), lte(meals.date, to))),
+    listCalculatedRepeats(db, from, to),
+  ]);
+  return [...(await toMeals(db, stored)), ...calculated];
 }
 
-// Every Meal stored as "planned" dated before `before`, in no order: the
-// Unconfirmed Meals of any viewer whose date is `before` or earlier (spec
-// "Platform").
-export async function listPlannedMealsBefore(db: Db, before: string): Promise<Meal[]> {
-  return toMeals(db, await selectMeals(db).where(and(eq(meals.status, "planned"), lt(meals.date, before))));
+// Every Meal stored as "planned" dated before `before`, and every calculated
+// repeat from `oldest` (core's unconfirmedFrom) to before it, in no order:
+// the Unconfirmed Meals of any viewer whose date is `before` or earlier
+// (spec "Platform"). Older days have no calculated repeats, as they are no
+// longer asked about.
+export async function listPlannedMealsBefore(db: Db, before: string, oldest: string): Promise<Meal[]> {
+  const [stored, calculated] = await Promise.all([
+    selectMeals(db).where(and(eq(meals.status, "planned"), lt(meals.date, before))),
+    listCalculatedRepeats(db, oldest, addDays(before, -1)),
+  ]);
+  return [...(await toMeals(db, stored)), ...calculated];
 }
 
 // A stored Meal by its id, or a calculated repeat by its made-up id: the
 // series' row that day if it has one, else the repeat as calculated
-// (calculatedRepeat). Undefined if there is neither.
+// (listCalculatedRepeats). Undefined if there is neither.
 export async function getMeal(db: Db, id: string): Promise<Meal | undefined> {
   const repeat = parseRepeatId(id);
   if (repeat) {
@@ -222,65 +230,12 @@ export async function getMeal(db: Db, id: string): Promise<Meal | undefined> {
       .select({ id: meals.id })
       .from(meals)
       .where(and(eq(meals.seriesId, repeat.seriesId), eq(meals.date, repeat.date)));
-    return row ? getMeal(db, row.id) : calculatedRepeat(db, repeat);
+    if (row) return getMeal(db, row.id);
+    const [calculated] = await listCalculatedRepeats(db, repeat.date, repeat.date, repeat.seriesId);
+    return calculated;
   }
   const [meal] = await toMeals(db, await selectMeals(db).where(eq(meals.id, id)));
   return meal;
-}
-
-// A calculated repeat as the planner shows a Meal: the version of its series
-// in force that day, Planned, every slot empty, with made-up ids. Undefined
-// if the series doesn't repeat that day with no row.
-async function calculatedRepeat(db: Db, repeat: RepeatRef): Promise<Meal | undefined> {
-  if (!(await isCalculatedRepeat(db, repeat))) return undefined;
-  const rule = (await getMealSeriesRule(db, repeat.seriesId))!;
-  // Ties at one hour go to the Meal created first (core's sortMeals): a
-  // repeat counts as created with its series.
-  const [series] = await db
-    .select({ createdAt: mealSeries.createdAt })
-    .from(mealSeries)
-    .where(eq(mealSeries.id, repeat.seriesId));
-  const version = versionInForce(rule.versions, repeat.date)!;
-  const [mealType] = await db
-    .select({
-      seedKey: mealTypes.seedKey,
-      name: mealTypes.name,
-      allowsLeftovers: mealTypes.allowsLeftovers,
-      archived: sql<boolean>`${mealTypes.archivedAt} is not null`,
-    })
-    .from(mealTypes)
-    .where(eq(mealTypes.id, rule.mealTypeId));
-  const categories =
-    version.slotCategoryIds.length === 0
-      ? []
-      : await db
-          .select({
-            id: foodCategories.id,
-            seedKey: foodCategories.seedKey,
-            name: foodCategories.name,
-            archived: sql<boolean>`${foodCategories.archivedAt} is not null`,
-          })
-          .from(foodCategories)
-          .where(inArray(foodCategories.id, version.slotCategoryIds));
-  const id = repeatId(repeat.seriesId, repeat.date);
-  const ticking = rule.versions.filter((one) => one.weekdays.length > 0).at(-1);
-  return {
-    id,
-    createdAt: series!.createdAt,
-    date: repeat.date,
-    hour: version.hour,
-    name: version.name,
-    mealTypeId: rule.mealTypeId,
-    status: "planned",
-    untracked: version.untracked,
-    repeats: ticking?.weekdays ?? null,
-    series: { startedOn: rule.versions[0]!.startsOn, ended: rule.versions.at(-1)!.weekdays.length === 0 },
-    mealType: mealType!,
-    slots: version.slotCategoryIds.map((slotCategoryId, position) => {
-      const { seedKey, name, archived } = categories.find((category) => category.id === slotCategoryId)!;
-      return { id: repeatSlotId(id, position), slotCategoryId, slotCategory: { seedKey, name, archived }, content: "empty" };
-    }),
-  };
 }
 
 // A new Meal: Planned, and tracked unless `untracked` says otherwise.
