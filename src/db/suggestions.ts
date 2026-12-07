@@ -10,6 +10,7 @@ import {
 } from "@/core/suggestions";
 import { activeCategoryIdsByProduct } from "./food-categories";
 import type { Db } from "./index";
+import { storedSlotId } from "./meal-series";
 import { listFoodsForSlots } from "./meals";
 import { loadMealSlots, type ProjectedProductWithName } from "./projected-stock";
 import { finalCategoryIdsByRecipe } from "./recipes";
@@ -180,24 +181,28 @@ function changeableMealIds(db: Db) {
 
 // "Fill empty slots" written, each fill already worked out by core's
 // fillEmptySlots. A slot is filled only while it is still empty and its Meal
-// can change, so a fill never overwrites what was put in since. The fills
-// written, in the order given.
+// can change, so a fill never overwrites what was put in since. A calculated
+// repeat's slot, by its made-up id, gets its repeat's row first
+// (storedSlotId), one row per repeat however many of its slots are filled.
+// The fills written, in the order given, each by its stored slot's id.
 export async function fillEmptyMealSlots(db: Db, fills: readonly SlotFill[]): Promise<SlotFill[]> {
   return db.transaction(async (tx) => {
     const written: SlotFill[] = [];
-    for (const slotFill of fills) {
+    for (const { slotId: ref, fill } of fills) {
+      const slotId = await storedSlotId(tx, ref);
+      if (slotId === null) continue;
       const rows = await tx
         .update(mealSlots)
-        .set({ ...NO_FOOD, ...slotFill.fill })
+        .set({ ...NO_FOOD, ...fill })
         .where(
           and(
-            eq(mealSlots.id, slotFill.slotId),
+            eq(mealSlots.id, slotId),
             eq(mealSlots.content, "empty"),
             inArray(mealSlots.mealId, changeableMealIds(tx)),
           ),
         )
         .returning({ id: mealSlots.id });
-      if (rows.length > 0) written.push(slotFill);
+      if (rows.length > 0) written.push({ slotId, fill });
     }
     return written;
   });

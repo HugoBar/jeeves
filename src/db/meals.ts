@@ -36,6 +36,8 @@ import {
   seriesMealOn,
   startMealSeries,
   storedMealId,
+  storedSlotId,
+  storedSlotIfAny,
 } from "./meal-series";
 import { listActiveProducts } from "./products";
 import { finalCategoryIdsByRecipe, listActiveRecipes } from "./recipes";
@@ -393,21 +395,30 @@ function nextPosition(last: { position: number | null } | undefined): number {
 const NO_FOOD = { recipeId: null, portions: null, productId: null, quantity: null };
 
 // The fill must already be checked by core's parseMealSlotFill. It replaces
-// whatever the slot held; `{ content: "empty" }` empties it.
-export async function fillMealSlot(db: Db, slotId: string, fill: MealSlotFill): Promise<void> {
-  await db
-    .update(mealSlots)
-    .set({ ...NO_FOOD, ...fill })
-    .where(eq(mealSlots.id, slotId));
+// whatever the slot held; `{ content: "empty" }` empties it. A calculated
+// repeat's slot, by its made-up id, gets its row first (storedSlotId).
+export async function fillMealSlot(db: Db, ref: string, fill: MealSlotFill): Promise<void> {
+  await db.transaction(async (tx) => {
+    const slotId = await storedSlotId(tx, ref);
+    if (slotId === null) return;
+    await tx
+      .update(mealSlots)
+      .set({ ...NO_FOOD, ...fill })
+      .where(eq(mealSlots.id, slotId));
+  });
 }
 
 // A slot after the Meal's others. It must already be checked by core's
 // parseNewMealSlot, or parseNewMealSlots on the Meal form. On a Meal of a
-// Meal Series it goes on that Meal only (spec "Meal Series").
+// Meal Series it goes on that Meal only (spec "Meal Series"). A calculated
+// repeat, by its made-up id, gets its row first (storedMealId); nothing if
+// its day has neither a row nor a calculated repeat.
 export async function addMealSlot(db: Db, mealId: string, slot: MealFormSlot): Promise<void> {
   await db.transaction(async (tx) => {
-    await lockMeal(tx, mealId);
-    await insertSlotLast(tx, mealId, slot);
+    const id = await storedMealId(tx, mealId);
+    if (id === null) return;
+    await lockMeal(tx, id);
+    await insertSlotLast(tx, id, slot);
   });
 }
 
@@ -482,8 +493,12 @@ async function withStoredSlotIds(
 // The slots after it move up one, keeping their order (data-model T5). One at
 // a time, first to last, as each takes the position just freed: the unique
 // (meal, position) index is checked row by row. Nothing if the slot is gone.
-export async function removeMealSlot(db: Db, slotId: string): Promise<void> {
+// A calculated repeat's slot, by its made-up id, gets its row first
+// (storedSlotId).
+export async function removeMealSlot(db: Db, ref: string): Promise<void> {
   await db.transaction(async (tx) => {
+    const slotId = await storedSlotId(tx, ref);
+    if (slotId === null) return;
     const [slot] = await tx.select({ mealId: mealSlots.mealId }).from(mealSlots).where(eq(mealSlots.id, slotId));
     if (!slot) return;
     await lockMeal(tx, slot.mealId);
@@ -506,20 +521,42 @@ export async function removeMealSlot(db: Db, slotId: string): Promise<void> {
 // The Slot Category must already be checked by core's parseMealSlotCategory.
 // What the slot holds stays, even food that does not carry the new one: only
 // what fills it from now on must. On a Meal of a Meal Series only that slot
-// changes (spec "Meal Series").
-export async function setMealSlotCategory(db: Db, slotId: string, slotCategoryId: string): Promise<void> {
-  await db.update(mealSlots).set({ slotCategoryId }).where(eq(mealSlots.id, slotId));
+// changes (spec "Meal Series"). A calculated repeat's slot, by its made-up
+// id, gets its row first (storedSlotId).
+export async function setMealSlotCategory(db: Db, ref: string, slotCategoryId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const slotId = await storedSlotId(tx, ref);
+    if (slotId === null) return;
+    await tx.update(mealSlots).set({ slotCategoryId }).where(eq(mealSlots.id, slotId));
+  });
 }
 
 // What checking a change to a slot needs: its Slot Category, its Meal's
 // status and day, and whether its Meal Type allows Leftovers. Undefined if
-// the slot is gone.
+// the slot is gone. A calculated repeat's slot, by its made-up id, is read
+// from its row if it has one (storedSlotId), else as the repeat is
+// calculated (getMeal), writing nothing.
 export async function getMealSlotContext(
   db: Db,
   slotId: string,
 ): Promise<
   { slotCategoryId: string; allowsLeftovers: boolean; meal: Pick<Meal, "status" | "date"> } | undefined
 > {
+  const ref = parseRepeatSlotId(slotId);
+  if (ref) {
+    const stored = await storedSlotIfAny(db, ref);
+    if (stored === null) return undefined;
+    if (stored !== undefined) return getMealSlotContext(db, stored);
+    const meal = await getMeal(db, repeatId(ref.seriesId, ref.date));
+    // A calculated repeat's slots are its version's, in order.
+    const slot = meal?.slots[ref.position];
+    if (!meal || !slot) return undefined;
+    return {
+      slotCategoryId: slot.slotCategoryId,
+      allowsLeftovers: meal.mealType.allowsLeftovers,
+      meal: { status: meal.status, date: meal.date },
+    };
+  }
   const [row] = await db
     .select({
       slotCategoryId: mealSlots.slotCategoryId,
