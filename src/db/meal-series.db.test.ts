@@ -13,12 +13,16 @@ import {
   deleteMeal,
   fillMealSlot,
   getMeal,
+  getMealSlotContext,
   listMeals,
+  removeMealSlot,
+  setMealSlotCategory,
   updateMeal,
   type Meal,
 } from "./meals";
 import { createProduct } from "./products";
 import { meals } from "./schema";
+import { fillEmptyMealSlots } from "./suggestions";
 import { createTestDb, type TestDb } from "./test-database";
 
 let db: TestDb;
@@ -972,5 +976,186 @@ describe("acting on a calculated repeat", () => {
 
     await deleteMeal(db, repeat("2026-11-13"), "this");
     expect(await getMealSeriesRule(db, seriesId)).toBeUndefined();
+  });
+});
+
+describe("a slot action on a calculated repeat", () => {
+  // Started on Thursday the 12th, repeating Mon, Wed, Fri, with a main dish
+  // and a grains slot: the 13th, 16th, 18th and 20th are calculated.
+  async function startSeries(name: string) {
+    const [mainDish, grains] = await Promise.all([seededCategoryId("main_dish"), seededCategoryId("grains")]);
+    const meal = await createMeal(
+      db,
+      { date: TODAY, hour: "19:30", name, mealTypeId: await seededMealTypeId("dinner"), untracked: false },
+      [mainDish, grains].map((slotCategoryId) => ({ slotCategoryId, fill: { content: "empty" } as const })),
+      [1, 3, 5],
+    );
+    const seriesId = await seriesOf(meal.id);
+    const repeat = (date: string) => repeatId(seriesId, date);
+    const slot = (date: string, position: number) => repeatSlotId(repeat(date), position);
+    return { meal, mainDish, grains, repeat, slot };
+  }
+
+  async function product(name: string, categoryId: string): Promise<string> {
+    const result = await createProduct(db, { name, defaultUnit: "g", density: null, packSize: null, categoryIds: [categoryId] });
+    if (!result.ok) throw new Error(result.error);
+    return result.product.id;
+  }
+
+  // Each stored row of the series named `name` after the starting Meal: its
+  // day and its slots' Slot Category and content.
+  async function rows(name: string) {
+    return (await mealsNamed(name, "2026-11-30"))
+      .filter((meal) => meal.date !== TODAY)
+      .map((meal) => [meal.date, meal.slots.map((slot) => [slot.slotCategoryId, slot.content])]);
+  }
+
+  it("says what checking a change to its slot needs, before any row is written", async () => {
+    const { grains, slot } = await startSeries("Context Repeat");
+
+    expect(await getMealSlotContext(db, slot("2026-11-16", 1))).toEqual({
+      slotCategoryId: grains,
+      allowsLeftovers: true,
+      meal: { status: "planned", date: "2026-11-16" },
+    });
+    expect(await getMealSlotContext(db, slot("2026-11-16", 2))).toBeUndefined();
+    expect(await getMealSlotContext(db, slot("2026-11-17", 0))).toBeUndefined();
+    expect(await rows("Context Repeat")).toEqual([]);
+  });
+
+  it("says what checking a change to its slot needs from its row once written, even after a slot before it went", async () => {
+    const { grains, slot } = await startSeries("Context Row Repeat");
+    await removeMealSlot(db, slot("2026-11-16", 0));
+
+    expect(await getMealSlotContext(db, slot("2026-11-16", 1))).toEqual({
+      slotCategoryId: grains,
+      allowsLeftovers: true,
+      meal: { status: "planned", date: "2026-11-16" },
+    });
+    expect(await getMealSlotContext(db, slot("2026-11-16", 0))).toBeUndefined();
+  });
+
+  it("filling one slot writes its row, then fills the slot at that position", async () => {
+    const { mainDish, grains, slot } = await startSeries("Fill Repeat");
+    const rice = await product("Repeat Rice", grains);
+
+    await fillMealSlot(db, slot("2026-11-16", 1), { content: "product", productId: rice, quantity: 80 });
+
+    expect(await rows("Fill Repeat")).toEqual([["2026-11-16", [[mainDish, "empty"], [grains, "product"]]]]);
+  });
+
+  it("two slot fills at once on the same repeat write one row", async () => {
+    const { mainDish, grains, slot } = await startSeries("Twice Fill Repeat");
+    const [stew, rice] = await Promise.all([product("Twice Stew", mainDish), product("Twice Rice", grains)]);
+
+    await Promise.all([
+      fillMealSlot(db, slot("2026-11-16", 0), { content: "product", productId: stew, quantity: 200 }),
+      fillMealSlot(db, slot("2026-11-16", 1), { content: "product", productId: rice, quantity: 80 }),
+    ]);
+
+    expect(await rows("Twice Fill Repeat")).toEqual([["2026-11-16", [[mainDish, "product"], [grains, "product"]]]]);
+  });
+
+  it("Remove slot and a fill at once on the same repeat write one row, each on the slot it named", async () => {
+    const { grains, slot } = await startSeries("Mixed Repeat");
+    const rice = await product("Mixed Rice", grains);
+
+    // Removing the first first, then filling the second, must not fill
+    // whatever moved into the second's place.
+    await removeMealSlot(db, slot("2026-11-16", 0));
+    await fillMealSlot(db, slot("2026-11-16", 1), { content: "product", productId: rice, quantity: 80 });
+
+    expect(await rows("Mixed Repeat")).toEqual([["2026-11-16", [[grains, "product"]]]]);
+  });
+
+  it("Empty writes its row, every slot empty", async () => {
+    const { mainDish, grains, slot } = await startSeries("Empty Repeat");
+
+    await fillMealSlot(db, slot("2026-11-13", 0), { content: "empty" });
+
+    expect(await rows("Empty Repeat")).toEqual([["2026-11-13", [[mainDish, "empty"], [grains, "empty"]]]]);
+  });
+
+  it("Change Slot Category writes its row, then changes that slot only", async () => {
+    const { mainDish, grains, slot, repeat } = await startSeries("Category Repeat");
+    const vegetables = await seededCategoryId("vegetables");
+
+    await setMealSlotCategory(db, slot("2026-11-18", 1), vegetables);
+
+    expect(await rows("Category Repeat")).toEqual([["2026-11-18", [[mainDish, "empty"], [vegetables, "empty"]]]]);
+    expect((await getMeal(db, repeat("2026-11-20")))!.slots.map((one) => one.slotCategoryId)).toEqual([mainDish, grains]);
+  });
+
+  it("Remove slot writes its row, then removes the slot at that position", async () => {
+    const { grains, slot, repeat } = await startSeries("Remove Repeat");
+
+    await removeMealSlot(db, slot("2026-11-16", 0));
+
+    expect(await rows("Remove Repeat")).toEqual([["2026-11-16", [[grains, "empty"]]]]);
+    // The next repeat keeps both.
+    expect((await getMeal(db, repeat("2026-11-18")))!.slots).toHaveLength(2);
+  });
+
+  it("Add slot writes its row, then adds the slot after its others", async () => {
+    const { mainDish, grains, repeat } = await startSeries("Add Repeat");
+    const fruit = await seededCategoryId("fruit");
+    const apple = await product("Repeat Apple", fruit);
+
+    await addMealSlot(db, repeat("2026-11-20"), { slotCategoryId: fruit, fill: { content: "product", productId: apple, quantity: 100 } });
+
+    expect(await rows("Add Repeat")).toEqual([
+      ["2026-11-20", [[mainDish, "empty"], [grains, "empty"], [fruit, "product"]]],
+    ]);
+  });
+
+  it("a slot of a stored row by its made-up id acts on the row, writing no other", async () => {
+    const { mainDish, grains, slot } = await startSeries("Stored Repeat");
+    const rice = await product("Stored Rice", grains);
+    await fillMealSlot(db, slot("2026-11-16", 0), { content: "empty" });
+
+    await fillMealSlot(db, slot("2026-11-16", 1), { content: "product", productId: rice, quantity: 80 });
+
+    expect(await rows("Stored Repeat")).toEqual([["2026-11-16", [[mainDish, "empty"], [grains, "product"]]]]);
+  });
+
+  it("a slot of a day that is not a repeat, or past its last slot, writes nothing", async () => {
+    const { grains, slot, repeat } = await startSeries("No Slot Repeat");
+    const rice = await product("No Slot Rice", grains);
+    await deleteMeal(db, repeat("2026-11-16"), "this");
+
+    await fillMealSlot(db, slot("2026-11-16", 1), { content: "product", productId: rice, quantity: 80 });
+    await fillMealSlot(db, slot("2026-11-17", 1), { content: "product", productId: rice, quantity: 80 });
+    await setMealSlotCategory(db, slot("2026-11-17", 0), grains);
+    await removeMealSlot(db, slot("2026-11-17", 0));
+    await addMealSlot(db, repeat("2026-11-17"), { slotCategoryId: grains, fill: { content: "empty" } });
+
+    expect(await rows("No Slot Repeat")).toEqual([]);
+  });
+
+  it("Fill empty slots across several repeats and a stored Meal writes one row per repeat, and gives back the stored slot ids", async () => {
+    const { meal, mainDish, grains, slot } = await startSeries("Fill All Repeat");
+    const [stew, rice] = await Promise.all([product("Fill All Stew", mainDish), product("Fill All Rice", grains)]);
+    const starting = (await getMeal(db, meal.id))!.slots;
+    const stewFill = { content: "product", productId: stew, quantity: 200 } as const;
+    const riceFill = { content: "product", productId: rice, quantity: 80 } as const;
+
+    const written = await fillEmptyMealSlots(db, [
+      { slotId: starting[0]!.id, fill: stewFill },
+      { slotId: slot("2026-11-16", 0), fill: stewFill },
+      { slotId: slot("2026-11-18", 1), fill: riceFill },
+      { slotId: slot("2026-11-16", 1), fill: riceFill },
+    ]);
+
+    expect(await rows("Fill All Repeat")).toEqual([
+      ["2026-11-16", [[mainDish, "product"], [grains, "product"]]],
+      ["2026-11-18", [[mainDish, "empty"], [grains, "product"]]],
+    ]);
+    const [, monday, wednesday] = await mealsNamed("Fill All Repeat");
+    expect(written).toEqual([
+      { slotId: starting[0]!.id, fill: stewFill },
+      { slotId: monday!.slots[0]!.id, fill: stewFill },
+      { slotId: wednesday!.slots[1]!.id, fill: riceFill },
+      { slotId: monday!.slots[1]!.id, fill: riceFill },
+    ]);
   });
 });

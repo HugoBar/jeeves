@@ -318,13 +318,16 @@ function seriesScope(formData: FormData): SeriesScope {
 
 // A slot can only be changed to a Food Category that is not Archived. Every
 // slot action changes only the slots of a Planned or Unconfirmed Meal, and
-// on a Meal of a Meal Series only that Meal's (spec "Meal Series").
+// on a Meal of a Meal Series only that Meal's (spec "Meal Series"). The slot
+// actions take a calculated repeat's slot by its made-up id (core's
+// repeatSlotId), and Add slot the repeat's own made-up id; each writes the
+// repeat's row first.
 export async function setMealSlotCategoryAction(
   slotId: string,
   _state: MealSlotCategoryFormState,
   formData: FormData,
 ): Promise<MealSlotCategoryFormState> {
-  requireUuid(slotId);
+  requireSlotId(slotId);
   const slotCategoryId = requireUuidOrBlank(requireText(formData.get("slotCategoryId")));
   const db = getDb();
   const slot = await getMealSlotContext(db, slotId);
@@ -347,7 +350,7 @@ export async function fillMealSlotAction(
   _state: MealSlotFillFormState,
   formData: FormData,
 ): Promise<MealSlotFillFormState> {
-  requireUuid(slotId);
+  requireSlotId(slotId);
   const formCategory = formData.has("slotCategoryId")
     ? requireUuidOrBlank(requireText(formData.get("slotCategoryId")))
     : null;
@@ -386,9 +389,11 @@ export type FillOutcome = { filled: SlotFill[]; noQuantity: number };
 // Each of `slotIds` that is still empty, in a Planned or Unconfirmed Meal,
 // gets its Suggestion, worked out again from what is stored now, each fill
 // counted by the slots after it (spec "Suggestions"). `today` is the viewer's
-// date when they asked. A slot filled meanwhile keeps what it holds.
+// date when they asked. A slot filled meanwhile keeps what it holds. A
+// calculated repeat's slots, by their made-up ids, get one row per repeat;
+// the fills come back by the stored slots' ids, which Undo takes.
 export async function fillEmptySlotsAction(slotIds: string[], today: string): Promise<FillOutcome> {
-  requireList(slotIds, requireUuid);
+  requireList(slotIds, requireSlotId);
   requireDate(today);
   const db = getDb();
   const { from, to } = plannerRange(today);
@@ -414,7 +419,7 @@ export async function addMealSlotAction(
   _state: NewMealSlotFormState,
   formData: FormData,
 ): Promise<NewMealSlotFormState> {
-  requireUuid(mealId);
+  requireMealId(mealId);
   const input = {
     food: requireText(formData.get("food")),
     amount: requireText(formData.get("amount")),
@@ -434,7 +439,7 @@ export async function addMealSlotAction(
 // The slots after it move up, keeping their order. Nothing changes if the
 // Meal was Confirmed or Skipped; the refresh shows the planner it was.
 export async function removeMealSlotAction(slotId: string): Promise<void> {
-  requireUuid(slotId);
+  requireSlotId(slotId);
   const db = getDb();
   const slot = await getMealSlotContext(db, slotId);
   if (slot && canChangeMeal(slot.meal)) await removeMealSlot(db, slotId);
@@ -444,7 +449,7 @@ export async function removeMealSlotAction(slotId: string): Promise<void> {
 // Nothing changes if the Meal was Confirmed or Skipped; the refresh shows the
 // planner it was.
 export async function emptyMealSlotAction(slotId: string): Promise<void> {
-  requireUuid(slotId);
+  requireSlotId(slotId);
   const db = getDb();
   const slot = await getMealSlotContext(db, slotId);
   if (slot && canChangeMeal(slot.meal)) await fillMealSlot(db, slotId, { content: "empty" });

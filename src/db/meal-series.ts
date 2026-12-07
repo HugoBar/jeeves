@@ -5,7 +5,9 @@ import {
   dueRepeatDates,
   hasRepeatsLeft,
   parseRepeatId,
+  parseRepeatSlotId,
   repeatDates,
+  repeatId,
   repeatOnChange,
   repeatsThrough,
   versionInForce,
@@ -530,6 +532,59 @@ export async function storedMealId(db: Db, id: string): Promise<string | null> {
   const [series] = await db.select().from(mealSeries).where(eq(mealSeries.id, repeat.seriesId));
   return insertRepeat(db, series!, await seriesVersions(db, repeat.seriesId), repeat.date);
 }
+
+// The id of the stored Meal Slot `id` names: a stored slot's own, or, for
+// the made-up id of a calculated repeat's slot (core's repeatSlotId), the
+// slot of the series' row on that day that is the series slot at that
+// position in the version in force then. The row is written first if there
+// is none yet (storedMealId), so two actions at once on one repeat write one
+// row, and each finds the slot it named even once another has moved it.
+// Null, writing nothing, if the day has neither a row nor a calculated
+// repeat, the version has no slot at that position, or the row no longer
+// has that slot. Run inside the transaction that then acts on it.
+export async function storedSlotId(db: Db, id: string): Promise<string | null> {
+  const slot = parseRepeatSlotId(id);
+  if (!slot) return id;
+  // Held first, so its versions can't change meanwhile.
+  await lockMealSeries(db, slot.seriesId);
+  const seriesSlotId = await seriesSlotAt(db, slot);
+  if (seriesSlotId === null) return null;
+  const mealId = await storedMealId(db, repeatId(slot.seriesId, slot.date));
+  return mealId === null ? null : rowSlotOf(db, mealId, seriesSlotId);
+}
+
+// The series slot at the position in the version in force on the day, or
+// null if it has none there.
+async function seriesSlotAt(db: Db, { seriesId, date, position }: RepeatSlotRef): Promise<string | null> {
+  const versions = await seriesVersions(db, seriesId);
+  if (versions.length === 0) return null;
+  return (await versionSlots(db, inForceOn(versions, date).id))[position]?.seriesSlotId ?? null;
+}
+
+// The slot of the Meal that is the series slot, or null if it has none.
+async function rowSlotOf(db: Db, mealId: string, seriesSlotId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ id: mealSlots.id })
+    .from(mealSlots)
+    .where(and(eq(mealSlots.mealId, mealId), eq(mealSlots.seriesSlotId, seriesSlotId)));
+  return row?.id ?? null;
+}
+
+// The stored slot the made-up id of a calculated repeat's slot names
+// (storedSlotId), read without writing: undefined while its day has no row
+// yet, null if the row no longer has that slot.
+export async function storedSlotIfAny(db: Db, slot: RepeatSlotRef): Promise<string | null | undefined> {
+  const [row] = await db
+    .select({ id: meals.id })
+    .from(meals)
+    .where(and(eq(meals.seriesId, slot.seriesId), eq(meals.date, slot.date)));
+  if (!row) return undefined;
+  const seriesSlotId = await seriesSlotAt(db, slot);
+  return seriesSlotId === null ? null : rowSlotOf(db, row.id, seriesSlotId);
+}
+
+// A calculated repeat's slot: its repeat and its position.
+type RepeatSlotRef = RepeatRef & { position: number };
 
 // Deletes a calculated repeat, which has no row: "this" writes a deleted
 // mark on its day, so it never repeats then again; "following" ends the
