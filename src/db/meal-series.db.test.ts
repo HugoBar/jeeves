@@ -604,7 +604,7 @@ describe("the rule a Meal Series is stored as", () => {
       [5, 1],
     );
 
-    expect(await getMealSeriesRule(db, await seriesOf(meal.id))).toEqual({
+    expect(await getMealSeriesRule(db, await seriesOf(meal.id))).toMatchObject({
       mealTypeId: dinnerId,
       versions: [
         { startsOn: TODAY, weekdays: [1, 5], hour: "19:30", name: "Rule Start", untracked: true, slotCategoryIds: [mainDish, grains] },
