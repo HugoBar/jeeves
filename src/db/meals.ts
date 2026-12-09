@@ -273,7 +273,8 @@ const changeable = (id: string) => and(eq(meals.id, id), eq(meals.status, "plann
 // Untracked and slots change on only it, or the series takes them from it as
 // saved and it and every later Planned Meal of the series are rewritten to
 // match (rewriteMealSeries), before its days change, so the new version
-// copies them. False, changing nothing, if the Meal is gone, Confirmed or
+// copies them, even when the Meal then goes as its own weekday is no longer
+// ticked. False, changing nothing, if the Meal is gone, Confirmed or
 // Skipped.
 export async function updateMeal(
   db: Db,

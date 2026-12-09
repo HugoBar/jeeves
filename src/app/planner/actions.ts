@@ -251,7 +251,8 @@ function slotChangesInput(formData: FormData): MealSlotChangesInput | null {
 // its hour, name, Untracked and slots change on it alone, or on it and all
 // following when "seriesScope" says so. Nothing changes if the Meal was
 // Confirmed or Skipped, or deleted; the refresh shows the planner it was.
-// A calculated repeat, by its made-up id, gets its row as it is saved.
+// A calculated repeat, by its made-up id, gets its row as it is saved. A
+// Meal whose own weekday is no longer ticked goes (changeRepeatOn).
 export async function editMealAction(
   id: string,
   _state: MealChangesFormState,
