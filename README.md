@@ -41,7 +41,7 @@ New migrations are applied automatically before the app starts.
 
 ### Requirements
 
-- Node.js 22.12 or later, with [pnpm](https://pnpm.io) (`corepack enable` picks the version pinned in `package.json`)
+- Node.js 22.13 or later, with [pnpm](https://pnpm.io) (`corepack enable` picks the version pinned in `package.json`)
 - A Postgres instance you can connect to, or Docker to run a development one
 
 ### Run locally

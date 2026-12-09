@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "pnpm@10.11.0",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "node --env-file-if-exists=.env scripts/db-up.mjs && next dev",
@@ -42,7 +42,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "0.31.11",
-    "eslint": "9.39.5",
+    "eslint": "10.16.0",
     "eslint-config-next": "16.5.1",
     "happy-dom": "21.0.4",
     "typescript": "5.9.3",
