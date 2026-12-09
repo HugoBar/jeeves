@@ -363,11 +363,15 @@ async function insertRepeat(
 // later one, so its calculated repeats follow them; later Planned Meals of
 // the series on newly unticked days are deleted. Every other stored Meal
 // stays as it is, even one changed on its own. Unticking every day deletes
-// every later Planned Meal of the series and ends it from `date`; the Meal
-// itself leaves it, so it no longer repeats, and the series goes once nothing
-// is left of it (removeEmptyMealSeries). An ended series changes nothing.
-// Earlier, Confirmed and Skipped Meals never change. Run inside a
-// transaction holding the series (lockMealSeries).
+// every later Planned Meal of the series and ends it from `date`, and the
+// series goes once nothing is left of it (removeEmptyMealSeries). The Meal
+// itself goes too when its own weekday is no longer ticked, food included,
+// as the series no longer repeats that day; the starting Meal stays, as it
+// belongs to the series whatever its weekday, but leaves it when every day
+// is unticked, so it no longer repeats. A calculated repeat's row, written
+// first in the same transaction, goes the same way, so none is kept. An
+// ended series changes nothing. Earlier, Confirmed and Skipped Meals never
+// change. Run inside a transaction holding the series (lockMealSeries).
 export async function changeRepeatOn(
   db: Db,
   { id: mealId, seriesId, date }: { id: string; seriesId: string; date: string },
@@ -376,12 +380,19 @@ export async function changeRepeatOn(
   const versions = await seriesVersions(db, seriesId);
   if (versions.length === 0 || hasEnded(versions)) return;
   const change = repeatOnChange(versions.at(-1)!.weekdays, weekdays);
+  // The Meal goes when the series no longer repeats on its day, unless it
+  // started the series.
+  const goes = date !== versions[0]!.startsOn && !weekdays.includes(weekdayOf(date));
   const later = and(eq(meals.seriesId, seriesId), eq(meals.status, "planned"), gt(meals.date, date));
   if (change.kind === "end") {
     await db.delete(meals).where(later);
     await writeEndingVersion(db, seriesId, date);
-    await db.update(mealSlots).set({ seriesSlotId: null }).where(eq(mealSlots.mealId, mealId));
-    await db.update(meals).set({ seriesId: null }).where(eq(meals.id, mealId));
+    if (goes) {
+      await db.delete(meals).where(eq(meals.id, mealId));
+    } else {
+      await db.update(mealSlots).set({ seriesSlotId: null }).where(eq(mealSlots.mealId, mealId));
+      await db.update(meals).set({ seriesId: null }).where(eq(meals.id, mealId));
+    }
     await removeEmptyMealSeries(db, seriesId);
     return;
   }
@@ -392,6 +403,7 @@ export async function changeRepeatOn(
     const gone = repeats.filter((repeat) => change.removed.includes(weekdayOf(repeat.date))).map((repeat) => repeat.id);
     if (gone.length > 0) await db.delete(meals).where(inArray(meals.id, gone));
   }
+  if (goes) await db.delete(meals).where(eq(meals.id, mealId));
 }
 
 // The series repeats on `weekdays` from `date` on: a version from that day,
