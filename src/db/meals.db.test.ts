@@ -643,7 +643,7 @@ describe("listPlannedMealsBefore", () => {
     await skipMeal(db, skipped.id, "2025-03-04");
     const onTheDay = await createMeal(db, { date: "2025-03-04", hour: "19:00", name: null, mealTypeId: dinnerId });
 
-    const listed = await listPlannedMealsBefore(db, "2025-03-04", "2000-01-01");
+    const listed = await listPlannedMealsBefore(db, "2000-01-01", "2025-03-04");
 
     expect(listed.find((meal) => meal.id === unconfirmed.id)).toMatchObject({
       status: "planned",
@@ -653,6 +653,19 @@ describe("listPlannedMealsBefore", () => {
     expect(ids).not.toContain(confirmed.id);
     expect(ids).not.toContain(skipped.id);
     expect(ids).not.toContain(onTheDay.id);
+  });
+
+  it("leaves out a Meal before the first day still asked about, which stays Planned", async () => {
+    const dinnerId = await seededMealTypeId("dinner");
+    // The first day asked about is Monday 24 Feb 2025.
+    const tooOld = await createMeal(db, { date: "2025-02-23", hour: "19:00", name: null, mealTypeId: dinnerId });
+    const asked = await createMeal(db, { date: "2025-02-24", hour: "19:00", name: null, mealTypeId: dinnerId });
+
+    const ids = (await listPlannedMealsBefore(db, "2025-02-24", "2025-03-04")).map((meal) => meal.id);
+
+    expect(ids).toContain(asked.id);
+    expect(ids).not.toContain(tooOld.id);
+    expect((await getMeal(db, tooOld.id))!.status).toBe("planned");
   });
 });
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import type { MealSlotContent } from "@/core/meals";
 import type { ProjectedMeal, ProjectedProduct, ProjectedRecipe, ProjectedSlot } from "@/core/projected-stock";
 import { isRepeatId } from "@/core/meal-series";
@@ -14,17 +14,18 @@ export interface ProjectedProductWithName extends ProjectedProduct {
 
 // What core's projectStock needs to project up to `to`: every Meal not yet
 // eaten as far as Stock knows (Planned or Unconfirmed, both stored as
-// "planned"), tracked, on or before `to`, and the calculated repeats from
-// `oldest` (core's unconfirmedFrom) on, each with its slots empty
-// (listCalculatedRepeats). Earlier stored Meals count however far back, as an
-// Unconfirmed Meal still takes Stock from the ones after it. Products come
-// with their names, which the warnings show.
+// "planned"), tracked, from `oldest` (core's unconfirmedFrom on pages,
+// oldestUnconfirmed in actions) to `to`, a calculated repeat with its slots
+// empty (listCalculatedRepeats). An Unconfirmed Meal still takes Stock from
+// the ones after it; an older one is no longer asked about and counts as not
+// eaten, so it takes nothing (spec "Unconfirmed Meals"). Products come with
+// their names, which the warnings show.
 export async function loadStockProjection(
   db: Db,
-  to: string,
   oldest: string,
+  to: string,
 ): Promise<{ meals: ProjectedMeal[]; products: Map<string, ProjectedProductWithName> }> {
-  const [mealRows, calculated] = await Promise.all([loadStoredProjection(db, to), listCalculatedRepeats(db, oldest, to)]);
+  const [mealRows, calculated] = await Promise.all([loadStoredProjection(db, oldest, to), listCalculatedRepeats(db, oldest, to)]);
   const { slotsByMeal, products } = await loadMealSlots(db, mealRows.map((meal) => meal.id));
   return {
     meals: [
@@ -50,8 +51,15 @@ export function toProjectedMeal({ id, date, hour, createdAt, priority, status, u
   };
 }
 
+// Stored Meals not yet eaten as far as Stock knows (Planned or Unconfirmed,
+// both stored as "planned") from `oldest`, the first day a Meal is still
+// asked about: an older one counts as not eaten (spec "Unconfirmed Meals").
+export function stillToEatFrom(oldest: string) {
+  return and(eq(meals.status, "planned"), gte(meals.date, oldest));
+}
+
 // The stored Meals loadStockProjection takes in, before their slots.
-function loadStoredProjection(db: Db, to: string) {
+function loadStoredProjection(db: Db, oldest: string, to: string) {
   return db
     .select({
       id: meals.id,
@@ -64,7 +72,7 @@ function loadStoredProjection(db: Db, to: string) {
     })
     .from(meals)
     .innerJoin(mealTypes, eq(meals.mealTypeId, mealTypes.id))
-    .where(and(eq(meals.status, "planned"), eq(meals.untracked, false), lte(meals.date, to)));
+    .where(and(stillToEatFrom(oldest), eq(meals.untracked, false), lte(meals.date, to)));
 }
 
 // Each Meal's slots in order, as working out what they need takes them, by

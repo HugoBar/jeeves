@@ -35,7 +35,7 @@ export async function generateShoppingListAction(today: string, range: DateRange
   const dates = requireRecord(range);
   range = { from: requireDate(dates.from), to: requireDate(dates.to) };
   if (!isGenerateRange(today, range)) throw new MalformedRequest("dates Generate can use");
-  const result = await generateShoppingList(getDb(), range.from, range.to, oldestUnconfirmed(today));
+  const result = await generateShoppingList(getDb(), oldestUnconfirmed(today), range.from, range.to);
   refresh();
   return result.ok ? null : result.tooLarge;
 }

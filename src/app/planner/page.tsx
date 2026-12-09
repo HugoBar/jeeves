@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { plannerRange, unconfirmedFrom } from "@/core/planner";
+import { plannerRange, unconfirmedFrom, viewersOldestUnconfirmed } from "@/core/planner";
 import { getDb } from "@/db";
 import { listMeals } from "@/db/meals";
 import { listMealTypePriorities } from "@/db/meal-types";
@@ -20,12 +20,13 @@ export default async function PlannerPage() {
     listMeals(db, from, to),
     loadPickers(db),
     // Worked out in the browser, which knows how many days away each Meal is.
-    loadSuggestionContext(db, from, to),
+    loadSuggestionContext(db, unconfirmedFrom(utcToday), from, to),
     // New Meal's Shortfall warning places the Meal by its Meal Type's.
     listMealTypePriorities(db),
   ]);
-  // Every Meal before the last day shown takes Stock from the ones shown.
-  const plannerMeals = await toPlannerMeals(db, meals, to, unconfirmedFrom(utcToday));
+  // Every Meal still asked about before the last day shown takes Stock from
+  // the ones shown.
+  const plannerMeals = await toPlannerMeals(db, meals, viewersOldestUnconfirmed(utcToday), to);
 
   return (
     <section className={`page-wide ${styles.planner}`}>

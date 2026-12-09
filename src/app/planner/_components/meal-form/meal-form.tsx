@@ -56,7 +56,7 @@ export function draftSlot(
     slotCategoryLabel: (category ?? archived)?.label ?? "",
     slotCategoryArchived: archived !== undefined,
     food: draftFood(input, slotFoods),
-    warnings: null,
+    warnings: [],
   };
 }
 

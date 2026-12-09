@@ -81,13 +81,13 @@ export async function listShoppingList(db: Db): Promise<ShoppingListItem[]> {
 // asked about (loadStockProjection).
 export async function generateShoppingList(
   db: Db,
+  oldest: string,
   from: string,
   to: string,
-  oldest: string,
 ): Promise<{ ok: true } | { ok: false; tooLarge: string[] }> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`lock table ${shoppingListItems} in exclusive mode`);
-    const { meals, products } = await loadStockProjection(tx, to, oldest);
+    const { meals, products } = await loadStockProjection(tx, oldest, to);
     const items = await tx
       .select(listedItem)
       .from(shoppingListItems);
@@ -285,12 +285,11 @@ async function restockTickedItemsOrThrow(
   });
 }
 
-// Every Meal that could be Unconfirmed for any viewer, Planned and before
-// `before`, with the Products its slots use, for core's stockUncertainty.
-// Calculated repeats from `oldest` count too, using none
-// (listPlannedMealsBefore).
-export async function listUncertainCandidates(db: Db, before: string, oldest: string): Promise<UncertainCandidate[]> {
-  const planned = await listPlannedMealsBefore(db, before, oldest);
+// Every Meal that could be Unconfirmed for any viewer, Planned from `oldest`
+// to before `before`, with the Products its slots use, for core's
+// stockUncertainty. A calculated repeat uses none (listPlannedMealsBefore).
+export async function listUncertainCandidates(db: Db, oldest: string, before: string): Promise<UncertainCandidate[]> {
+  const planned = await listPlannedMealsBefore(db, oldest, before);
   const { slotsByMeal } = await loadMealSlots(db, planned.map((meal) => meal.id));
   return planned.map(({ id, status, date, untracked }) => ({
     status,

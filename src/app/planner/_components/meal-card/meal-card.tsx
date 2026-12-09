@@ -6,7 +6,7 @@ import type { CategoryKind } from "@/core/food-categories";
 import type { Weekday } from "@/core/meal-series";
 import type { AddedBack, ConfirmTakes } from "@/db/confirmation";
 import type { MealSeriesState } from "@/db/meals";
-import type { Week } from "@/core/planner";
+import type { ForOldest, Week } from "@/core/planner";
 import type { DefaultUnit } from "@/core/units";
 import { formatDayHeading, formatRepeats, t } from "@/strings";
 import { AddSlotSheet } from "../add-slot/add-slot";
@@ -55,9 +55,11 @@ export interface PlannerMealSlot {
   slotCategoryLabel: string;
   slotCategoryArchived: boolean;
   food: PlannerSlotFood;
-  // Null when the slot has nothing to warn about, or its Meal is Untracked,
-  // Confirmed or Skipped.
-  warnings: SlotWarnings | null;
+  // Its warnings worked out from each first day a viewer could still be
+  // asked about, as the server can't know the viewer's date; the slot shows
+  // the viewer's own (forViewer). Each is null when the slot has nothing to
+  // warn about, or its Meal is Untracked, Confirmed or Skipped.
+  warnings: ForOldest<SlotWarnings | null>[];
 }
 
 // What a slot's warnings show: each Product it is short of by its name, with

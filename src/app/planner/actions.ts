@@ -26,7 +26,7 @@ import {
   type NewMealSlotsResult,
 } from "@/core/meals";
 import { parseRepeatOn, type RepeatOnResult, type SeriesScope } from "@/core/meal-series";
-import { plannerRange } from "@/core/planner";
+import { oldestUnconfirmed, plannerRange } from "@/core/planner";
 import { AMOUNT_COLUMN, INTEGER_MAX, maxForColumn } from "@/core/amounts";
 import {
   requireBoolean,
@@ -394,7 +394,7 @@ export async function fillEmptySlotsAction(slotIds: string[], today: string): Pr
   requireDate(today);
   const db = getDb();
   const { from, to } = plannerRange(today);
-  const context = await loadSuggestionContext(db, from, to);
+  const context = await loadSuggestionContext(db, oldestUnconfirmed(today), from, to);
   const { fills, noQuantity } = fillEmptySlots({ ...context, slotIds, today });
   const filled = await fillEmptyMealSlots(db, fills);
   refresh();

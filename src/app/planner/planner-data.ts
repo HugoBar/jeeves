@@ -14,13 +14,22 @@ import { foodCategoryLabel, mealTypeLabel } from "@/strings";
 import type { Pickers, PlannerMeal, PlannerSlotFood, SlotWarnings, TemplateOption } from "./_components/meal-card/meal-card";
 
 // The Meals as their cards show them, each slot with its warnings. `to` is the
-// last day any of them can be on: every Meal up to it takes Stock from them.
-// `oldest` is the first day a Meal is still asked about (loadStockProjection).
-export async function toPlannerMeals(db: Db, meals: Meal[], to: string, oldest: string): Promise<PlannerMeal[]> {
-  const projectionInput = await loadStockProjection(db, to, oldest);
+// last day any of them can be on: every Meal still asked about up to it takes
+// Stock from them. Which Meals are still asked about depends on the viewer's
+// date, so the warnings are worked out from each of `oldests`, the first days
+// a viewer could still be asked about, earliest first
+// (viewersOldestUnconfirmed).
+export async function toPlannerMeals(db: Db, meals: Meal[], oldests: readonly string[], to: string): Promise<PlannerMeal[]> {
+  const projectionInput = await loadStockProjection(db, oldests[0]!, to);
   // Worked out on every request, so a change to Stock, a Meal Priority, a
   // Recipe or a slot shows in the warnings as soon as the planner does.
-  const projection = projectStock(projectionInput.meals, projectionInput.products);
+  const projections = oldests.map((oldest) => ({
+    oldest,
+    projection: projectStock(
+      projectionInput.meals.filter((meal) => meal.date >= oldest),
+      projectionInput.products,
+    ),
+  }));
   // Only a Confirmed Meal took anything for a Reopen to add back.
   const addsBack = await listReopenAddsBack(
     db,
@@ -50,7 +59,10 @@ export async function toPlannerMeals(db: Db, meals: Meal[], to: string, oldest: 
       slotCategoryLabel: foodCategoryLabel(slot.slotCategory),
       slotCategoryArchived: slot.slotCategory.archived,
       food: toPlannerSlotFood(slot),
-      warnings: toSlotWarnings(projection.get(slot.id), projectionInput.products),
+      warnings: projections.map(({ oldest, projection }) => ({
+        oldest,
+        value: toSlotWarnings(projection.get(slot.id), projectionInput.products),
+      })),
     })),
     addsBack: addsBack.get(meal.id) ?? [],
     takes: takes.get(meal.id) ?? { ok: true, products: [] },

@@ -58,7 +58,7 @@ describe("loadStockProjection", () => {
     await removeRecipe(db, recipe.id);
     await removeProduct(db, rice.id);
 
-    const { meals, products } = await loadStockProjection(db, "2026-11-30", "2000-01-01");
+    const { meals, products } = await loadStockProjection(db, "2000-01-01", "2026-11-30");
 
     const [unconfirmedSlot] = (await getMeal(db, unconfirmed.id))!.slots;
     const [plannedSlot] = (await getMeal(db, planned.id))!.slots;
@@ -107,6 +107,21 @@ describe("loadStockProjection", () => {
     );
   });
 
+  it("leaves out a Planned Meal before the first day still asked about, which stays as it was", async () => {
+    const lunch = (await listActiveMealTypes(db)).find((mealType) => mealType.seedKey === "lunch")!;
+    const meal = (date: string) => createMeal(db, { date, hour: "12:30", name: null, mealTypeId: lunch.id });
+    // The first day asked about is Monday 2 Nov 2026.
+    const tooOld = await meal("2026-11-01");
+    const asked = await meal("2026-11-02");
+
+    const { meals } = await loadStockProjection(db, "2026-11-02", "2026-11-30");
+
+    const ids = meals.map((m) => m.id);
+    expect(ids).toContain(asked.id);
+    expect(ids).not.toContain(tooOld.id);
+    expect((await getMeal(db, tooOld.id))!.status).toBe("planned");
+  });
+
   it("loads empty and Leftovers slots, in their order", async () => {
     const dinner = (await listActiveMealTypes(db)).find((mealType) => mealType.seedKey === "dinner")!;
     const slotCategoryId = (await listActiveCategories(db))[0]!.id;
@@ -119,7 +134,7 @@ describe("loadStockProjection", () => {
     const [first, second] = (await getMeal(db, meal.id))!.slots;
     await fillMealSlot(db, first!.id, { content: "leftovers" });
 
-    const { meals } = await loadStockProjection(db, "2026-11-30", "2000-01-01");
+    const { meals } = await loadStockProjection(db, "2000-01-01", "2026-11-30");
 
     expect(meals.find((m) => m.id === meal.id)!.slots).toEqual([
       { id: first!.id, content: "leftovers" },

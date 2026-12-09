@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const utcToday = new Date().toISOString().slice(0, 10);
   let candidates: UnconfirmedCandidate[] = [];
   try {
-    candidates = (await listPlannedMealsBefore(getDb(), unconfirmedBefore(utcToday), unconfirmedFrom(utcToday))).map(({ status, date }) => ({
+    candidates = (await listPlannedMealsBefore(getDb(), unconfirmedFrom(utcToday), unconfirmedBefore(utcToday))).map(({ status, date }) => ({
       status,
       date,
     }));
