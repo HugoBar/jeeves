@@ -159,4 +159,4 @@ _Avoid_: Not counted, external meal
 A past Meal in which nothing was eaten: it counts toward neither history nor Stock.
 
 **Unconfirmed**:
-A Meal whose day has passed without being Confirmed or Skipped.
+A Meal whose day has passed without being Confirmed or Skipped, dated no earlier than the Monday of the viewer's last week. An older one is no longer asked about and takes no Stock.

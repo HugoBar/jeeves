@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { localDate, mondayOf, oldestUnconfirmed, plannerRange, plannerWeeks, unconfirmedBefore, unconfirmedFrom } from "./index";
+import {
+  forViewer,
+  localDate,
+  mondayOf,
+  oldestUnconfirmed,
+  plannerRange,
+  plannerWeeks,
+  unconfirmedBefore,
+  unconfirmedFrom,
+  viewersOldestUnconfirmed,
+} from "./index";
 
 describe("plannerWeeks", () => {
   it("is this week and next week, Monday to Sunday", () => {
@@ -82,6 +92,37 @@ describe("unconfirmedFrom", () => {
   it("is the Monday of the last week of a viewer a day behind UTC", () => {
     expect(unconfirmedFrom("2026-12-08")).toBe("2026-11-30");
     expect(unconfirmedFrom("2026-12-07")).toBe("2026-11-23");
+  });
+});
+
+describe("viewersOldestUnconfirmed", () => {
+  // Any viewer's date is within a day of the UTC one.
+  it("is the one Monday every viewer's last week starts on, midweek", () => {
+    expect(viewersOldestUnconfirmed("2026-12-09")).toEqual(["2026-11-30"]);
+  });
+
+  it("is both Mondays, earliest first, when a viewer's date can be on either side of one", () => {
+    expect(viewersOldestUnconfirmed("2026-12-07")).toEqual(["2026-11-23", "2026-11-30"]);
+    expect(viewersOldestUnconfirmed("2026-12-06")).toEqual(["2026-11-23", "2026-11-30"]);
+  });
+});
+
+describe("forViewer", () => {
+  const values = [
+    { oldest: "2026-11-23", value: "from the 23rd" },
+    { oldest: "2026-11-30", value: "from the 30th" },
+  ];
+
+  it("is the value worked out from the viewer's own first day still asked about", () => {
+    expect(forViewer(values, "2026-12-06")).toBe("from the 23rd");
+    expect(forViewer(values, "2026-12-07")).toBe("from the 30th");
+  });
+
+  // A viewer whose clock is set far from the server's, as the development
+  // fake clock can be.
+  it("is the latest worked out before the viewer's own, else the earliest", () => {
+    expect(forViewer(values, "2027-12-08")).toBe("from the 30th");
+    expect(forViewer(values, "2025-12-08")).toBe("from the 23rd");
   });
 });
 

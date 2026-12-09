@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { sortByName } from "@/core/names";
-import { plannerRange, unconfirmedBefore, unconfirmedFrom } from "@/core/planner";
+import { plannerRange, unconfirmedBefore, viewersOldestUnconfirmed } from "@/core/planner";
 import { datedShortfalls, datedUnknowns } from "@/core/shopping-list";
 import { getDb } from "@/db";
 import { listActiveProducts } from "@/db/products";
@@ -15,14 +15,24 @@ export default async function ShoppingListPage() {
   // Which Meals are Unconfirmed, and which two weeks the Planner covers,
   // depend on the viewer's date, known only in the browser, so this loads
   // every Meal any viewer could see as Unconfirmed, and the Shortfalls of
-  // every day any viewer's two weeks could hold.
+  // every day any viewer's two weeks could hold. Which Meals still take
+  // Stock depends on it too, so the Shortfalls are worked out from each
+  // first day a viewer could still be asked about.
   const utcToday = new Date().toISOString().slice(0, 10);
+  const oldests = viewersOldestUnconfirmed(utcToday);
   const [items, products, candidates, projection] = await Promise.all([
     listShoppingList(db),
     listActiveProducts(db),
-    listUncertainCandidates(db, unconfirmedBefore(utcToday), unconfirmedFrom(utcToday)),
-    loadStockProjection(db, plannerRange(utcToday).to, unconfirmedFrom(utcToday)),
+    listUncertainCandidates(db, oldests[0]!, unconfirmedBefore(utcToday)),
+    loadStockProjection(db, oldests[0]!, plannerRange(utcToday).to),
   ]);
+  const needs = oldests.map((oldest) => {
+    const meals = projection.meals.filter((meal) => meal.date >= oldest);
+    return {
+      oldest,
+      value: { shortfalls: datedShortfalls(meals, projection.products), unknownNeeds: datedUnknowns(meals, projection.products) },
+    };
+  });
   // Only what the add field shows: Archived Products never do.
   const addable = sortByName(products).map(({ id, name, defaultUnit, packSize, stock }) => ({
     id,
@@ -36,8 +46,7 @@ export default async function ShoppingListPage() {
       items={items}
       products={addable}
       candidates={candidates}
-      shortfalls={datedShortfalls(projection.meals, projection.products)}
-      unknownNeeds={datedUnknowns(projection.meals, projection.products)}
+      needs={needs}
       shortfallProducts={[...projection.products].map(([id, { name, defaultUnit }]) => ({ id, name, defaultUnit }))}
     />
   );

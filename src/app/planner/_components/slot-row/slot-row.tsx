@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { asksForAnotherFood } from "@/core/meals";
+import { forViewer } from "@/core/planner";
 import { shortfallUrgency } from "@/core/projected-stock";
 import { formatPortions, formatQuantity, t } from "@/strings";
 import { FoodCategoryPill } from "../../../_components/food-category-pill/food-category-pill";
@@ -75,6 +76,7 @@ export function SlotRow({
   const tappable = changeable && !archived;
   // The category is asked for first: no food can be picked until it changes.
   const asksForFood = !archived && asksForAnotherFood(meal, isArchivedFood(slot.food), today);
+  const warnings = forViewer(slot.warnings, today);
   const summary = (
     <SlotSummary slot={slot} showAmount={!asksForCategory} chevron={tappable} tagsArchived={!asksForFood} />
   );
@@ -118,7 +120,7 @@ export function SlotRow({
           onClose={() => setPicking(null)}
         />
       )}
-      {slot.warnings && <SlotWarningStrips warnings={slot.warnings} mealDate={meal.date} today={today} />}
+      {warnings && <SlotWarningStrips warnings={warnings} mealDate={meal.date} today={today} />}
     </li>
   );
 }

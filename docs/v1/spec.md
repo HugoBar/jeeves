@@ -60,7 +60,7 @@ I want one place that knows what food is in my Pantry, what I can cook from it, 
 - A repeat shows a "Repeats" label with the series' days: "Repeats Mon to Fri" for three or more days in a row, "Repeats daily" for all seven, "Repeats Mon, Wed, Fri" otherwise (two days in a row too: "Repeats Mon, Tue"), "Repeats Mon" for one. Weeks run Monday to Sunday, so a run never goes on past Sunday: Sat, Sun and Mon show as "Repeats Mon, Sat, Sun".
 
 ### Projected Stock and warnings
-- Projected Stock at a Meal = current Stock minus every Planned or Unconfirmed, non-Untracked Meal served before it. Order: date, then Meal Priority (1 first), then hour, then the Meal created first.
+- Projected Stock at a Meal = current Stock minus every Planned or Unconfirmed, non-Untracked Meal served before it. An older Planned Meal no longer asked about takes nothing, here or in Generate (see Unconfirmed Meals). Order: date, then Meal Priority (1 first), then hour, then the Meal created first.
 - Each Meal Slot with a Shortfall shows a warning listing Products and amounts short. Red if the Meal is ≤ 1 day away, amber otherwise. Never blocks.
 - Changing Meal Priority never alters planned Meals; warnings recalculate immediately.
 
@@ -72,6 +72,7 @@ I want one place that knows what food is in my Pantry, what I can cook from it, 
 
 ### Unconfirmed Meals
 See [#1](https://github.com/HugoBar/jeeves/issues/1). Daily 03:00 in-app badge + "Needs confirmation" list; Saturday "Close this week" banner; from 03:00 Monday, a non-dismissable resolution screen for any earlier week's Unconfirmed Meals. Unconfirmed Meals count as eaten for projections and as history for variety.
+- Unconfirmed stops at the Monday of the viewer's last week, for stored Meals and calculated repeats alike. Jeeves is a day-to-day companion for Meals and Stock, not a full record: Meals are meant to be confirmed daily, or at least twice a week, and nobody remembers what they ate weeks ago. An older Planned Meal is no longer asked about anywhere (badge, Needs confirmation, resolution screen, banners) and counts as not eaten: it takes no Stock. Nothing is written to it; it stays Planned in the database, as reading a screen never changes data.
 
 ### Suggestions
 - One Suggestion plus 2 alternatives per empty Meal Slot of a Planned or Unconfirmed Meal. Candidates: non-Archived Recipes and Products carrying the Slot Category. A slot whose Slot Category is Archived gets none. Archived Food Categories on Recipes and Products are ignored.

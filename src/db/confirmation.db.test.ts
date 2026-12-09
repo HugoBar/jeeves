@@ -239,7 +239,7 @@ describe("confirmMeal", () => {
     const meal = await aMeal(TODAY, []);
     await confirmMeal(db, meal.id, { untracked: false, today: TODAY });
 
-    const { meals } = await loadStockProjection(db, "2026-12-31", "2000-01-01");
+    const { meals } = await loadStockProjection(db, "2000-01-01", "2026-12-31");
 
     expect(meals.map((projected) => projected.id)).not.toContain(meal.id);
   });
@@ -329,7 +329,7 @@ describe("skipMeal", () => {
     const meal = await aMeal(TODAY, [{ content: "product", productId: crackers.id, quantity: 4 }]);
     await skipMeal(db, meal.id, TODAY);
 
-    const { meals } = await loadStockProjection(db, "2026-12-31", "2000-01-01");
+    const { meals } = await loadStockProjection(db, "2000-01-01", "2026-12-31");
 
     expect(meals.map((projected) => projected.id)).not.toContain(meal.id);
     expect(meals.flatMap((projected) => projected.slots)).not.toContainEqual(

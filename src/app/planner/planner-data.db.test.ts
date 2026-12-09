@@ -52,10 +52,14 @@ async function lunchOf(productId: string, quantity: number, { date = TODAY, untr
   );
 }
 
-// The Meals of the planner's two weeks, from TODAY's Monday, as the cards show them.
-async function plannerMeals() {
-  return toPlannerMeals(db, await listMeals(db, "2026-11-09", LAST_DAY), LAST_DAY, "2000-01-01");
+// The Meals of the planner's two weeks, from TODAY's Monday, as the cards
+// show them, with warnings from each of `oldests`.
+async function plannerMeals(oldests = ["2000-01-01"]) {
+  return toPlannerMeals(db, await listMeals(db, "2026-11-09", LAST_DAY), oldests, LAST_DAY);
 }
+
+// Warnings worked out from the one first day plannerMeals takes by default.
+const fromAnyDay = <T,>(value: T) => [{ oldest: "2000-01-01", value }];
 
 describe("loadPickers", () => {
   it("lists Meal Types by the hour their Meals usually are, added ones with no Meals last", async () => {
@@ -124,10 +128,28 @@ describe("toPlannerMeals", () => {
 
     const [meal] = await plannerMeals();
 
-    expect(meal!.slots[0]!.warnings).toEqual({
-      shortfalls: [{ name: "Oats", amount: 30, defaultUnit: "g" }],
-      unprojectable: [],
-    });
+    expect(meal!.slots[0]!.warnings).toEqual(
+      fromAnyDay({
+        shortfalls: [{ name: "Oats", amount: 30, defaultUnit: "g" }],
+        unprojectable: [],
+      }),
+    );
+  });
+
+  // A viewer could be on either side of Monday 2 November: Monday 26 October
+  // or 2 November starts their last week, so a Meal on Wednesday 28 October
+  // is still asked about for one and wasn't eaten for the other.
+  it("works out the warnings from each first day a viewer could still be asked about", async () => {
+    const oats = await product("Oats", 50);
+    await lunchOf(oats, 50, { date: "2026-10-28" });
+    await lunchOf(oats, 80);
+
+    const meal = (await plannerMeals(["2026-10-26", "2026-11-02"])).find((found) => found.date === TODAY);
+
+    expect(meal!.slots[0]!.warnings).toEqual([
+      { oldest: "2026-10-26", value: { shortfalls: [{ name: "Oats", amount: 80, defaultUnit: "g" }], unprojectable: [] } },
+      { oldest: "2026-11-02", value: { shortfalls: [{ name: "Oats", amount: 30, defaultUnit: "g" }], unprojectable: [] } },
+    ]);
   });
 
   it("names each Product a slot's Recipe uses in a unit its Stock can't be counted in", async () => {
@@ -154,10 +176,12 @@ describe("toPlannerMeals", () => {
 
     const [meal] = await plannerMeals();
 
-    expect(meal!.slots[0]!.warnings).toEqual({
-      shortfalls: [{ name: "Oats", amount: 80, defaultUnit: "g" }],
-      unprojectable: ["Honey"],
-    });
+    expect(meal!.slots[0]!.warnings).toEqual(
+      fromAnyDay({
+        shortfalls: [{ name: "Oats", amount: 80, defaultUnit: "g" }],
+        unprojectable: ["Honey"],
+      }),
+    );
   });
 
   it("gives a slot Stock covers no warnings", async () => {
@@ -165,7 +189,7 @@ describe("toPlannerMeals", () => {
 
     const [meal] = await plannerMeals();
 
-    expect(meal!.slots[0]!.warnings).toBeNull();
+    expect(meal!.slots[0]!.warnings).toEqual(fromAnyDay(null));
   });
 
   it("says what Confirm takes only for a tracked Planned Meal", async () => {

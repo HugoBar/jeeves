@@ -12,7 +12,7 @@ import { activeCategoryIdsByProduct } from "./food-categories";
 import type { Db } from "./index";
 import { listCalculatedRepeats, storedSlotId } from "./meal-series";
 import { listFoodsForSlots } from "./meals";
-import { loadMealSlots, toProjectedMeal, type ProjectedProductWithName } from "./projected-stock";
+import { loadMealSlots, stillToEatFrom, toProjectedMeal, type ProjectedProductWithName } from "./projected-stock";
 import { finalCategoryIdsByRecipe } from "./recipes";
 import { foodCategories, ingredients, mealSlots, meals, mealTypes, products } from "./schema";
 
@@ -32,14 +32,15 @@ export interface SuggestionContext {
 // Everything Suggestions for a slot from `from` to `to` look at (spec
 // "Suggestions"): every Meal of any status from VARIETY_WINDOW_DAYS before
 // `from` to `to`, which variety compares against, and every Meal not yet
-// eaten as far as Stock knows up to `to`, however far back, which Projected
-// Stock takes from. The calculated repeats from `from` to `to` count as
-// Planned Meals with every slot empty (listCalculatedRepeats): holding no
-// food, earlier ones matter to neither variety nor Stock. The candidates are the
+// eaten as far as Stock knows from `oldest`, the first day a Meal is still
+// asked about, to `to`, which Projected Stock takes from. The calculated
+// repeats from `from` to `to` count as Planned Meals with every slot empty
+// (listCalculatedRepeats): holding no food, earlier ones matter to neither
+// variety nor Stock. The candidates are the
 // non-Archived Recipes and Products, by name. Every Product comes with its
 // Stock, and every Food Category with its Role or Kind and whether it is
 // Archived.
-export async function loadSuggestionContext(db: Db, from: string, to: string): Promise<SuggestionContext> {
+export async function loadSuggestionContext(db: Db, oldest: string, from: string, to: string): Promise<SuggestionContext> {
   const [mealRows, calculated, foods, categoryRows, productRows, quantities] = await Promise.all([
     db
       .select({
@@ -55,7 +56,7 @@ export async function loadSuggestionContext(db: Db, from: string, to: string): P
       .innerJoin(mealTypes, eq(meals.mealTypeId, mealTypes.id))
       .where(
         or(
-          and(eq(meals.status, "planned"), lte(meals.date, to)),
+          and(stillToEatFrom(oldest), lte(meals.date, to)),
           and(gte(meals.date, addDays(from, -VARIETY_WINDOW_DAYS)), lte(meals.date, to)),
         ),
       ),

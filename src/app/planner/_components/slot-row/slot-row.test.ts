@@ -78,11 +78,27 @@ describe("a slot on a Meal card", () => {
   });
 
   describe("its warnings", () => {
-    const strips = (warnings: SlotWarnings, date = today) =>
+    // Worked out from the viewer's own first day still asked about, Monday
+    // 19 Oct, the Monday of their last week.
+    const stripsOf = (warnings: PlannerMealSlot["warnings"], date = today) =>
       [...row({ warnings }, { date }).html.matchAll(/<div class="slotStrip ([^"]*)"[^>]*>(.*?)<\/div>/g)].map(
         (strip) => ({ tone: strip[1], text: markupText(strip[2]!) }),
       );
+    const strips = (warnings: SlotWarnings, date = today) => stripsOf([{ oldest: "2026-10-19", value: warnings }], date);
     const spinach = { name: "Spinach", amount: 100, defaultUnit: "g" as const };
+
+    // The server can't know the viewer's date, so it sends the warnings for
+    // each first day a viewer could still be asked about.
+    it("shows those worked out from the viewer's own first day still asked about", () => {
+      const fromEarlier = { shortfalls: [spinach], unprojectable: [] };
+      expect(
+        stripsOf([
+          { oldest: "2026-10-12", value: fromEarlier },
+          { oldest: "2026-10-19", value: null },
+        ]),
+      ).toEqual([]);
+      expect(stripsOf([{ oldest: "2026-10-19", value: fromEarlier }])).toHaveLength(1);
+    });
 
     it.each([
       ["today", today, "slotStripUrgent"],

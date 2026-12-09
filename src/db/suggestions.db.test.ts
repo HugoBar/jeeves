@@ -54,8 +54,11 @@ describe("loadSuggestionContext", () => {
       return created;
     };
 
-    // Long before the planner's days: Unconfirmed, it still takes Stock.
+    // Long before the planner's days but still asked about: Unconfirmed, it
+    // still takes Stock.
     const unconfirmed = await meal("2026-10-01");
+    // Before the first day still asked about: not eaten, so it takes nothing.
+    const tooOld = await meal("2026-09-27");
     await addMealSlot(db, unconfirmed.id, { slotCategoryId: fruit, fill: { content: "product", productId: apple.id, quantity: 5 } });
     // Long before too, but eaten: neither Stock nor variety needs it.
     const longAgo = await meal("2026-10-02", "confirmed");
@@ -66,10 +69,11 @@ describe("loadSuggestionContext", () => {
     await addMealSlot(db, planned.id, { slotCategoryId: mainDish, fill: { content: "recipe", recipeId: pilaf.id, portions: 2 } });
     const afterDays = await meal("2026-11-23");
 
-    const context = await loadSuggestionContext(db, "2026-11-09", "2026-11-22");
+    const context = await loadSuggestionContext(db, "2026-09-28", "2026-11-09", "2026-11-22");
 
     expect(context.meals.map((found) => found.id).sort()).toEqual([unconfirmed.id, history.id, planned.id].sort());
     expect(context.meals.map((found) => found.id)).not.toContain(longAgo.id);
+    expect(context.meals.map((found) => found.id)).not.toContain(tooOld.id);
     expect(context.meals.map((found) => found.id)).not.toContain(afterDays.id);
     const [historySlot] = (await getMeal(db, history.id))!.slots;
     expect(context.meals.find((found) => found.id === history.id)).toEqual({

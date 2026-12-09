@@ -17,6 +17,7 @@ import {
   type UncertainCandidate,
 } from "@/core/shopping-list";
 import { sortByName } from "@/core/names";
+import { forViewer, type ForOldest } from "@/core/planner";
 import type { DefaultUnit } from "@/core/units";
 import type { ShoppingListItem } from "@/db/shopping-list";
 import {
@@ -46,27 +47,37 @@ import { ChooseDates, datesLabel } from "./choose-dates";
 import { RestockTicked } from "./restock-ticked";
 import styles from "./shopping-list.module.css";
 
+// What Meals are short of: each day's Shortfalls and the days some need
+// can't be worked out on.
+export interface DatedNeeds {
+  shortfalls: DatedShortfall[];
+  unknownNeeds: DatedUnknown[];
+}
+
 // "Today" is the date in the viewer's time zone (spec "Platform"), which
-// decides the Planner's current week and which Meals are Unconfirmed.
+// decides the Planner's current week, which Meals are Unconfirmed and which
+// still take Stock. `needs` are worked out from each first day a viewer could
+// still be asked about, earliest first; the list uses the viewer's own
+// (forViewer), the earliest until it knows.
 export function ShoppingList({
   items,
   products,
   candidates,
-  shortfalls,
-  unknownNeeds,
+  needs,
   shortfallProducts,
 }: {
   items: ShoppingListItem[];
   products: HandAddProduct[];
   candidates: UncertainCandidate[];
-  shortfalls: DatedShortfall[];
-  unknownNeeds: DatedUnknown[];
+  needs: ForOldest<DatedNeeds>[];
   shortfallProducts: ShortfallProduct[];
 }) {
+  const today = useViewerNow()?.date ?? null;
+  const { shortfalls, unknownNeeds } = (today ? forViewer(needs, today) : needs[0]?.value) ?? { shortfalls: [], unknownNeeds: [] };
   return (
     <ShoppingListView
       items={items}
-      today={useViewerNow()?.date ?? null}
+      today={today}
       products={products}
       candidates={candidates}
       shortfalls={shortfalls}

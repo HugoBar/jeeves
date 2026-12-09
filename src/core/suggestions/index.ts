@@ -1,5 +1,5 @@
 import type { CategoryKind } from "@/core/food-categories";
-import type { MealSlotFill } from "@/core/meals";
+import { isNoLongerAsked, type MealSlotFill } from "@/core/meals";
 import { addDays, daysBetween, mondayOf } from "@/core/planner";
 import { AMOUNT_COLUMN, roundForColumn } from "@/core/amounts";
 import {
@@ -120,12 +120,13 @@ interface Compared {
 // One Suggestion plus up to 2 alternatives for an empty Meal Slot, best
 // first. Each candidate starts at 0, gains points for how much of it the
 // Pantry is expected to hold at that Meal, and loses points for what was
-// eaten, or is planned, near the slot. None for a slot that holds
-// something, or whose Meal is Confirmed or Skipped. Nothing carries an
+// eaten, or is planned, near the slot; a Meal no longer asked about counts
+// for neither (isNoLongerAsked). None for a slot that holds something, or
+// whose Meal is Confirmed or Skipped. Nothing carries an
 // Archived Slot Category, so such a slot gets none either.
 export function suggestForSlot({
   slotId,
-  meals,
+  meals: given,
   candidates,
   categories,
   products,
@@ -133,6 +134,7 @@ export function suggestForSlot({
   weights = DEFAULT_SUGGESTION_WEIGHTS,
   countMinorIngredients = false,
 }: SuggestionInput): Suggestion[] {
+  const meals = given.filter((meal) => !isNoLongerAsked(meal, today));
   const meal = meals.find((found) => found.slots.some((slot) => slot.id === slotId));
   const slot = meal?.slots.find((found) => found.id === slotId);
   if (!meal || !slot || slot.content !== "empty" || meal.status !== "planned") return [];

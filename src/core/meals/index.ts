@@ -476,6 +476,13 @@ export function isUnconfirmed(meal: { status: MealStatus; date: string }, today:
   return meal.status === "planned" && meal.date < today && meal.date >= oldestUnconfirmed(today);
 }
 
+// A Meal still "planned" but dated before the Monday of the viewer's last
+// week is no longer asked about (isUnconfirmed) and counts as not eaten: it
+// takes no Stock and is no history (spec "Unconfirmed Meals").
+export function isNoLongerAsked(meal: { status: MealStatus; date: string }, today: string): boolean {
+  return meal.status === "planned" && meal.date < oldestUnconfirmed(today);
+}
+
 // What a Meal's card shows as its status; null for a Planned Meal, which
 // shows nothing. Skipped doesn't say whether the Meal is Untracked.
 export type MealCardStatus =

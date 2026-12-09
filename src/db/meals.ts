@@ -37,6 +37,7 @@ import {
   storedSlotIfAny,
 } from "./meal-series";
 import { listActiveProducts } from "./products";
+import { stillToEatFrom } from "./projected-stock";
 import { finalCategoryIdsByRecipe, listActiveRecipes } from "./recipes";
 import { foodCategories, mealSeriesVersions, mealSlots, meals, mealTypes, products, recipes } from "./schema";
 
@@ -207,14 +208,13 @@ export async function listMeals(db: Db, from: string, to: string): Promise<Meal[
   return [...(await toMeals(db, stored)), ...calculated];
 }
 
-// Every Meal stored as "planned" dated before `before`, and every calculated
-// repeat from `oldest` (core's unconfirmedFrom) to before it, in no order:
-// the Unconfirmed Meals of any viewer whose date is `before` or earlier
-// (spec "Platform"). Older days have no calculated repeats, as they are no
-// longer asked about.
-export async function listPlannedMealsBefore(db: Db, before: string, oldest: string): Promise<Meal[]> {
+// Every Meal from `oldest` (core's unconfirmedFrom) to before `before`,
+// stored as "planned" or calculated, in no order: the Unconfirmed Meals of
+// any viewer whose date is `before` or earlier (spec "Platform"). Older
+// Meals are no longer asked about, so they are not read at all.
+export async function listPlannedMealsBefore(db: Db, oldest: string, before: string): Promise<Meal[]> {
   const [stored, calculated] = await Promise.all([
-    selectMeals(db).where(and(eq(meals.status, "planned"), lt(meals.date, before))),
+    selectMeals(db).where(and(stillToEatFrom(oldest), lt(meals.date, before))),
     listCalculatedRepeats(db, oldest, addDays(before, -1)),
   ]);
   return [...(await toMeals(db, stored)), ...calculated];

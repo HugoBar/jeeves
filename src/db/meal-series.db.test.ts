@@ -137,7 +137,7 @@ describe("calculated repeats", () => {
     // Monday 15 November 2027, a year on.
     expect(await skipMeal(db, repeatId(seriesId, "2027-11-15"), "2027-11-16")).toBe(true);
     expect(await confirmMeal(db, repeatId(seriesId, "2027-11-17"), { untracked: true, today: "2027-11-17" })).toEqual({ ok: true });
-    await generateShoppingList(db, "2027-11-15", "2027-11-21", "2027-11-08");
+    await generateShoppingList(db, "2027-11-08", "2027-11-15", "2027-11-21");
 
     expect((await shownNamed("Clock Ahead", "2026-12-06")).map((meal) => [meal.date, meal.id])).toEqual(before);
     expect(before.map(([date]) => date)).toEqual([
@@ -1196,17 +1196,17 @@ describe("calculated repeats as every screen reads them", () => {
     });
   });
 
-  it("listPlannedMealsBefore gives the calculated repeats from the oldest day still asked about to before the day", async () => {
-    const { meal, repeat } = await startSeries("Unconfirmed Repeat");
+  it("listPlannedMealsBefore gives the Meals from the oldest day still asked about to before the day", async () => {
+    const { repeat } = await startSeries("Unconfirmed Repeat");
 
-    const listed = (await listPlannedMealsBefore(db, "2026-11-20", "2026-11-16")).filter(
+    const listed = (await listPlannedMealsBefore(db, "2026-11-16", "2026-11-20")).filter(
       (one) => one.name === "Unconfirmed Repeat",
     );
 
-    // The 13th is before the oldest day; the stored starting Meal stays.
+    // The stored starting Meal on the 12th and the repeat on the 13th are
+    // before the oldest day.
     expect(listed.map((one) => [one.id, one.status]).sort()).toEqual(
       [
-        [meal.id, "planned"],
         [repeat("2026-11-16"), "planned"],
         [repeat("2026-11-18"), "planned"],
       ].sort(),
@@ -1217,7 +1217,7 @@ describe("calculated repeats as every screen reads them", () => {
     const { repeat } = await startSeries("Projected Repeat");
     const { repeat: untracked } = await startSeries("Projected Untracked Repeat", true);
 
-    const { meals: projected } = await loadStockProjection(db, "2026-11-16", "2026-11-13");
+    const { meals: projected } = await loadStockProjection(db, "2026-11-13", "2026-11-16");
 
     const ids = projected.map((one) => one.id);
     expect(ids).toEqual(expect.arrayContaining([repeat("2026-11-13"), repeat("2026-11-16")]));
@@ -1238,7 +1238,7 @@ describe("calculated repeats as every screen reads them", () => {
   it("Suggestions take in the calculated repeats of their days only, every slot empty", async () => {
     const { repeat, mainDish } = await startSeries("Suggested Repeat");
 
-    const { meals: near } = await loadSuggestionContext(db, "2026-11-16", "2026-11-18");
+    const { meals: near } = await loadSuggestionContext(db, "2000-01-01", "2026-11-16", "2026-11-18");
 
     const ids = near.map((one) => one.id);
     // No food, so neither variety nor Stock looks at an earlier one.
@@ -1254,7 +1254,7 @@ describe("calculated repeats as every screen reads them", () => {
   it("the stock uncertain banner counts the calculated repeats from the oldest day still asked about, using no Products", async () => {
     const days = ["2026-11-13", "2026-11-16", "2026-11-18", "2026-11-20"];
     const perDay = async () => {
-      const candidates = await listUncertainCandidates(db, "2026-11-19", "2026-11-16");
+      const candidates = await listUncertainCandidates(db, "2026-11-16", "2026-11-19");
       return days.map((day) => candidates.filter((one) => one.date === day).length);
     };
     const before = await perDay();
@@ -1264,7 +1264,7 @@ describe("calculated repeats as every screen reads them", () => {
     const after = await perDay();
     // One more on each ticked day from the 16th to before the 19th.
     expect(after.map((count, index) => count - before[index]!)).toEqual([0, 1, 1, 0]);
-    expect(await listUncertainCandidates(db, "2026-11-19", "2026-11-16")).toContainEqual({
+    expect(await listUncertainCandidates(db, "2026-11-16", "2026-11-19")).toContainEqual({
       status: "planned",
       date: "2026-11-18",
       untracked: false,

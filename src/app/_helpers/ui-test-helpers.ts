@@ -84,7 +84,7 @@ export const sampleSlot = (overrides: Partial<PlannerMealSlot> = {}): PlannerMea
   slotCategoryLabel: "Main Dish",
   slotCategoryArchived: false,
   food: { content: "empty" },
-  warnings: null,
+  warnings: [],
   ...overrides,
 });
 
