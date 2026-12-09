@@ -3,6 +3,7 @@ import {
   canChangeMeal,
   canReopen,
   reopensAs,
+  isNoLongerAsked,
   isUnconfirmed,
   mealCardStatus,
   needingConfirmation,
@@ -733,6 +734,19 @@ describe("isUnconfirmed", () => {
     // Wednesday 9 December: last week starts on Monday 30 November.
     expect(isUnconfirmed({ status: "planned", date: "2026-11-30" }, "2026-12-09")).toBe(true);
     expect(isUnconfirmed({ status: "planned", date: "2026-11-29" }, "2026-12-09")).toBe(false);
+  });
+});
+
+describe("isNoLongerAsked", () => {
+  // Wednesday 9 December: last week starts on Monday 30 November.
+  it("is a Planned Meal before the Monday of the viewer's last week", () => {
+    expect(isNoLongerAsked({ status: "planned", date: "2026-11-29" }, "2026-12-09")).toBe(true);
+    expect(isNoLongerAsked({ status: "planned", date: "2026-11-30" }, "2026-12-09")).toBe(false);
+  });
+
+  it("is not a Confirmed or Skipped Meal, however old", () => {
+    expect(isNoLongerAsked({ status: "confirmed", date: "2026-11-01" }, "2026-12-09")).toBe(false);
+    expect(isNoLongerAsked({ status: "skipped", date: "2026-11-01" }, "2026-12-09")).toBe(false);
   });
 });
 

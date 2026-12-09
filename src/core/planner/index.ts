@@ -77,6 +77,31 @@ export function unconfirmedFrom(utcToday: string): string {
   return oldestUnconfirmed(addDays(utcToday, -1));
 }
 
+// Each first day a Meal can still be Unconfirmed on for some viewer, earliest
+// first: one Monday, or two when a viewer's date, within a day of the UTC
+// one, `utcToday`, can be on either side of a Monday.
+export function viewersOldestUnconfirmed(utcToday: string): string[] {
+  const mondays = [-1, 0, 1].map((days) => oldestUnconfirmed(addDays(utcToday, days)));
+  return [...new Set(mondays)];
+}
+
+// A value the server works out once for each first day a viewer could still
+// be asked about (viewersOldestUnconfirmed), as it can't know the viewer's
+// date.
+export interface ForOldest<T> {
+  oldest: string;
+  value: T;
+}
+
+// The value of `values`, earliest first, worked out for the viewer whose
+// date is `today`: from their own oldestUnconfirmed. A viewer whose clock is
+// far from the server's, such as the development fake clock, gets the latest
+// worked out before theirs, else the earliest.
+export function forViewer<T>(values: readonly ForOldest<T>[], today: string): T | undefined {
+  const own = oldestUnconfirmed(today);
+  return (values.findLast((value) => value.oldest <= own) ?? values[0])?.value;
+}
+
 // The time of day of `moment`, "HH:MM", in the time zone of whoever runs it.
 export function localHour(moment: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");

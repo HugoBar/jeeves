@@ -121,6 +121,15 @@ describe("suggestForSlot", () => {
     const yesterday = (slotCategoryId: string, food: SuggestionCandidate, fields: Partial<SuggestionMeal> = {}) =>
       aMeal("yesterday", "2026-11-08", [filledSlot("eaten", slotCategoryId, food)], { status: "confirmed", ...fields });
 
+    // Today is Monday 9 Nov: a Meal before Monday 2 Nov still Planned is no
+    // longer asked about and wasn't eaten, so it is no history.
+    it("doesn't compare against a Planned Meal before the Monday of last week", () => {
+      const tooOld = aMeal("too-old", "2026-11-01", [filledSlot("eaten", "main", steak)]);
+      expect(suggest("main", [steak], { date: "2026-11-03", others: [tooOld] })).toEqual([
+        { content: "recipe", id: "steak", score: 0 },
+      ]);
+    });
+
     it("prefers fish in a Main Dish slot after steak yesterday", () => {
       const suggestions = suggest("main", [steak, stew, salmon, risotto], { others: [yesterday("main", steak)] });
       // Steak is the same item (-1) and shares Red Meat (-0.5); the stew
@@ -274,6 +283,15 @@ describe("suggestForSlot", () => {
       const products = stocked({ beef: 100 });
       expect(scoreOf(suggest("main", [steak], { products }), "steak")).toBeCloseTo(2 * (100 / 400));
       expect(scoreOf(suggest("main", [steak], { products, others: [sunday] }), "steak")).toBe(0);
+    });
+
+    // Today is Monday 9 Nov, so Meals before Monday 2 Nov are no longer asked
+    // about: one still Planned wasn't eaten and takes nothing.
+    it("leaves out a Planned Meal before the Monday of last week", () => {
+      const beef = aProduct("beef", ["dessert"]);
+      const tooOld = aMeal("too-old", "2026-11-01", [filledSlot("before", "dessert", beef)]);
+      const products = stocked({ beef: 100 });
+      expect(scoreOf(suggest("main", [steak], { products, others: [tooOld] }), "steak")).toBeCloseTo(2 * (100 / 400));
     });
 
     it("counts a Product as covered when any of it is in Stock", () => {
