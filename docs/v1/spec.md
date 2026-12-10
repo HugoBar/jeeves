@@ -36,6 +36,13 @@ I want one place that knows what food is in my Pantry, what I can cook from it, 
 - Meal Types (editable) carry Meal Priority and "allows Leftovers". Seeds: Breakfast (P2), Lunch (P1, Leftovers), Snack (P3), Dinner (P1, Leftovers). Names such as "Morning Snack" are Meal or Meal Template names, not Meal Types.
 - Meal Templates: name, hour, one Meal Type, optional ordered Meal Slots each with a Slot Category. Several per Meal Type. A template is only a shortcut: creating a Meal from it copies its name, Meal Type, hour and empty slots, and the Meal keeps no link to it. Editing or deleting a template never changes existing Meals. No templates are seeded.
 
+### Archived items
+- An Archived Product, Recipe, Food Category or Meal Type can be Restored from the Archived page, opened from More. It has a section per kind with its count (sections with nothing in them are left out), rows sorted by name, each with the name (Food Categories also say Role or Kind) and a Restore button. With nothing Archived it reads "Nothing is Archived". There is no permanent delete there.
+- Restore happens at once, with no confirm step, and the row leaves the Archived page. Remove undoes it.
+- Restore takes away only the Archived mark: everything that kept the item uses it again. A Restored Food Category is derived by Recipes, counts in the Product and Recipe overrides that carry it, is matched by Suggestions, and its slots stop showing "Category archived - pick another". A Restored Product or Recipe is in pickers and Suggestions again, and Meals dated today or later stop showing "... archived - pick another". A Restored Meal Type is offered in pickers again.
+- Restore brings back only that item: Restoring a Recipe doesn't Restore its Archived Ingredient Products, nor the other way round.
+- A Product can't be Restored while an active Product has its name: Restore asks for a new name, filled in with the current one, and Restores it once the name is free. Recipes, Food Categories and Meal Types may share names, so they Restore as they are.
+
 ### Planning
 - Planner covers the current week and next week (Monday–Sunday), both always editable.
 - The two weeks must look different: header ("THIS WEEK · 20–26 Oct" / "NEXT WEEK · 27 Oct–2 Nov"), a distinct accent colour for next week, and an "Editing: next Tuesday" label on Meal forms. Today is highlighted.

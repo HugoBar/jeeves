@@ -84,6 +84,10 @@ _Avoid_: Deleted
 Getting rid of a Recipe, Product, Food Category or Meal Type: it is hard deleted if nothing refers to it, and Archived otherwise.
 _Avoid_: Delete, Discard
 
+**Restore**:
+Making an Archived Recipe, Product, Food Category or Meal Type active again, so it shows in pickers and Suggestions as before. A hard deleted one is gone and can't be Restored.
+_Avoid_: Unarchive, Bring back
+
 **Ingredient**:
 A Product plus an amount, in any supported unit, needed to make a Recipe's stated Portions.
 
