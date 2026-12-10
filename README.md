@@ -31,7 +31,7 @@ git pull
 docker compose up -d --build
 ```
 
-New migrations are applied automatically before the app starts.
+New migrations are applied automatically when the app starts. If one fails, the app does not start: `docker compose logs app` shows why.
 
 ## Development
 

@@ -11,12 +11,6 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
-# One-off migration runner: `docker compose run --rm migrate`, also run before `app` starts.
-FROM deps AS migrate
-COPY drizzle ./drizzle
-COPY scripts ./scripts
-CMD ["node", "scripts/migrate.mjs"]
-
 FROM node:22-alpine AS app
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
