@@ -6,9 +6,8 @@
 // Refuses to run against a non-local host.
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { applyMigrations } from "../src/db/migrate.mjs";
 
 const EMPTY_DATABASE = "jeeves_empty";
 
@@ -34,12 +33,7 @@ try {
 const emptyUrl = new URL(url);
 emptyUrl.pathname = `/${EMPTY_DATABASE}`;
 
-const client = postgres(emptyUrl.href, { max: 1, onnotice: () => {} });
-try {
-  await migrate(drizzle(client), { migrationsFolder: "./drizzle" });
-} finally {
-  await client.end();
-}
+await applyMigrations(emptyUrl.href);
 console.log(`Starting on the empty database ${EMPTY_DATABASE}.`);
 
 const next = spawn(process.execPath, [resolve("node_modules/next/dist/bin/next"), "dev", ...process.argv.slice(2)], {

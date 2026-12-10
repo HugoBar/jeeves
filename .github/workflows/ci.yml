@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Build the app and migrate images
+      - name: Build the app image
         run: docker compose build
 
       # The tests use PGlite, so this is the one place the real Postgres and the

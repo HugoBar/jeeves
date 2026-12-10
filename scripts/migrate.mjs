@@ -1,8 +1,6 @@
-// Applies pending migrations from ./drizzle. Used by `pnpm db:migrate` and the
-// `migrate` service in docker-compose.yml.
-import { drizzle } from "drizzle-orm/postgres-js";
-import { migrate } from "drizzle-orm/postgres-js/migrator";
-import postgres from "postgres";
+// Applies pending migrations from ./drizzle to DATABASE_URL (`pnpm db:migrate`).
+// The app does the same on its own at start in production (src/instrumentation.ts).
+import { applyMigrations } from "../src/db/migrate.mjs";
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -10,10 +8,5 @@ if (!url) {
   process.exit(1);
 }
 
-const client = postgres(url, { max: 1 });
-try {
-  await migrate(drizzle(client), { migrationsFolder: "./drizzle" });
-  console.log("Migrations applied.");
-} finally {
-  await client.end();
-}
+await applyMigrations(url);
+console.log("Migrations applied.");

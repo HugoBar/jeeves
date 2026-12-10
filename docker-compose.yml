@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: jeeves
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       POSTGRES_DB: jeeves
-    # No ports: only the other services here can reach the database.
+    # No ports: only the app can reach the database.
     volumes:
       - jeeves-db:/var/lib/postgresql
     healthcheck:
@@ -20,29 +20,17 @@ services:
       start_period: 60s
     restart: unless-stopped
 
-  migrate:
-    build:
-      context: .
-      target: migrate
-    environment:
-      DATABASE_URL: &database-url postgres://jeeves:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/jeeves
-    depends_on:
-      db:
-        condition: service_healthy
-
   app:
     build:
       context: .
       target: app
     environment:
-      DATABASE_URL: *database-url
+      DATABASE_URL: postgres://jeeves:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/jeeves
     ports:
       - "${PORT:-3000}:3000"
     depends_on:
       db:
         condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
     restart: unless-stopped
 
 volumes:
