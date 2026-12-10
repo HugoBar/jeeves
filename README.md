@@ -15,8 +15,11 @@ Jeeves manages a household pantry: what food is in stock, which recipes can be m
 git clone https://github.com/HugoBar/jeeves.git
 cd jeeves
 cp .env.example .env   # then set POSTGRES_PASSWORD
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+This downloads the prebuilt image, published from `main`. To build it from source instead, run `docker compose up -d --build`.
 
 Jeeves is now at <http://localhost:3000>. Set `PORT` in `.env` to use another port. Its data is kept in the `jeeves-db` Docker volume, and it starts again on its own after a reboot.
 
@@ -28,8 +31,11 @@ Jeeves has no login: anyone who can reach its port, for example from the same Wi
 
 ```sh
 git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+If you build from source, run `git pull` and `docker compose up -d --build` instead.
 
 New migrations are applied automatically when the app starts. If one fails, the app does not start: `docker compose logs app` shows why.
 
