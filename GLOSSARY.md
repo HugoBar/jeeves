@@ -84,6 +84,10 @@ _Avoid_: Deleted
 Getting rid of a Recipe, Product, Food Category or Meal Type: it is hard deleted if nothing refers to it, and Archived otherwise.
 _Avoid_: Delete, Discard
 
+**Restore**:
+Making an Archived Recipe, Product, Food Category or Meal Type active again, so it shows in pickers and Suggestions as before. A hard deleted one is gone and can't be Restored.
+_Avoid_: Unarchive, Bring back
+
 **Ingredient**:
 A Product plus an amount, in any supported unit, needed to make a Recipe's stated Portions.
 
@@ -130,7 +134,7 @@ One Meal Type eaten on a specific date, such as Tuesday's Lunch, with its own ho
 _Avoid_: Meal slot (for the whole meal), plan entry
 
 **Meal Series**:
-Meals that repeat on chosen weekdays, sharing a Meal Type, an hour, a name, whether they are Untracked and the Slot Categories of their Meal Slots, but not what fills them. The series is a rule its repeats are calculated from; a repeat shows and counts like any Meal, and is stored as one only once someone acts on it. Only a Meal dated today or later can start one. Editing or deleting one asks whether it applies to only that Meal or to it and all following; changing its days never asks and applies from that Meal on, and unticking every day ends it there. Earlier Meals never change.
+Meals that repeat on chosen weekdays, sharing a Meal Type, an hour, a name, whether they are Untracked and the Slot Categories of their Meal Slots, but not what fills them. The series is a rule its repeats are calculated from; a repeat shows and counts like any Meal, and is stored as one only once someone acts on it. Only a Meal dated today or later can start one. Editing or deleting one asks whether it applies to only that Meal or to it and all following; changing its days never asks and applies from that Meal on, and unticking every day ends it there. Removing its Meal Type ends it too, for good. Earlier Meals never change.
 _Avoid_: Recurrence, routine, repeating template
 
 **Meal Slot**:
