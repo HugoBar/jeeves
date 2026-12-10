@@ -19,9 +19,11 @@ docker compose pull
 docker compose up -d
 ```
 
-This downloads the prebuilt image, published from `main`. To build it from source instead, run `docker compose up -d --build`.
+This downloads the prebuilt image of the newest release (`latest`). To build it from source instead, run `docker compose up -d --build`.
 
 Jeeves is now at <http://localhost:3000>. Set `PORT` in `.env` to use another port. Its data is kept in the `jeeves-db` Docker volume, and it starts again on its own after a reboot.
+
+To run another image, set `JEEVES_IMAGE_TAG` in `.env`: `main` follows every change merged to `main`, before it is released, and a version such as `0.1.0` stays on that release.
 
 Set `POSTGRES_PASSWORD` before the first start: the database is created with it, and changing it later in `.env` does not change it in the database.
 
@@ -35,7 +37,7 @@ docker compose pull
 docker compose up -d
 ```
 
-If you build from source, run `git pull` and `docker compose up -d --build` instead.
+This moves to the newest release, or to the newest `main` image with `JEEVES_IMAGE_TAG=main`. The [release notes](https://github.com/HugoBar/jeeves/releases) list what changed. If you build from source, run `git pull` and `docker compose up -d --build` instead.
 
 New migrations are applied automatically when the app starts. If one fails, the app does not start: `docker compose logs app` shows why.
 
@@ -100,3 +102,13 @@ pnpm dev:empty    # dev server on a brand-new database, to see empty states
 It starts as a fresh install does, with only the seed Food Categories and Meal Types. Its data is thrown away on the next run, and the database at `DATABASE_URL` is never touched. Stop any other dev server first.
 
 To build the image without Compose: `docker build --target app -t jeeves .`
+
+### Releasing
+
+Every merge to `main` publishes the `main` image and one tagged with the commit. Installs only get a change once it is released:
+
+1. On GitHub, create a release from `main` with a new tag `vX.Y.Z` (`0.x` during the beta; a bigger number marks a big change in the app).
+2. In the release notes, list what changed and how to update, with a reminder to back up the database first.
+3. Publish it. CI runs the checks and the smoke test on the tag, then publishes `X.Y.Z` and moves `latest` to it. A release marked as a pre-release (its tag may end in `-rc.1` or similar) publishes `X.Y.Z` only. Ticking "pre-release" off later does not move `latest`: publish a new release instead.
+
+The update steps run `git pull`, so installs run `main`'s `docker-compose.yml` with the release image: keep changes to it working with the current release, or say otherwise in the notes.

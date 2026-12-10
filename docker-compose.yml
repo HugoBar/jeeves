@@ -22,8 +22,9 @@ services:
     restart: unless-stopped
 
   app:
-    # The prebuilt image from main. `--build` builds it from source instead.
-    image: ghcr.io/hugobar/jeeves:latest
+    # The prebuilt image, `latest` unless JEEVES_IMAGE_TAG in .env names another.
+    # `--build` builds it from source instead.
+    image: ghcr.io/hugobar/jeeves:${JEEVES_IMAGE_TAG:-latest}
     build:
       context: .
       target: app
