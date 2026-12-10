@@ -24,6 +24,8 @@ RUN addgroup -S jeeves && adduser -S jeeves -G jeeves
 COPY --from=build /app/public ./public
 COPY --from=build --chown=jeeves:jeeves /app/.next/standalone ./
 COPY --from=build --chown=jeeves:jeeves /app/.next/static ./.next/static
+# Applied at start by src/instrumentation.ts.
+COPY --from=build /app/drizzle ./drizzle
 USER jeeves
 EXPOSE 3000
 CMD ["node", "server.js"]
