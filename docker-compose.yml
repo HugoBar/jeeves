@@ -1,5 +1,6 @@
 # Runs Jeeves with its own Postgres. Set POSTGRES_PASSWORD in .env, then:
-#   docker compose up -d --build
+#   docker compose pull && docker compose up -d
+# or build the app from source with: docker compose up -d --build
 # See "Running Jeeves" in README.md.
 services:
   db:
@@ -21,6 +22,8 @@ services:
     restart: unless-stopped
 
   app:
+    # The prebuilt image from main. `--build` builds it from source instead.
+    image: ghcr.io/hugobar/jeeves:latest
     build:
       context: .
       target: app
