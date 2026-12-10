@@ -4,6 +4,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Publishing a release on GitHub runs the same checks on its tag, then
+  # publishes that version (see "Releasing" in README.md).
+  release:
+    types: [published]
 
 # A newer push to a pull request cancels its run still going. On main every
 # commit runs to the end, so each one gets a result.
@@ -13,6 +17,9 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  IMAGE: ghcr.io/hugobar/jeeves
 
 jobs:
   check:
@@ -72,14 +79,50 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  # Which tags this run publishes. Its own job, so a release with a badly
+  # named tag fails before anything is published.
+  image-tags:
+    name: Choose the image tags
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'release'
+    runs-on: ubuntu-latest
+    outputs:
+      tags: ${{ steps.tags.outputs.tags }}
+    steps:
+      - id: tags
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = push ]; then
+            # main: for trying changes before a release. `latest` stays.
+            tags="$IMAGE:main $IMAGE:$SHA"
+          elif [ "$PRERELEASE" = true ]; then
+            # A pre-release gets its version only, so installs stay on `latest`.
+            if ! printf '%s' "$RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+              echo "A pre-release tag must look like v1.2.3 or v1.2.3-rc.1, not $RELEASE_TAG"
+              exit 1
+            fi
+            tags="$IMAGE:${RELEASE_TAG#v}"
+          else
+            if ! printf '%s' "$RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "A release tag must look like v1.2.3, not $RELEASE_TAG"
+              exit 1
+            fi
+            tags="$IMAGE:${RELEASE_TAG#v} $IMAGE:latest"
+          fi
+          echo "Publishing: $tags"
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
   # Each processor type is built on its own runner, so neither is emulated.
   # The builds are pushed without a tag; publish-tags then puts them both
   # under one name, and Docker picks the right one for each machine.
   publish:
     name: Publish the app image (${{ matrix.arch }})
-    # Only main, and only once the checks and the smoke test have passed.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [check, docker]
+    # Only main and releases (image-tags runs for nothing else), and only once
+    # the checks and the smoke test have passed.
+    needs: [check, docker, image-tags]
     strategy:
       matrix:
         include:
@@ -110,7 +153,7 @@ jobs:
           context: .
           target: app
           platforms: linux/${{ matrix.arch }}
-          outputs: type=image,name=ghcr.io/hugobar/jeeves,push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=app-${{ matrix.arch }}
           cache-to: type=gha,scope=app-${{ matrix.arch }},mode=max
 
@@ -130,11 +173,13 @@ jobs:
 
   publish-tags:
     name: Tag the app image
-    needs: publish
+    needs: [image-tags, publish]
     runs-on: ubuntu-latest
-    # One push at a time, so an older commit never overwrites a newer `latest`.
+    # One run at a time, so an older commit never overwrites a newer `main`.
+    # Releases wait in their own group: GitHub keeps only the newest waiting
+    # job of a group, so a merge would otherwise cancel a waiting release.
     concurrency:
-      group: publish
+      group: publish-${{ github.event_name }}
       cancel-in-progress: false
     permissions:
       contents: read
@@ -154,11 +199,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Tag both builds as latest and the commit
+      - name: Tag both builds
         working-directory: ${{ runner.temp }}/digests
+        env:
+          TAGS: ${{ needs.image-tags.outputs.tags }}
         run: |
-          docker buildx imagetools create \
-            -t ghcr.io/hugobar/jeeves:latest \
-            -t ghcr.io/hugobar/jeeves:${{ github.sha }} \
-            $(printf 'ghcr.io/hugobar/jeeves@sha256:%s ' *)
-          docker buildx imagetools inspect ghcr.io/hugobar/jeeves:latest
+          args=""
+          for tag in $TAGS; do args="$args -t $tag"; done
+          docker buildx imagetools create $args \
+            $(printf "$IMAGE@sha256:%s " *)
+          for tag in $TAGS; do docker buildx imagetools inspect "$tag"; done
